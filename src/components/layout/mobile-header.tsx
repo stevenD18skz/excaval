@@ -1,5 +1,6 @@
 import { Search } from "lucide-react";
 import { HazardTape } from "./hazard-tape";
+import { LogoutButton } from "./logout-button";
 
 interface MobileHeaderProps {
   title: string;
@@ -20,13 +21,16 @@ export function MobileHeader({ title, meta }: MobileHeaderProps) {
             Gerencia
           </span>
         </div>
-        <button
-          type="button"
-          aria-label="Buscar"
-          className="flex h-11 w-11 items-center justify-center border border-ink-line text-paper"
-        >
-          <Search className="h-5 w-5" strokeWidth={1.6} />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="Buscar"
+            className="flex h-11 w-11 items-center justify-center border border-ink-line text-paper"
+          >
+            <Search className="h-5 w-5" strokeWidth={1.6} />
+          </button>
+          <LogoutButton variant="icon" />
+        </div>
       </div>
       <div className="flex items-end justify-between px-3.5 pb-3">
         <h2 className="font-heading text-[31px] font-semibold leading-none text-paper">

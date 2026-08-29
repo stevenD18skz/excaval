@@ -16,9 +16,9 @@ const barlowCondensed = Barlow_Condensed({
 });
 
 export const metadata: Metadata = {
-  title: "Excavla — Gestión administrativa y operativa para maquinaria pesada",
+  title: "EXCAVAL — Alquiler de maquinaria pesada en Rionegro, Antioquia",
   description:
-    "Excavla centraliza el flujo de caja, la gestión documental y el estado de la maquinaria de tu empresa en una plataforma simple, pensada para la gerencia.",
+    "Excavadoras, retroexcavadoras, volquetas, rodillos y motoniveladoras con operario certificado para tu obra en el oriente antioqueño. Cotiza por WhatsApp.",
 };
 
 export default function RootLayout({

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useExcavalStore } from "@/lib/excaval/store";
 import { showActionToast } from "./action-toast";
 import { NAV_ITEMS } from "./nav-items";
+import { LogoutButton } from "./logout-button";
 import { HazardTape } from "./hazard-tape";
 
 function isActive(pathname: string, href: string) {
@@ -73,6 +74,7 @@ export function Sidebar({ className }: { className?: string }) {
           <RotateCcw className="h-3 w-3" strokeWidth={1.8} />
           Reiniciar simulación
         </button>
+        <LogoutButton className="mt-1.5" />
       </div>
     </aside>
   );

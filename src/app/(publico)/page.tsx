@@ -347,10 +347,10 @@ export default function PublicoPage() {
             Alquiler de maquinaria pesada · {COMPANY_PROFILE.address}
           </span>
           <Link
-            href="/"
-            className="font-heading text-[11px] font-semibold tracking-[.08em] text-text-on-dark uppercase hover:text-accent-500"
+            href="/login"
+            className="font-heading text-[11px] font-semibold tracking-[.08em] text-text-4 uppercase hover:text-accent-500"
           >
-            Ver simulación del sistema
+            Administración
           </Link>
         </div>
       </footer>
