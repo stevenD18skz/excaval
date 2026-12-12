@@ -28,7 +28,7 @@ import type {
  * los tipos persistidos: lo guardado con una versión anterior se descarta y la
  * demo vuelve a los datos de ejemplo, en vez de romperse (D-020).
  */
-const STORE_VERSION = 2;
+const STORE_VERSION = 3;
 
 /** Id único aunque se borren registros o se use la demo en dos pestañas. */
 function newId(prefix: string): string {
@@ -74,14 +74,13 @@ interface ExcavalData {
   payments: Payment[];
   maintenanceRecords: MaintenanceRecord[];
   quotes: Quote[];
-  /** Factura → id del pago creado por "Ya pagó todo", para poder deshacerlo. */
-  undoStack: Record<string, string>;
 }
 
 interface ExcavalState extends ExcavalData {
   /** Registra un pago por todo el saldo pendiente. Devuelve el pago, o null si no había saldo. */
   markInvoicePaid: (id: string) => Payment | null;
-  undoInvoicePaid: (id: string) => void;
+  /** Elimina un pago recién creado (solo para "Deshacer"). */
+  undoPayment: (paymentId: string) => void;
   /** Registra un abono. Devuelve null si el monto no es válido o supera el saldo. */
   addAbono: (invoiceId: string, amount: number, note?: string) => Payment | null;
   addExpense: (input: NewExpenseInput) => Expense | null;
@@ -105,7 +104,6 @@ function seedData(): ExcavalData {
     payments: seedPayments,
     maintenanceRecords: seedMaintenanceRecords,
     quotes: seedQuotes,
-    undoStack: {},
   };
 }
 
@@ -134,24 +132,12 @@ export const useExcavalStore = create<ExcavalState>()(
           date: today(),
           note: "Pago del saldo completo",
         };
-        set((s) => ({
-          payments: [payment, ...s.payments],
-          undoStack: { ...s.undoStack, [id]: payment.id },
-        }));
+        set((s) => ({ payments: [payment, ...s.payments] }));
         return payment;
       },
 
-      undoInvoicePaid: (id) =>
-        set((state) => {
-          const paymentId = state.undoStack[id];
-          if (!paymentId) return state;
-          const nextUndoStack = { ...state.undoStack };
-          delete nextUndoStack[id];
-          return {
-            payments: state.payments.filter((p) => p.id !== paymentId),
-            undoStack: nextUndoStack,
-          };
-        }),
+      undoPayment: (paymentId) =>
+        set((state) => ({ payments: state.payments.filter((p) => p.id !== paymentId) })),
 
       addAbono: (invoiceId, amount, note) => {
         const state = get();
@@ -309,7 +295,6 @@ export const useExcavalStore = create<ExcavalState>()(
         payments: state.payments,
         maintenanceRecords: state.maintenanceRecords,
         quotes: state.quotes,
-        undoStack: state.undoStack,
       }),
     }
   )

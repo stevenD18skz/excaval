@@ -72,7 +72,7 @@ export default function DashboardPage() {
   const clients = useExcavalStore((s) => s.clients);
   const payments = useExcavalStore((s) => s.payments);
   const markInvoicePaid = useExcavalStore((s) => s.markInvoicePaid);
-  const undoInvoicePaid = useExcavalStore((s) => s.undoInvoicePaid);
+  const undoPayment = useExcavalStore((s) => s.undoPayment);
 
   function clientName(clientId: string): string {
     return clients.find((c) => c.id === clientId)?.name ?? clientId;
@@ -81,10 +81,9 @@ export default function DashboardPage() {
   function handleMarkPaid(id: string) {
     const payment = markInvoicePaid(id);
     if (!payment) return;
-    const inv = invoices.find((i) => i.id === id);
     showActionToast(
-      `Pago de ${formatMoney(payment.amount)} anotado${inv ? ` · ${clientName(inv.clientId)} quedó al día` : ""}.`,
-      () => undoInvoicePaid(id)
+      `Pago de ${formatMoney(payment.amount)} anotado. La factura ${id} quedó pagada.`,
+      () => undoPayment(payment.id)
     );
   }
 
@@ -105,11 +104,16 @@ export default function DashboardPage() {
   const pendienteTotal = porCobrar(invoices);
   const vencidasCount = vencidas(invoices);
 
+  const Mes = capitalize(mesNombre);
   const balanceLabel =
-    mes.balance >= 0
-      ? `${capitalize(mesNombre)}: entró más de lo que salió`
-      : `${capitalize(mesNombre)}: salió más de lo que entró`;
-  const balanceSign = mes.balance >= 0 ? "+" : "−";
+    mes.entro === 0 && mes.salio === 0
+      ? `${Mes}: todavía no hay movimientos`
+      : mes.balance > 0
+        ? `${Mes}: entró más de lo que salió`
+        : mes.balance < 0
+          ? `${Mes}: salió más de lo que entró`
+          : `${Mes}: entró lo mismo que salió`;
+  const balanceSign = mes.balance > 0 ? "+" : mes.balance < 0 ? "−" : "";
 
   const invoiceById = new Map(invoices.map((i) => [i.id, i]));
   const movements = [

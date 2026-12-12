@@ -11,13 +11,9 @@ import { EXPENSE_CAT_META, type ExpenseCat } from "@/lib/excaval/types";
 import type { NewExpenseInput } from "@/lib/excaval/store";
 import { Plate } from "@/components/shared/plate";
 
-const CATEGORY_ORDER: ExpenseCat[] = [
-  "REPUESTO",
-  "REPARACION",
-  "GASOLINA",
-  "PUNTO",
-  "SUELDO",
-];
+// Los sueldos se pagan desde Salidas → Sueldos → "Pagar", para que quede ligado
+// al operario y a la quincena (si no, se podía contar dos veces).
+const CATEGORY_ORDER: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "PUNTO"];
 
 function digitsToAmount(digits: string): number {
   return digits ? parseInt(digits, 10) : 0;
@@ -184,7 +180,7 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
               Foto del recibo y confirmación
             </h2>
             <p className="mt-1 text-[12.5px] text-text-3">
-              Adjunta el papel ahora y no se pierde después.
+              Revisa los datos antes de guardar.
             </p>
 
             <div className="mt-4 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">

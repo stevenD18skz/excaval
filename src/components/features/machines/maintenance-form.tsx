@@ -101,7 +101,7 @@ function MaintenanceFormBody({
         </div>
 
         <div>
-          <span className="text-[11px] text-text-3">Costo estimado (opcional)</span>
+          <span className="text-[11px] text-text-3">¿Cuánto ya pagaste? (opcional)</span>
           <div className="mt-1.5 flex min-h-[52px] items-center gap-1.5 border border-ink bg-surface px-3">
             <span className="font-heading text-[20px] font-semibold text-accent-700">$</span>
             <input
@@ -113,7 +113,7 @@ function MaintenanceFormBody({
             />
           </div>
           <p className="mt-1.5 text-[11px] text-text-3">
-            Si hay costo, se registra de una vez como salida de Reparaciones.
+            Se anota como gasto de Reparaciones. Si el taller todavía no ha cobrado, déjalo en 0.
           </p>
         </div>
 

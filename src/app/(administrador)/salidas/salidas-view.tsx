@@ -90,8 +90,7 @@ export function SalidasView() {
     }
     setParams((params) => {
       params.delete("sheet");
-      if (input.cat === "SUELDO") params.set("salidas", "sueldos");
-      else params.delete("salidas");
+      params.delete("salidas");
       params.delete("cat");
     });
     showActionToast(
@@ -119,7 +118,9 @@ export function SalidasView() {
     .reduce((acc, p) => acc + p.amount, 0);
 
   function handlePay(payrollId: string) {
-    const expense = payPayroll(payrollId, quincena);
+    // La quincena se calcula al pagar, no al pintar: una pestaña abierta desde
+    // el día 15 que paga el 16 debe liquidar la 2da quincena.
+    const expense = payPayroll(payrollId, payrollPeriodOf(today()));
     if (!expense) return;
     const entry = payroll.find((p) => p.id === payrollId);
     showActionToast(

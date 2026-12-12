@@ -37,7 +37,7 @@ export function CuentasView() {
   const clients = useExcavalStore((s) => s.clients);
   const payments = useExcavalStore((s) => s.payments);
   const markInvoicePaid = useExcavalStore((s) => s.markInvoicePaid);
-  const undoInvoicePaid = useExcavalStore((s) => s.undoInvoicePaid);
+  const undoPayment = useExcavalStore((s) => s.undoPayment);
   const addAbono = useExcavalStore((s) => s.addAbono);
 
   function clientName(clientId: string): string {
@@ -66,10 +66,9 @@ export function CuentasView() {
   function handleMarkPaid(id: string) {
     const payment = markInvoicePaid(id);
     if (!payment) return;
-    const inv = invoices.find((i) => i.id === id);
     showActionToast(
-      `Pago de ${formatMoney(payment.amount)} anotado${inv ? ` · ${clientName(inv.clientId)} quedó al día` : ""}.`,
-      () => undoInvoicePaid(id)
+      `Pago de ${formatMoney(payment.amount)} anotado. La factura ${id} quedó pagada.`,
+      () => undoPayment(payment.id)
     );
     if (facturaId === id) closeDetail();
   }

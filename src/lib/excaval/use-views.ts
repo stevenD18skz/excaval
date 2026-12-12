@@ -13,5 +13,6 @@ import type { InvoiceView } from "./types";
 export function useInvoiceViews(): InvoiceView[] {
   const invoices = useExcavalStore((s) => s.invoices);
   const payments = useExcavalStore((s) => s.payments);
-  return useMemo(() => buildInvoiceViews(invoices, payments, today()), [invoices, payments]);
+  const hoy = today();
+  return useMemo(() => buildInvoiceViews(invoices, payments, hoy), [invoices, payments, hoy]);
 }
