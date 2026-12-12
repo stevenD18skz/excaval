@@ -1,0 +1,135 @@
+# EXCAVAL — Registro de decisiones
+
+> Cada decisión que cambia el producto, el diseño o los datos queda aquí: qué se decidió, qué propuso cada agente y por qué.
+> Agentes: **Claude** (coordinación y producto), **Codex** (arquitectura y datos), **Antigravity** (UX/UI).
+> Estado: ✅ decidida · 🔄 en revisión · ❓ requiere respuesta del cliente.
+> Informes completos (dic 2026): [auditorias/](./auditorias/). Ronda 1: auditorías independientes. Ronda 2: cada agente objetó la síntesis; las decisiones revisadas llevan **(rev. ronda 2)**.
+
+---
+
+### D-001 · Identidad visual: se conserva, se hace legible ✅
+**Decidido por el cliente.** Amarillo `#FFC20A` + negro + esquinas rectas + Barlow. Los tres agentes coinciden en que la identidad funciona y en que el problema es de legibilidad, no de marca.
+**Consecuencia:** se retiran las marcas `+` (`Blueprint`) del panel interno, salvo la tarjeta héroe del Inicio. También se retiran las tramas de datos. La cinta de peligro queda solo en el header y en el login.
+
+### D-002 · Usuarios y roles: dueño, secretaria y contador ✅
+**Decidido por el cliente:** dueños + secretaria/contador. Operarios fuera de esta etapa.
+Codex señaló que el README dice "un único tipo de usuario: Gerencia", lo que contradice esto. **El README se actualiza.** Una sola interfaz; las acciones aparecen según el rol (ver [DATOS.md §5](./DATOS.md#5-permisos-rls)).
+
+### D-003 · Escala tipográfica ✅
+| | Claude | Antigravity | **Decisión** |
+|---|---|---|---|
+| Texto base móvil | 17px | 16px | **17px**. 16px es el mínimo para inputs (evita el zoom de iOS); para lectura, el público pide más |
+| Inputs | 18px | 16px | **18px** |
+| Etiquetas / metadatos | 14px | 14px | **14px** |
+| Nav inferior / badges | 14px | 13px | **13px solo en la nav inferior** (5 ítems a 375px no caben a 14px); badges a 14px |
+| Cifra héroe | 44px | 36px | **40px** |
+| Título de pantalla | 30px | 26px | **28px** |
+| Condensada | ≥ 20px | ≥ 24px | **≥ 20px** (cifras de tarjeta a 24px la necesitan) |
+
+Barlow se carga en 400/500/600/700 (hoy solo 400; el resto es negrita simulada, borrosa en Android, hallazgo de Antigravity).
+
+### D-004 · Modelo de datos: obligación + movimiento, no "transacción con estado" ✅
+**Propuesta de Codex, aceptada.** La tabla única `transactions PAID|PENDING` del README no representa abonos, pagos parciales ni correcciones. Se separa lo que se debe (`obligations`, en ambos sentidos) de la plata que se movió (`settlements`). Saldo, estado y mora se calculan. Ver [DATOS.md](./DATOS.md).
+
+### D-005 · La cifra principal del Inicio ✅
+**El problema (lo detectaron Antigravity y Codex por separado):** "Ganancia neta · Libre" = facturado − gastado. Le dice al dueño que tiene $ 53 M libres cuando $ 39 M siguen en la calle. **Es el error más peligroso de la app**: lo induce a gastar plata que no tiene.
+
+| Propuesta | Problema |
+|---|---|
+| Antigravity: "Plata libre en caja" = cobrado − pagado | Codex: sin saldo inicial y sin conciliar con el banco, eso **no** es la caja; llamarlo así es otra mentira |
+| Codex: mostrar facturado, cobrado, pagado y flujo neto | Son cuatro cifras; demasiado para los "3 segundos" |
+
+**Decisión (Claude, rev. ronda 2):**
+- Cifra héroe: el **balance del mes**, que es lo que entró menos lo que salió (base caja, solo movimientos reales).
+- La etiqueta dice lo que pasó, no lo que hay. Codex objetó que "Quedó este mes" todavía suena a plata disponible. Por eso la etiqueta es **"Diciembre: entró más de lo que salió"** con `+ $ 14.290.000` en verde, o **"Diciembre: salió más de lo que entró"** con `− $ …` en rojo. Debajo, dos cifras: **Entró** / **Salió**.
+- Lo facturado se ve en "Me deben", no en la cifra héroe.
+- Si la empresa configura un **saldo inicial** (Debería), aparece una cuarta línea "Plata en caja (aprox.)" con una nota de cómo se calcula.
+
+### D-006 · Avisos: canales por fase ✅
+| | Codex | Antigravity | **Decisión** |
+|---|---|---|---|
+| Primer canal | Bandeja en la app + correo | Campana + WhatsApp para cobrar | **Etapa A (ROADMAP Fase 3):** campana y "Para atender" en el Inicio, y el botón **"Cobrar por WhatsApp"** con `wa.me` y el mensaje prellenado (gratis, sin API) |
+| Alertas con la app cerrada | Correo | Push, con cuidado en iPhone | **Etapa B (ROADMAP Fase 4):** notificaciones push (PWA) **y** resumen diario por correo, **los dos desde el primer día** (rev. ronda 2, ver D-019) |
+| WhatsApp automático | Podría | Recomendado | **Etapa C (ROADMAP Fase 5):** WhatsApp Business API. Tiene costo por mensaje y requiere verificación de Meta, así que va después de validar que los avisos sirven |
+
+**Por qué push antes que correo como canal principal:** este público abre WhatsApp y las notificaciones del celular, rara vez el correo.
+
+### D-007 · Saldo inicial de caja ✅
+Codex: "cuánta plata hay" no se puede saber sin saldo inicial. Se agrega `opening_cash_cop` opcional a la empresa (Debería). Sin él, la app no afirma cuánta plata hay en el banco.
+
+### D-008 · Pagos recurrentes: "Debe", generados por calendario ✅ (rev. ronda 2)
+Codex lo clasificó como "Podría". **Claude lo sube a "Debe"**: las cuotas de crédito o leasing, el SOAT, los seguros y la quincena son exactamente lo que "se les olvida pagar".
+La primera versión decía "al pagarla, se crea la siguiente". **Codex y Antigravity objetaron lo mismo por separado:** si no pagan junio, julio nunca aparece y la mora queda oculta.
+**Decisión:** al anotar algo por pagar, se elige "Se repite cada mes / cada año". Cada cuota se genera **por fecha**, con un horizonte de 45 días, sin depender de que la anterior esté pagada. Hay una sola cuota por serie y fecha, con la llave única `(org_id, recurrence_id, due_on)`.
+
+### D-009 · Navegación ✅
+**Propuesta de Antigravity, aceptada con ajuste de nombres (Claude).**
+
+| Hoy | Nuevo (móvil) |
+|---|---|
+| Inicio · Cuentas · Salidas · Máquinas · Clientes | **Inicio · Cobros · [＋ Anotar] · Pagos · Máquinas** |
+
+- **Cobros:** Por cobrar · Cobradas · Clientes.
+- **Pagos:** Por pagar · Gastos · Nómina.
+- **＋ Anotar** (botón central amarillo, 56px): Anotar gasto · Algo por pagar · Me pagaron (abono/cobro) · Nueva factura · Cotizar.
+- **Máquinas:** incluye Cotizar y rentabilidad.
+- Escritorio: barra lateral con Inicio, Cobros, Pagos, Máquinas, Clientes, Cotizar y el botón "＋ Anotar" arriba.
+- La lupa sin función del header se reemplaza por la campana de avisos. "Cerrar sesión" pasa a un menú de perfil, para que no se toque por accidente.
+
+### D-010 · Flujo "Anotar gasto": una pantalla, foto primero ✅
+Antigravity: el asistente actual de 3 pasos son 8–9 toques, y el paso 2 tiene 3 campos aunque dice "un dato por pantalla".
+**Decisión:** una sola pantalla, en este orden:
+1. Botón grande **Tomar foto del recibo**: cámara real, `capture="environment"`.
+2. Monto (teclado numérico, 18px+).
+3. Categoría en botones grandes con icono y palabra.
+4. Máquina con nombre ("Excavadora CAT 320D · EX-01"), opcional.
+5. Nota, opcional si hay foto.
+
+Sin foto se puede guardar, pero queda marcado **"Sin soporte"**, y aparece en "Para atender" hasta que se suba.
+
+### D-011 · Grises y bordes ✅
+| Token | Hoy | Claude | Antigravity | **Decisión** |
+|---|---|---|---|---|
+| Texto secundario | `#6c6c68` (5,3:1) | `#575753` (7,3:1) | `#4D4D4A` (8,5:1) | **`#4D4D4A`** |
+| Inactivo sobre negro | `#8f8f8a` (5,7:1) | `#b8b8b2` (9,2:1) | `#D6D6D0` (12,6:1) | **`#D6D6D0`**. El activo se distingue por el amarillo y el fondo |
+| Borde de controles | `rgba(20,20,20,.24)` (1,7:1) | — | `#595955` (7:1) | **`#595955`**. WCAG 1.4.11 exige 3:1 |
+| Foco | amarillo sobre blanco (1,6:1) | — | anillo doble negro + amarillo | **Anillo doble** |
+| Borde "Disponible" sobre blanco | `#ffc20a` (1,6:1) | — | `#8A6500` (5:1) | **`#8A6500`** |
+
+### D-012 · Lenguaje ✅ (con una pregunta abierta)
+Acordado: Cobros / Pagos / Me deben / Debo pagar / Entró / Salió / "entró más (o salió más) de lo que…" / En taller / nombres en vez de códigos (REP, PTO, FAC-0182).
+Antigravity propuso "ACPM" en lugar de "Combustible". **Decisión:** el botón dice **"Combustible (ACPM)"**, porque "ACPM" solo no lo reconoce la secretaria nueva.
+
+### D-013 · "Gastos de punto" ❓
+Antigravity propone renombrarlo a "Gastos de obra y oficina". El término viene del cliente (README), así que **se conserva hasta que el cliente confirme qué significa exactamente**. Si es un término interno suyo, se queda.
+
+### D-014 · Aprobación de pagos por el dueño ✅
+Codex propone que el dueño apruebe los desembolsos que anota la secretaria. **Claude:** en una empresa pequeña, aprobarlo todo genera fricción y se abandona. **Decisión:** está desactivado por defecto. Se activa por un tope configurable (ej. pagos > $ 2.000.000), y las anulaciones siempre requieren al dueño.
+**Ajuste (Codex, ronda 2):** el tope aplica a los **pagos previstos** (algo por pagar que la secretaria va a desembolsar). Un pago **ya hecho** se anota de inmediato, porque la plata ya salió, y queda marcado "Por revisar" para el dueño. Nunca se bloquea el registro de algo que ya pasó.
+
+### D-015 · Métrica principal de éxito ✅
+Codex: "medir por aperturas" está mal, porque la alerta debe servir aunque el dueño casi no entre. **Aceptado.** La métrica principal pasa a ser **cero obligaciones vencidas sin gestión** y **el tiempo desde el aviso hasta la acción**.
+
+### D-016 · Primero arreglar lo que miente, después embellecer ✅
+Orden acordado por los tres. Primero las cifras falsas, los controles falsos y los clientes "Al día" que deben. Después la legibilidad (tokens y componentes compartidos). Ver D-017 para lo que sigue.
+
+### D-017 · Datos reales antes que flujos nuevos ✅ (ronda 2)
+**Objeción de Antigravity:** construir "Por pagar", recurrencias, terceros y nómina sobre `sessionStorage` y los tipos viejos, y reescribirlos después sobre `obligations`/`settlements`, duplica el trabajo.
+**Decisión (Claude):** se acepta. El nuevo orden es: Fase 0 (lo que miente) → Fase 1 (legibilidad) → **Fase 2 (Supabase + modelo nuevo)** → Fase 3 (navegación y flujos nuevos, ya sobre datos reales). Las fases 0 y 1 son casi solo de presentación y se pueden mostrar al cliente mientras se construye la Fase 2. Las **fotos reales** pasan de la Fase 0 a la Fase 2: guardarlas en `sessionStorage` lo revienta (≈ 5 MB, `QuotaExceededError`).
+
+### D-018 · "Deshacer" sobre plata = reverso auditado ✅ (ronda 2)
+Codex: el "Deshacer" de 8 s contradice que la secretaria no pueda anular.
+**Decisión:** "Deshacer" dentro de la ventana de 8 s crea un **reverso automático hecho por el mismo autor**, sin aprobación, y queda en el historial. Pasada la ventana, corregir es una anulación con motivo: la secretaria la solicita y el dueño la aprueba.
+
+### D-019 · Android o iPhone ❓
+Antigravity: en iPhone las notificaciones push exigen instalar la app desde Safari en la pantalla de inicio, y muchos usuarios no lo harán.
+**Decisión provisional:** el correo va en paralelo con push desde la Etapa B.
+**Pregunta al cliente:** ¿qué celulares usan los dueños y la secretaria? Si todos usan Android, push es suficiente.
+
+### D-020 · Criterios para empezar la Fase 0 ✅ (ronda 2)
+Pedidos por Codex y Antigravity:
+- **Reloj de prueba:** una función `today()` en `America/Bogota` que en desarrollo se puede fijar. Nada usa `"26 jul"` en el código.
+- **Semilla coherente:** cada factura `PAID` tiene su `Payment`. Los ejemplos cubren un abono parcial, una factura liquidada, un cambio de mes y una quincena.
+- **"Ya pagó todo"** crea un `Payment` por el saldo, y "Deshacer" lo elimina.
+- **Nómina:** pagar a un operario crea un `Expense` `SUELDO`. Sin esto, "Salió" seguiría mintiendo.
+- **`persist` versionado** (`version` + `migrate`) cada vez que cambien los tipos, para no romper la demo de quien ya la abrió.

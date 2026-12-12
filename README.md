@@ -1,10 +1,12 @@
 # EXCAVAL
 
-Sistema de Gestión Administrativa y Operativa para una empresa de maquinaria pesada. Centraliza el flujo de caja, la gestión documental y el estado de la maquinaria en una interfaz de extrema simplicidad, pensada para un único tipo de usuario: Gerencia/Directivos.
+Sistema de Gestión Administrativa y Operativa para una empresa de maquinaria pesada. Centraliza lo que la empresa cobra, lo que debe pagar, sus soportes y el estado de la maquinaria en una interfaz de extrema simplicidad para dueños de 30 a 50 años, su secretaria y su contador.
+
+> **Documentación de producto y diseño: [`docs/`](./docs/README.md).** Empieza por [PRODUCTO.md](./docs/PRODUCTO.md).
 
 ## Contexto del proyecto
 
-A diferencia de un ERP complejo con múltiples roles, Excaval elimina esa complejidad: todo el sistema está diseñado para que un directivo consulte y registre información desde el campo de obra, en el celular, sin curva de aprendizaje.
+A diferencia de un ERP complejo, Excaval está diseñado para que un dueño consulte y registre información desde la obra, en el celular, sin curva de aprendizaje. Hay tres roles (dueño, secretaria, contador) sobre una sola interfaz; ver [DECISIONES.md D-002](./docs/DECISIONES.md).
 
 ### Módulos
 
@@ -31,15 +33,9 @@ A diferencia de un ERP complejo con múltiples roles, Excaval elimina esa comple
 - **Auth**: Supabase Auth (correo electrónico/contraseña)
 - **Gestor de paquetes**: pnpm
 
-### Entidades núcleo (referencia)
+### Modelo de datos
 
-```
-users            id, email, created_at
-clients          id, name, phone, company, created_at
-transactions     id, type (INCOME|EXPENSE), category (SUELDO|REPUESTO|SERVICIO|PUNTO),
-                 amount, status (PAID|PENDING), client_id, description, receipt_url, date
-machine_status   id, status (WORKING|AVAILABLE|MAINTENANCE), location, client_id, updated_at
-```
+Ver [docs/DATOS.md](./docs/DATOS.md): obligaciones (me deben / debo pagar) separadas de los movimientos de plata (abonos, pagos, reversos). **Estado actual:** prototipo con datos de ejemplo en `sessionStorage`; Supabase aún no persiste nada.
 
 ## Desarrollo local
 

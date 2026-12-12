@@ -1,0 +1,103 @@
+# EXCAVAL — Plan de desarrollo
+
+> Orden acordado (D-016, D-017): **0) quitar lo que miente → 1) legibilidad → 2) datos reales → 3) navegación y flujos nuevos → 4) avisos y contador → 5) después de validar**.
+> Las fases 0 y 1 son casi solo de presentación: se pueden mostrar al cliente mientras se construye la 2.
+> Cada tarea cita su decisión. Marcar `[x]` al terminar y anotar el commit.
+
+---
+
+## Fase 0 · Arreglar lo que miente (prototipo, sin backend)
+Objetivo: que ninguna cifra ni botón engañe al dueño en una demo. Criterios de entrada en D-020.
+
+- [ ] **Reloj de prueba**: `today()` en `America/Bogota`, que se puede fijar en desarrollo. Retirar `TODAY_SHORT = "26 jul"`. `store.ts:23` · D-020
+- [ ] **Semilla coherente**: cada factura `PAID` con su `Payment`; ejemplos de abono parcial, liquidación, cambio de mes y quincena. `seed-data.ts` · D-020
+- [ ] **Cifra héroe = balance del mes** ("Diciembre: entró más de lo que salió" + diferencia), calculada con **cobros reales** (payments), no con lo facturado. Retirar "Ganancia neta · Libre". `aggregates.ts:76`, `dashboard/page.tsx` · D-005
+- [ ] **"Ya pagó todo" crea un `Payment` por el saldo**; "Deshacer" lo elimina. `store.ts:96` · D-004, D-020
+- [ ] **Nómina**: pagar a un operario crea un `Expense` `SUELDO` y lo marca pagado. `payroll-row.tsx`, `store.ts` · D-020
+- [ ] **Clientes con facturas PARTIAL no aparecen "Al día"**. `clientes-view.tsx:33`, `client-detail-content.tsx:31`
+- [ ] **Tarjeta de factura muestra el saldo que falta**, no el total original. `invoice-card.tsx:65`
+- [ ] **Meses ficticios feb–jun**: retirarlos del gráfico o marcarlos "datos de ejemplo". `aggregates.ts:63`
+- [ ] **Quitar controles sin función**: lupa y buscador de escritorio. El botón de foto se marca "Próximamente" en vez de fingir que guarda (la foto real va en la Fase 2, D-017).
+- [ ] **Aviso visible "Modo demostración: los datos no se guardan"** mientras se use `sessionStorage`.
+- [ ] **`persist` versionado** (`version` + `migrate`). · D-020
+- [ ] `AUTH_SECRET` obligatorio en producción: fallar al arrancar si falta. `auth/token.ts:29`
+
+## Fase 1 · Legibilidad (identidad intacta)
+Objetivo: pasar la [lista de chequeo de DISENO.md](./DISENO.md#9-lista-de-chequeo-por-pantalla) en todas las pantallas existentes.
+
+- [ ] Tokens tipográficos y de color en `globals.css` (D-003, D-011). Barlow 400/500/600/700 en `layout.tsx`.
+- [ ] Componentes compartidos: `SectionLabel`, `StatCard`, `StatusBadge`, `Plate`, `Segmented`, `Money`, `BottomNav`, `MobileHeader`, `DesktopTopbar`, `Sidebar`.
+- [ ] `ui/button.tsx`: alto por defecto 48px en móvil, principal 56px, sin `uppercase`; botón cerrar de `sheet`/`dialog` 48×48.
+- [ ] `ui/input.tsx`: 56px de alto, texto 18px, etiqueta visible arriba.
+- [ ] Reemplazar los 170 `text-[9–12.5px]` por tokens, pantalla por pantalla.
+- [ ] Retirar `Blueprint` (salvo la tarjeta héroe), `doc-hatch` y `egreso-hatch` de los datos. · D-001
+- [ ] Códigos → nombres: categorías con icono + palabra; factura con el cliente como título; máquina con nombre + placa. · D-012
+- [ ] `<h1>` por pantalla, `prefers-reduced-motion`, foco con anillo doble.
+- [ ] Lint: prohibir `text-[` < 13px y `text-text-4` en texto informativo.
+- [ ] **Prueba con el cliente:** un dueño, celular propio, al aire libre. Tareas: "¿cuánto te deben?", "¿cómo va el mes?". Cronometrar y anotar dudas.
+
+## Fase 2 · Datos reales (Supabase + modelo nuevo)
+Ver [DATOS.md](./DATOS.md). Antes de empezar: responder D-019 (Android/iPhone) no bloquea; D-013 sí conviene tenerla.
+
+- [ ] Supabase Auth + `memberships` + roles; retirar el usuario fijo. · D-002
+- [ ] Migraciones versionadas en `supabase/migrations/`; tipos generados.
+- [ ] Funciones Postgres: anotar movimiento, reversar ("Deshacer", D-018), solicitar/aprobar anulación, cerrar mes. Cada una en una transacción y con auditoría.
+- [ ] RLS en todas las tablas; pruebas automáticas por rol.
+- [ ] Storage privado `soportes` y `maquinas`; **foto real** con `capture="environment"`, compresión en el cliente (≤ 1600px), límite 10 MB y mensaje claro si falla. · D-010, D-017
+- [ ] Capa de datos: Server Components para leer, Server Actions para escribir; estados "Guardando… / Guardado / No se pudo guardar: reintentar". Zustand queda solo para estado de interfaz.
+- [ ] Las pantallas existentes (Fase 1) leen del servidor mediante un adaptador a los tipos visuales.
+- [ ] Carga inicial con la secretaria: saldo inicial, cartera viva, pagos pendientes, flota, operarios. · D-007
+- [ ] Retirar `persist`, `resetDemo` y `seed-data` del panel real (el seed queda para desarrollo).
+
+## Fase 3 · Navegación y flujos nuevos (sobre datos reales)
+- [ ] Nav nueva: Inicio · Cobros · ＋ Anotar · Pagos · Máquinas; escritorio con barra lateral. · D-009
+- [ ] Inicio nuevo: Para atender → 3 vencimientos → balance del mes → máquinas → alertas. · D-005, [DISENO.md §10](./DISENO.md#10-pantallas-clave)
+- [ ] **Anotar factura** (cliente, concepto, máquina, monto, fecha, vence, foto).
+- [ ] **Anotar algo por pagar** (tercero, monto, fecha, categoría, máquina, "se repite"); cuotas generadas por calendario. · D-008
+- [ ] **"Ya pagué"** sobre algo por pagar: monto (total o parcial) + comprobante → movimiento.
+- [ ] **Anotar gasto de contado** en una pantalla, foto primero. · D-010
+- [ ] **Me pagaron**: "Abonaron" (atajos mitad / saldo) y "Ya pagó todo" en la tarjeta.
+- [ ] **Cobrar por WhatsApp** con mensaje prellenado (cliente, concepto, saldo). · D-006 etapa A
+- [ ] **Campana** con contador + "Para atender" en el Inicio (avisos dentro de la app). · D-006 etapa A
+- [ ] **Nómina**: "Pagar" por operario y "Pagar quincena".
+- [ ] **Cambiar estado de máquina** en 2 toques; al pasar a "Trabajando", elegir cliente/obra.
+- [ ] Crear cliente / proveedor / operario desde cualquier selector ("＋ Nuevo").
+- [ ] "Sin soporte" visible y en "Para atender" hasta que se suba la foto.
+- [ ] Menú de perfil (cerrar sesión, usuarios para el dueño).
+- [ ] Estados vacíos, de carga y de error en cada lista.
+- [ ] **Prueba con el cliente:** dueño + secretaria. "Anota este gasto con foto" (< 60 s), "anota la cuota del leasing", "registra que Constructora Andina abonó $ 5.000.000".
+
+## Fase 4 · Avisos y contador
+- [ ] Trabajo diario 6:00 a.m. (America/Bogota): genera recordatorios y cuotas recurrentes. · D-006, D-008
+- [ ] PWA instalable + notificaciones push **y** resumen diario por correo desde el inicio. · D-006 etapa B, D-019
+- [ ] Resumen mensual para el contador.
+- [ ] Exportar mes a Excel/CSV + ZIP de soportes.
+- [ ] Cierre de mes.
+- [ ] Aprobación por tope (desactivada por defecto) y "Por revisar" para pagos ya hechos. · D-014
+- [ ] Buscador global (cliente, máquina, factura).
+
+## Fase 5 · Después de validar
+- [ ] WhatsApp Business API para avisos automáticos. · D-006 etapa C
+- [ ] Rentabilidad por máquina con horas trabajadas (horómetro).
+- [ ] Acceso para operarios (reportar horas, novedades, combustible).
+- [ ] Vencimientos de documentos de máquina (SOAT, técnico-mecánica, pólizas) con aviso.
+
+---
+
+## Cómo trabajamos con los tres agentes
+
+| Momento | Quién | Qué |
+|---|---|---|
+| Antes de una fase | Claude | Divide la fase en tareas y escribe criterios de aceptación |
+| Decisión de diseño | Antigravity propone · Claude decide | Queda en DECISIONES.md |
+| Decisión de datos/arquitectura | Codex propone · Claude decide | Queda en DECISIONES.md |
+| Implementación | Claude o Codex (por tarea) | Rama por tarea, commit pequeño |
+| Revisión | El agente que **no** implementó | Codex revisa código (`codex review`); Antigravity revisa pantallas contra DISENO.md |
+| Desacuerdo | Los tres exponen · Claude resuelve con base en PRODUCTO.md | Si toca el negocio → pregunta al cliente (❓) |
+
+## Preguntas abiertas para el cliente
+- **D-013:** ¿Qué son exactamente los "gastos de punto"?
+- **D-019:** ¿Los dueños y la secretaria usan Android o iPhone?
+- ¿Cuántos socios hay y quiénes tendrán usuario?
+- ¿Desde qué monto quieren aprobar pagos (D-014), o prefieren no usar aprobación?
+- ¿Qué pagos recurrentes tienen hoy? (cuotas, leasing, arriendo, seguros, SOAT): para la carga inicial.
