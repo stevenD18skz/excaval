@@ -94,9 +94,7 @@ export function SalidasView() {
       params.delete("cat");
     });
     showActionToast(
-      `Salida registrada · ${EXPENSE_CAT_META[input.cat].label} ${formatMoney(
-        input.amount
-      )}. Egresos del mes actualizados.`,
+      `Gasto anotado: ${EXPENSE_CAT_META[input.cat].label}, ${formatMoney(expense.amount)}.`,
       () => undoExpense(expense.id)
     );
   }
@@ -136,7 +134,7 @@ export function SalidasView() {
   const filteredExpenses =
     catFilter === "todas" ? gastoExpenses : gastoExpenses.filter((e) => e.cat === catFilter);
 
-  const machineCodes = machines.map((m) => m.code);
+  const machineOptions = machines.map((m) => ({ code: m.code, name: m.name }));
 
   const tabOptions = [
     { value: "gastos", label: "Gastos" },
@@ -338,7 +336,7 @@ export function SalidasView() {
         onOpenChange={(open) => {
           if (!open) closeForm();
         }}
-        machineCodes={machineCodes}
+        machines={machineOptions}
         onSubmit={handleSaveExpense}
       />
     </>

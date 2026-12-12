@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { Check, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -28,6 +29,7 @@ function MaintenanceFormBody({
   machine: Machine;
   onSubmit: (input: NewMaintenanceInput) => void;
 }) {
+  const uid = useId();
   const [reason, setReason] = useState("");
   const [days, setDays] = useState(3);
   const [costDigits, setCostDigits] = useState("");
@@ -61,11 +63,11 @@ function MaintenanceFormBody({
         </div>
 
         <div>
-          <label htmlFor="mant-motivo" className="text-meta font-semibold text-ink">
+          <label htmlFor={`${uid}-motivo`} className="text-meta font-semibold text-ink">
             Motivo
           </label>
           <Input
-            id="mant-motivo"
+            id={`${uid}-motivo`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             placeholder="Ej: cambio de orugas, reparación de motor"
@@ -100,14 +102,14 @@ function MaintenanceFormBody({
         </fieldset>
 
         <div>
-          <label htmlFor="mant-costo" className="text-meta font-semibold text-ink">
+          <label htmlFor={`${uid}-costo`} className="text-meta font-semibold text-ink">
             ¿Cuánto ya pagaste? <span className="font-normal text-text-3">(opcional)</span>
           </label>
-          <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-within:border-2 focus-within:border-ink">
+          <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-ring-within">
             <span aria-hidden className="font-heading text-figure font-bold text-ink">$</span>
             <input
-              id="mant-costo"
-              aria-describedby="mant-costo-ayuda"
+              id={`${uid}-costo`}
+              aria-describedby={`${uid}-costo-ayuda`}
               inputMode="numeric"
               value={formatDigits(costDigits)}
               onChange={(e) => setCostDigits(e.target.value.replace(/\D/g, ""))}
@@ -115,7 +117,7 @@ function MaintenanceFormBody({
               placeholder="0"
             />
           </div>
-          <p id="mant-costo-ayuda" className="mt-1.5 text-meta text-text-2">
+          <p id={`${uid}-costo-ayuda`} className="mt-1.5 text-meta text-text-2">
             Se anota como gasto de Reparaciones. Si el taller todavía no ha cobrado, déjalo en 0.
           </p>
         </div>
@@ -167,11 +169,12 @@ export function MaintenanceFormOverlay({
   onOpenChange,
   onSubmit,
 }: MaintenanceFormOverlayProps) {
+  const isDesktop = useIsDesktop();
   if (!machine) return null;
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open && isDesktop === false} onOpenChange={onOpenChange}>
         <SheetContent
             overlayClassName="lg:hidden"
           side="bottom"
@@ -181,7 +184,7 @@ export function MaintenanceFormOverlay({
         </SheetContent>
       </Sheet>
 
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open && isDesktop === true} onOpenChange={onOpenChange}>
         <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] w-full max-w-[520px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[520px] lg:block">
           <MaintenanceFormBody key={machine.code} machine={machine} onSubmit={onSubmit} />
         </DialogContent>

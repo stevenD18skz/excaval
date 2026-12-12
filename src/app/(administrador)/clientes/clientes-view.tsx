@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Search } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MobileHeader } from "@/components/layout/mobile-header";
@@ -70,6 +71,7 @@ export function ClientesView() {
 
   const filtered = clients.filter((c) => matchesQuery(c, q));
 
+  const isDesktop = useIsDesktop();
   const mobileSelected = selectedId ? clients.find((c) => c.id === selectedId) ?? null : null;
   const mobileSelectedInvoices = mobileSelected
     ? invoices.filter((i) => i.clientId === mobileSelected.id)
@@ -90,7 +92,7 @@ export function ClientesView() {
         <MobileHeader title="Clientes" meta={`${clients.length} clientes`} />
 
         <main className="flex flex-col gap-3.5 px-4 pt-4 pb-[110px]">
-          <label className="flex min-h-14 items-center gap-2 border border-border-control bg-paper px-3.5">
+          <label className="flex min-h-14 items-center gap-2 border border-border-control bg-paper px-3.5 focus-ring-within">
             <Search aria-hidden className="h-5 w-5 shrink-0 text-text-3" strokeWidth={1.8} />
             <span className="sr-only">Buscar cliente</span>
             <input
@@ -125,7 +127,7 @@ export function ClientesView() {
         </main>
 
         <Sheet
-          open={!!mobileSelected}
+          open={!!mobileSelected && isDesktop === false}
           onOpenChange={(open) => {
             if (!open) closeDetail();
           }}
@@ -153,7 +155,7 @@ export function ClientesView() {
         <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="grid grid-cols-[360px_1fr] items-start gap-5">
             <div className="flex flex-col gap-3">
-              <label className="flex min-h-12 items-center gap-2 border border-border-control bg-paper px-3">
+              <label className="flex min-h-12 items-center gap-2 border border-border-control bg-paper px-3 focus-ring-within">
                 <Search aria-hidden className="h-5 w-5 shrink-0 text-text-3" strokeWidth={1.8} />
                 <span className="sr-only">Buscar cliente</span>
                 <input

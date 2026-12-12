@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { Camera } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -25,7 +26,7 @@ function formatDigits(digits: string): string {
 }
 
 interface ExpenseFormBodyProps {
-  machineCodes: string[];
+  machines: { code: string; name: string }[];
   onSubmit: (input: NewExpenseInput) => void;
 }
 
@@ -33,7 +34,8 @@ interface ExpenseFormBodyProps {
  * Se monta con `key={open}` desde ExpenseFormOverlay: cada apertura es una
  * instancia nueva, así el formulario nace siempre en el paso 1 sin useEffect.
  */
-function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
+function ExpenseFormBody({ machines, onSubmit }: ExpenseFormBodyProps) {
+  const uid = useId();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [cat, setCat] = useState<ExpenseCat | null>(null);
   const [amountDigits, setAmountDigits] = useState("");
@@ -93,13 +95,13 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
 
             <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-2">
               <div>
-                <label htmlFor="gasto-monto" className="text-meta font-semibold text-ink">
+                <label htmlFor={`${uid}-monto`} className="text-meta font-semibold text-ink">
                   Valor
                 </label>
-                <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-within:border-2 focus-within:border-ink">
+                <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-ring-within">
                   <span aria-hidden className="font-heading text-figure font-bold text-ink">$</span>
                   <input
-                    id="gasto-monto"
+                    id={`${uid}-monto`}
                     inputMode="numeric"
                     autoFocus
                     value={formatDigits(amountDigits)}
@@ -111,11 +113,11 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
               </div>
 
               <div>
-                <label htmlFor="gasto-desc" className="text-meta font-semibold text-ink">
+                <label htmlFor={`${uid}-desc`} className="text-meta font-semibold text-ink">
                   ¿Qué se compró o pagó?
                 </label>
                 <Input
-                  id="gasto-desc"
+                  id={`${uid}-desc`}
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
                   placeholder="Ej: cambio de filtros hidráulicos"
@@ -128,7 +130,7 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
                   ¿Para qué máquina? <span className="font-normal text-text-3">(opcional)</span>
                 </legend>
                 <div className="mt-1.5 flex flex-wrap gap-2">
-                  {machineCodes.map((code) => {
+                  {machines.map(({ code, name }) => {
                     const active = machine === code;
                     return (
                       <button
@@ -137,13 +139,16 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
                         aria-pressed={active}
                         onClick={() => setMachine(active ? null : code)}
                         className={cn(
-                          "min-h-12 min-w-16 border px-3 text-meta font-semibold",
+                          "flex min-h-12 flex-col items-start justify-center border px-3 py-1 text-left",
                           active
-                            ? "border-ink bg-ink text-accent-500"
-                            : "border-border-control bg-paper text-text-2 hover:bg-surface"
+                            ? "border-ink bg-ink text-paper"
+                            : "border-border-control bg-paper text-ink hover:bg-surface"
                         )}
                       >
-                        {code}
+                        <span className="text-meta font-semibold">{name}</span>
+                        <span className={cn("text-label", active ? "text-accent-500" : "text-text-3")}>
+                          {code}
+                        </span>
                       </button>
                     );
                   })}
@@ -174,7 +179,11 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <dt className="text-text-2">Máquina</dt>
-                    <dd className="font-semibold text-ink">{machine ?? "Ninguna"}</dd>
+                    <dd className="text-right font-semibold text-ink">
+                      {machine
+                        ? `${machines.find((m) => m.code === machine)?.name ?? machine} (${machine})`
+                        : "Ninguna"}
+                    </dd>
                   </div>
                   <div className="flex items-center justify-between gap-3 border-t border-divider pt-2">
                     <dt className="text-text-2">Valor</dt>
@@ -237,7 +246,7 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
 interface ExpenseFormOverlayProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  machineCodes: string[];
+  machines: { code: string; name: string }[];
   onSubmit: (input: NewExpenseInput) => void;
 }
 
@@ -245,24 +254,25 @@ interface ExpenseFormOverlayProps {
 export function ExpenseFormOverlay({
   open,
   onOpenChange,
-  machineCodes,
+  machines,
   onSubmit,
 }: ExpenseFormOverlayProps) {
+  const isDesktop = useIsDesktop();
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open && isDesktop === false} onOpenChange={onOpenChange}>
         <SheetContent
             overlayClassName="lg:hidden"
           side="bottom"
           className="max-h-[94%] gap-0 rounded-none border-t-[3px] border-accent-500 bg-paper p-0 shadow-none lg:hidden"
         >
-          <ExpenseFormBody key={String(open)} machineCodes={machineCodes} onSubmit={onSubmit} />
+          <ExpenseFormBody key={String(open)} machines={machines} onSubmit={onSubmit} />
         </SheetContent>
       </Sheet>
 
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open && isDesktop === true} onOpenChange={onOpenChange}>
         <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] w-full max-w-[560px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[560px] lg:block">
-          <ExpenseFormBody key={String(open)} machineCodes={machineCodes} onSubmit={onSubmit} />
+          <ExpenseFormBody key={String(open)} machines={machines} onSubmit={onSubmit} />
         </DialogContent>
       </Dialog>
     </>

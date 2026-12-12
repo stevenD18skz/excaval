@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Clock, Home, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Expense, Invoice, Machine, MachineStatus, MaintenanceRecord } from "@/lib/excaval/types";
@@ -285,11 +286,12 @@ export function MachineDetailOverlay({
   onChangeStatus,
   onUploadPhoto,
 }: MachineDetailOverlayProps) {
+  const isDesktop = useIsDesktop();
   if (!machine) return null;
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open && isDesktop === false} onOpenChange={onOpenChange}>
         <SheetContent
             overlayClassName="lg:hidden"
           side="bottom"
@@ -311,7 +313,7 @@ export function MachineDetailOverlay({
         </SheetContent>
       </Sheet>
 
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open && isDesktop === true} onOpenChange={onOpenChange}>
         <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] max-w-[480px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[480px] lg:grid">
           <div className="flex min-h-16 items-center gap-2.5 border-b border-divider py-3 pr-16 pl-4">
             <Plate variant="dark">{machine.code}</Plate>

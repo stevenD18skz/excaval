@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useId } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { MobileHeader } from "@/components/layout/mobile-header";
@@ -65,6 +65,7 @@ function CalculatorBody({
   onRateChange,
   onSave,
 }: CalculatorBodyProps) {
+  const uid = useId();
   if (!machine) {
     return (
       <div>
@@ -115,11 +116,11 @@ function CalculatorBody({
       </div>
 
       <div>
-        <label htmlFor="cot-cliente" className="text-meta font-semibold text-ink">
+        <label htmlFor={`${uid}-cliente`} className="text-meta font-semibold text-ink">
           Cliente <span className="font-normal text-text-3">(opcional)</span>
         </label>
         <Input
-          id="cot-cliente"
+          id={`${uid}-cliente`}
           value={clientName}
           onChange={(e) => onClientNameChange(e.target.value)}
           placeholder="Ej: Constructora Andina S.A.S."
@@ -129,26 +130,26 @@ function CalculatorBody({
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label htmlFor="cot-horas" className="text-meta font-semibold text-ink">
+          <label htmlFor={`${uid}-horas`} className="text-meta font-semibold text-ink">
             Horas de trabajo
           </label>
           <input
-            id="cot-horas"
+            id={`${uid}-horas`}
             inputMode="numeric"
             value={hoursDigits}
             onChange={(e) => onHoursChange(e.target.value.replace(/\D/g, ""))}
             placeholder="0"
-            className="tabular mt-1.5 flex min-h-14 w-full items-center border border-border-control bg-paper px-3.5 text-right font-heading text-figure font-bold text-ink outline-none focus:border-2 focus:border-ink"
+            className="tabular mt-1.5 flex min-h-14 w-full items-center border border-border-control bg-paper px-3.5 text-right font-heading text-figure font-bold text-ink"
           />
         </div>
         <div>
-          <label htmlFor="cot-precio" className="text-meta font-semibold text-ink">
+          <label htmlFor={`${uid}-precio`} className="text-meta font-semibold text-ink">
             Precio por hora
           </label>
-          <div className="mt-1.5 flex min-h-14 items-center gap-1 border border-border-control bg-paper px-3 focus-within:border-2 focus-within:border-ink">
+          <div className="mt-1.5 flex min-h-14 items-center gap-1 border border-border-control bg-paper px-3 focus-ring-within">
             <span aria-hidden className="text-body font-semibold text-ink">$</span>
             <input
-              id="cot-precio"
+              id={`${uid}-precio`}
               inputMode="numeric"
               value={formatDigits(rateDigits)}
               onChange={(e) => onRateChange(e.target.value.replace(/\D/g, ""))}

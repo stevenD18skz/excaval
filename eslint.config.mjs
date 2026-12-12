@@ -4,7 +4,7 @@ import nextTs from "eslint-config-next/typescript";
 
 // Legibilidad (DISENO.md §8): nada de letra < 13px ni gris claro para información.
 // Usa los tokens text-hero/title/figure/section/body/field/meta/label/nav.
-const TINY_TEXT = String.raw`/((^|\s|:)(text-\[(\d|1[0-2])(\.\d+)?px\]|text-xs)|(^|\s)text-text-4)(\s|$)/`;
+const TINY_TEXT = String.raw`/((^|\s|:)(text-\[(\d|1[0-2])(\.\d+)?px\]|text-xs)(\/\S+)?|(^|\s)([\w-]+:)*(?<!placeholder:)(?<!disabled:)text-text-4)(\s|$)/`;
 const MSG =
   "Legibilidad (DISENO.md): no uses letra < 13px, text-xs ni text-text-4 para información. Usa text-label (14px) o mayor; text-text-4 solo para placeholder/deshabilitado.";
 
@@ -16,8 +16,11 @@ const eslintConfig = defineConfig([
     rules: {
       "no-restricted-syntax": [
         "error",
-        { selector: `Literal[value=${TINY_TEXT}]`, message: MSG },
-        { selector: `TemplateElement[value.raw=${TINY_TEXT}]`, message: MSG },
+        // Solo clases (className="…" o dentro de cn(…)), no textos visibles.
+        { selector: `JSXAttribute[name.name='className'] Literal[value=${TINY_TEXT}]`, message: MSG },
+        { selector: `JSXAttribute[name.name='className'] TemplateElement[value.raw=${TINY_TEXT}]`, message: MSG },
+        { selector: `CallExpression[callee.name='cn'] Literal[value=${TINY_TEXT}]`, message: MSG },
+        { selector: `CallExpression[callee.name='cn'] TemplateElement[value.raw=${TINY_TEXT}]`, message: MSG },
       ],
     },
   },

@@ -63,9 +63,8 @@ export default function PublicoPage() {
           <Button
             render={<a href={`tel:${COMPANY_PROFILE.phone.replace(/\s+/g, "")}`} />}
             nativeButton={false}
-            className="min-h-10 gap-1.5"
           >
-            <Phone className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <Phone aria-hidden strokeWidth={1.8} />
             Llamar
           </Button>
         </div>
@@ -191,10 +190,10 @@ export default function PublicoPage() {
                       {m.specs.slice(0, 3).map((spec) => (
                         <div
                           key={spec.label}
-                          className="flex items-center justify-between py-1 text-label"
+                          className="flex items-center justify-between py-1 text-meta"
                         >
                           <dt className="text-text-3">{spec.label}</dt>
-                          <dd className="font-heading font-semibold text-ink">{spec.value}</dd>
+                          <dd className="font-semibold text-ink">{spec.value}</dd>
                         </div>
                       ))}
                     </dl>

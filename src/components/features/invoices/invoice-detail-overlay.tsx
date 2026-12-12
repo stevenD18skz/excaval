@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Camera, Check, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -200,11 +201,12 @@ export function InvoiceDetailOverlay({
   onMarkPaid,
   onAddAbono,
 }: InvoiceDetailOverlayProps) {
+  const isDesktop = useIsDesktop();
   if (!invoice || !client) return null;
 
   return (
     <>
-      <Sheet open={open} onOpenChange={onOpenChange}>
+      <Sheet open={open && isDesktop === false} onOpenChange={onOpenChange}>
         <SheetContent
             overlayClassName="lg:hidden"
           side="bottom"
@@ -222,7 +224,7 @@ export function InvoiceDetailOverlay({
         </SheetContent>
       </Sheet>
 
-      <Dialog open={open} onOpenChange={onOpenChange}>
+      <Dialog open={open && isDesktop === true} onOpenChange={onOpenChange}>
         <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] max-w-[480px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[480px] lg:grid">
           <DetailHeader invoice={invoice} />
           <DetailBody

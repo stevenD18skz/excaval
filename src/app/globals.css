@@ -231,6 +231,12 @@
 }
 
 @layer utilities {
+  /* Anillo de foco doble en un contenedor cuyo input interno no muestra el suyo. */
+  .focus-ring-within:focus-within {
+    outline: 2px solid var(--ink);
+    outline-offset: 0;
+    box-shadow: 0 0 0 4px var(--accent-500);
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
   }
