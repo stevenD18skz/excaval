@@ -27,7 +27,7 @@ A diferencia de un ERP complejo, Excaval está diseñado para que un dueño cons
 ## Stack técnico
 
 - **Front-end**: [Next.js](https://nextjs.org) (App Router) + [Tailwind CSS](https://tailwindcss.com)
-- **Back-end**: Next.js API Routes (serverless, mismo repositorio)
+- **Back-end**: Server Components (leer) y Server Actions (escribir), que llaman funciones de Postgres
 - **Base de datos**: PostgreSQL vía [Supabase](https://supabase.com)
 - **Storage**: Supabase Storage (archivo de papeles/facturas)
 - **Auth**: Supabase Auth (correo electrónico/contraseña)
@@ -35,7 +35,7 @@ A diferencia de un ERP complejo, Excaval está diseñado para que un dueño cons
 
 ### Modelo de datos
 
-Ver [docs/DATOS.md](./docs/DATOS.md): obligaciones (me deben / debo pagar) separadas de los movimientos de plata (abonos, pagos, reversos). **Estado actual:** prototipo con datos de ejemplo en `sessionStorage`; Supabase aún no persiste nada.
+Ver [docs/DATOS.md](./docs/DATOS.md): obligaciones (me deben / debo pagar) separadas de los movimientos de plata (abonos, pagos, reversos). **Estado actual (Fase 2):** el panel lee y escribe en Supabase con la sesión de cada usuario. El esquema está en `supabase/migrations/`.
 
 ## Desarrollo local
 
@@ -56,13 +56,36 @@ pnpm lint    # eslint
 
 ## Variables de entorno
 
-Este proyecto usará Supabase. Al configurarlo, crea un `.env.local` (ignorado por git) con:
+Copia `.env.example` como `.env.local` (ignorado por git) y llena:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=
-NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 ```
+
+Las dos son públicas a propósito: lo que protege los datos es RLS. La app **no** usa la clave secreta (`service_role`). `AUTH_SECRET` ya no se usa. En Vercel van las mismas dos variables (Settings → Environment Variables).
+
+## Base de datos (Supabase)
+
+```
+supabase/
+  migrations/   esquema, funciones (API) y Storage, en orden
+  seed.sql      datos de ejemplo — SOLO desarrollo
+  tests/        pruebas de permisos por rol (se deshacen solas)
+```
+
+- **Migraciones:** se aplican en orden (Supabase CLI `supabase db push`, o el editor SQL). Después, regenerar `src/lib/supabase/database.types.ts`.
+- **Cómo se escribe:** la app nunca hace `insert`/`update` directo. Llama funciones de Postgres (`record_settlement`, `create_expense`, `pay_payroll`, `void_obligation`…) que revisan el rol, bloquean, escriben y dejan auditoría en una sola transacción. Ver [DATOS.md](./docs/DATOS.md).
+- **Usuarios:** no hay registro abierto. Un socio crea el usuario en Supabase (Authentication → Users → Add user) y le da acceso desde el editor SQL:
+
+  ```sql
+  select private.add_member('correo@ejemplo.com', 'owner', 'Nombre');      -- socio
+  select private.add_member('correo@ejemplo.com', 'secretary', 'Nombre');  -- secretaria
+  select private.add_member('correo@ejemplo.com', 'accountant', 'Nombre'); -- contador (solo consulta)
+  ```
+
+  En Authentication → Sign In / Providers, **desactivar "Allow new users to sign up"**.
+- **Pruebas de permisos:** pegar `supabase/tests/permisos_por_rol.sql` en el editor SQL de la base de desarrollo. Debe responder "todas las pruebas pasaron" y no deja rastro.
 
 ## Despliegue
 

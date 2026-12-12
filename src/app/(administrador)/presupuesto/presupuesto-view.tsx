@@ -11,8 +11,8 @@ import { SectionLabel } from "@/components/shared/section-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MachinePhoto } from "@/components/features/machines/machine-photo";
-import { showActionToast } from "@/components/layout/action-toast";
-import { useExcavalStore } from "@/lib/excaval/store";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { formatMoney } from "@/lib/excaval/money";
 import { formatShortDate } from "@/lib/excaval/dates";
 import type { Machine, Quote } from "@/lib/excaval/types";
@@ -210,9 +210,9 @@ export function PresupuestoView() {
   const searchParams = useSearchParams();
   const selectedCode = searchParams.get("maquina");
 
-  const machines = useExcavalStore((s) => s.machines);
-  const quotes = useExcavalStore((s) => s.quotes);
-  const addQuote = useExcavalStore((s) => s.addQuote);
+  const machines = useExcavalData((d) => d.machines);
+  const quotes = useExcavalData((d) => d.quotes);
+  const actions = useExcavalActions();
 
   const machine = selectedCode ? machines.find((m) => m.code === selectedCode) ?? null : null;
 
@@ -243,13 +243,15 @@ export function PresupuestoView() {
 
   function handleSave() {
     if (!machine || !valid) return;
-    addQuote({
-      machineCode: machine.code,
-      clientName: clientName.trim() || "Cliente por definir",
-      hours,
-      ratePerHour: rate,
-    });
-    showActionToast(`Cotización guardada: ${machine.name}, ${formatMoney(total)}.`);
+    actions.addQuote(
+      {
+        machineCode: machine.code,
+        clientName: clientName.trim() || "Cliente por definir",
+        hours,
+        ratePerHour: rate,
+      },
+      `Cotización guardada: ${machine.name}, ${formatMoney(total)}.`
+    );
   }
 
   const recentQuotes = quotes.slice(0, 5);

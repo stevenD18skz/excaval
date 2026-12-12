@@ -5,7 +5,7 @@ export type InvoiceStatus = "PAID" | "PENDING" | "PARTIAL";
 export type ExpenseCat =
   | "REPUESTO"
   | "REPARACION"
-  | "GASOLINA"
+  | "COMBUSTIBLE"
   | "OTRO"
   | "SUELDO";
 
@@ -15,7 +15,8 @@ export type ExpenseCat =
  * DECISIONES D-004). Nunca se marca "pagada" sin un Payment que lo respalde.
  */
 export interface Invoice {
-  id: string; // 'FAC-0182' — número del papel
+  id: string; // identificador interno (uuid en la base)
+  reference: string; // 'FAC-0182' — número del papel, el que se muestra
   clientId: string;
   machineCode: string; // código de la máquina que generó el servicio, o '—'
   concept: string; // 'Alquiler excavadora EX-01 · 240 h · Vía Rionegro–La Ceja'
@@ -136,7 +137,7 @@ export const EXPENSE_CAT_META: Record<
 > = {
   REPUESTO: { code: "REP", label: "Repuestos" },
   REPARACION: { code: "REPÁ", label: "Reparaciones" },
-  GASOLINA: { code: "CMB", label: "Combustible" },
+  COMBUSTIBLE: { code: "CMB", label: "Combustible" },
   OTRO: { code: "OTR", label: "Otros gastos" },
   SUELDO: { code: "SUE", label: "Sueldos" },
 };

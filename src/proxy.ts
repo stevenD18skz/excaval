@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/auth/token";
+import { updateSession } from "@/lib/supabase/proxy";
 
 /**
  * Filtro previo de acceso (en Next 16 el middleware se llama Proxy).
  *
- * Solo lee la cookie — nada de base de datos, porque corre en cada navegación
- * incluidas las precargas. La comprobación que realmente protege los datos está
- * en `verifySession()` dentro del layout de administración.
+ * Refresca la sesión de Supabase y manda a /login a quien no la tenga. La
+ * comprobación que de verdad protege los datos es RLS en la base, y
+ * `verifySession()` en el layout del panel revisa además que el usuario
+ * pertenezca a la empresa.
  */
 
 /** Prefijos que exigen sesión. Todo lo demás es público. */
@@ -19,31 +20,42 @@ const RUTAS_PROTEGIDAS = [
   "/presupuesto",
 ];
 
-export function proxy(request: NextRequest) {
+/** Copia las cookies de sesión refrescadas a una redirección. */
+function redirectWithCookies(url: URL, from: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+  return redirect;
+}
+
+export async function proxy(request: NextRequest) {
+  const { response, userId } = await updateSession(request);
   const { pathname } = request.nextUrl;
-  const session = verifySessionToken(
-    request.cookies.get(SESSION_COOKIE)?.value,
-  );
 
   const esProtegida = RUTAS_PROTEGIDAS.some(
-    (ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`),
+    (ruta) => pathname === ruta || pathname.startsWith(`${ruta}/`)
   );
 
-  if (esProtegida && !session) {
+  // Una Server Action sin sesión no se redirige: la acción misma responde
+  // "Tu sesión se cerró" y la pantalla lo muestra (si no, el aviso de
+  // "Guardando…" quedaría esperando una respuesta que nunca llega).
+  const esAccion = request.method === "POST" && request.headers.has("next-action");
+
+  if (esProtegida && !userId && !esAccion) {
     const url = new URL("/login", request.nextUrl);
     // Para devolver al usuario a donde iba después de entrar.
     url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+    return redirectWithCookies(url, response);
   }
 
-  // Con sesión activa no tiene sentido volver a ver el formulario de acceso.
-  if (pathname === "/login" && session) {
-    return NextResponse.redirect(new URL("/dashboard", request.nextUrl));
+  // Con sesión activa no tiene sentido volver a ver el formulario de acceso,
+  // salvo que el panel lo haya mandado aquí con un aviso (usuario sin empresa).
+  if (pathname === "/login" && userId && !request.nextUrl.searchParams.has("aviso")) {
+    return redirectWithCookies(new URL("/dashboard", request.nextUrl), response);
   }
 
-  return NextResponse.next();
+  return response;
 }
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\.\w+$).*)"],
+  matcher: ["/((?!api|_next/static|_next/image|favicon.ico|.*\\.\\w+$).*)"],
 };

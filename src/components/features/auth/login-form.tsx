@@ -5,7 +5,7 @@ import { AlertTriangle, ArrowRight, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { login, loginWithGoogle, type LoginState } from "@/lib/auth/actions";
-import { GOOGLE_HABILITADO } from "@/lib/auth/provider";
+import { GOOGLE_HABILITADO } from "@/lib/auth/config";
 
 const ESTADO_INICIAL: LoginState = {};
 
@@ -65,7 +65,7 @@ export function LoginForm({ next }: LoginFormProps) {
             type="email"
             autoComplete="username"
             defaultValue={state.email}
-            placeholder="admin@excaval.co"
+            placeholder="tu.correo@ejemplo.com"
             required
             aria-invalid={error ? true : undefined}
           />

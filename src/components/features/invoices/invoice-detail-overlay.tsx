@@ -22,7 +22,7 @@ import {
 function DetailHeader({ invoice }: { invoice: InvoiceView }) {
   return (
     <div className="flex min-h-16 items-center border-b border-divider py-3 pr-16 pl-4">
-      <span className="text-meta font-semibold text-text-2">Factura {invoice.id}</span>
+      <span className="text-meta font-semibold text-text-2">Factura {invoice.reference}</span>
     </div>
   );
 }

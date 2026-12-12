@@ -1,87 +1,35 @@
-import type { SessionPayload } from "./token";
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
 
 /**
- * Proveedor de autenticación.
- *
- * Es el único archivo que sabe *cómo* se validan las credenciales. Hoy compara
- * contra un usuario fijo; mañana llamará a Supabase Auth. El resto de la app
- * (acciones, DAL, proxy, login) solo consume estas tres funciones, así que la
- * migración se limita a este módulo.
- *
- * ── Para migrar a Supabase ────────────────────────────────────────────────
- * 1. Definir en `.env.local`:
- *      NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY
- * 2. `signInWithPassword`: reemplazar el bloque hardcodeado por
- *      const supabase = await createClient();            // @/lib/supabase/server
- *      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
- *      if (error) return { ok: false, error: "Correo o contraseña incorrectos." };
- *      return { ok: true, user: { userId: data.user.id, email: data.user.email!, name: ... } };
- * 3. `signInWithGoogle`: habilitar el proveedor Google en el panel de Supabase y
- *      const { data, error } = await supabase.auth.signInWithOAuth({
- *        provider: "google",
- *        options: { redirectTo: `${origin}/auth/callback` },
- *      });
- *      return { ok: true, redirectUrl: data.url };
- *    Además crear la ruta `src/app/auth/callback/route.ts` que llame a
- *    `supabase.auth.exchangeCodeForSession(code)` y redirija a `/dashboard`.
- * 4. Una vez Supabase maneje la cookie de sesión, `token.ts` y `session.ts`
- *    dejan de hacer falta: `getSession()` pasa a envolver `supabase.auth.getUser()`.
+ * Proveedor de autenticación: Supabase Auth con correo y contraseña (D-002).
+ * Los usuarios los crea un socio desde Supabase (Authentication → Users) y les
+ * da rol con `private.add_member(...)`; no hay registro abierto en la app.
  */
 
-/** Usuario autenticado, sin el campo de expiración que agrega la sesión. */
-export type AuthUser = Omit<SessionPayload, "expiresAt">;
+export type SignInResult = { ok: true } | { ok: false; error: string };
 
-export type SignInResult =
-  | { ok: true; user: AuthUser }
-  | { ok: false; error: string };
+export async function signInWithPassword(email: string, password: string): Promise<SignInResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({
+    email: email.trim().toLowerCase(),
+    password,
+  });
 
-export type OAuthResult =
-  | { ok: true; redirectUrl: string }
-  | { ok: false; error: string };
-
-/**
- * Credenciales provisionales de la gerencia.
- * TEMPORAL: se elimina cuando entre Supabase Auth.
- */
-const CUENTA_DEMO = {
-  email: "admin@excaval.co",
-  password: "excaval2026",
-  name: "Gerencia Excaval",
-  userId: "admin-local",
-} as const;
-
-/** Valida correo y contraseña. Hoy: comparación fija. Mañana: Supabase. */
-export async function signInWithPassword(
-  email: string,
-  password: string,
-): Promise<SignInResult> {
-  // TEMPORAL — bloque hardcodeado, ver instrucciones de migración arriba.
-  const emailNormalizado = email.trim().toLowerCase();
-
-  if (
-    emailNormalizado === CUENTA_DEMO.email &&
-    password === CUENTA_DEMO.password
-  ) {
-    return {
-      ok: true,
-      user: {
-        userId: CUENTA_DEMO.userId,
-        email: CUENTA_DEMO.email,
-        name: CUENTA_DEMO.name,
-      },
-    };
+  if (!error) return { ok: true };
+  if (error.code === "invalid_credentials") {
+    return { ok: false, error: "Correo o contraseña incorrectos." };
   }
-
-  return { ok: false, error: "Correo o contraseña incorrectos." };
+  if (error.code === "email_not_confirmed") {
+    return { ok: false, error: "Ese correo todavía no está confirmado. Pídele a un socio que lo revise." };
+  }
+  if (error.status === 429) {
+    return { ok: false, error: "Demasiados intentos. Espera un minuto y vuelve a intentar." };
+  }
+  return { ok: false, error: "No pudimos conectar. Revisa la señal y vuelve a intentar." };
 }
 
-/** Inicio de sesión con Google. Aún no disponible: requiere Supabase. */
-export async function signInWithGoogle(): Promise<OAuthResult> {
-  return {
-    ok: false,
-    error: "El acceso con Google se habilita al conectar Supabase.",
-  };
+export async function signOut(): Promise<void> {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
 }
-
-/** Indica si el botón de Google debe mostrarse activo en el formulario. */
-export const GOOGLE_HABILITADO = false;

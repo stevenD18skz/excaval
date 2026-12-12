@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Plate } from "@/components/shared/plate";
-import type { NewMaintenanceInput } from "@/lib/excaval/store";
+import type { NewMaintenanceInput } from "@/lib/excaval/actions";
 import type { Machine } from "@/lib/excaval/types";
 
 const DAY_OPTIONS = [1, 2, 3, 5, 8, 15];

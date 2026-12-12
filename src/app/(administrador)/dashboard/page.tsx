@@ -21,7 +21,6 @@ import { MachineProfitChart } from "@/components/features/dashboard/machine-prof
 import { ExpenseBreakdown } from "@/components/features/expenses/expense-breakdown";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { DesktopTopbar } from "@/components/layout/desktop-topbar";
-import { showActionToast } from "@/components/layout/action-toast";
 import {
   StatusBadge,
   invoiceStatusLabel,
@@ -30,7 +29,8 @@ import {
   machineStatusLabel,
   machineStatusTone,
 } from "@/components/shared/status-badge";
-import { useExcavalStore } from "@/lib/excaval/store";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import {
   computeMonth,
   expenseBreakdown,
@@ -63,27 +63,22 @@ const STATUS_BORDER_VAR: Record<MachineStatus, string> = {
 const FLEET_STATUS_ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
 
 export default function DashboardPage() {
-  const rawInvoices = useExcavalStore((s) => s.invoices);
+  const rawInvoices = useExcavalData((d) => d.invoices);
   const invoices = useInvoiceViews();
-  const expenses = useExcavalStore((s) => s.expenses);
-  const machines = useExcavalStore((s) => s.machines);
-  const clients = useExcavalStore((s) => s.clients);
-  const payments = useExcavalStore((s) => s.payments);
-  const markInvoicePaid = useExcavalStore((s) => s.markInvoicePaid);
-  const undoPayment = useExcavalStore((s) => s.undoPayment);
+  const expenses = useExcavalData((d) => d.expenses);
+  const machines = useExcavalData((d) => d.machines);
+  const clients = useExcavalData((d) => d.clients);
+  const payments = useExcavalData((d) => d.payments);
+  const actions = useExcavalActions();
 
   function clientName(clientId: string): string {
     return clients.find((c) => c.id === clientId)?.name ?? clientId;
   }
 
   function handleMarkPaid(id: string) {
-    const payment = markInvoicePaid(id);
-    if (!payment) return;
-    showActionToast(
-      `Pago de ${formatMoney(payment.amount)} anotado. La factura ${id} quedó pagada.`,
-      () => undoPayment(payment.id)
-    );
+    actions.markInvoicePaid(id);
   }
+
 
   const hoy = today();
   const mesKey = monthKey(hoy);
@@ -411,7 +406,7 @@ export default function DashboardPage() {
                           </StatusBadge>
                         </span>
                         <span className="block truncate text-meta text-text-2">
-                          {inv.concept} · Factura {inv.id}
+                          {inv.concept} · Factura {inv.reference}
                         </span>
                         {inv.status === "PARTIAL" ? (
                           <span className="block text-meta text-accent-ink">

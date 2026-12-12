@@ -4,6 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { HazardTape } from "@/components/layout/hazard-tape";
 import { SectionLabel } from "@/components/shared/section-label";
 import { LoginForm } from "@/components/features/auth/login-form";
+import { Button } from "@/components/ui/button";
+import { logout } from "@/lib/auth/actions";
 
 export const metadata: Metadata = {
   title: "Acceso · EXCAVAL",
@@ -14,9 +16,9 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; aviso?: string }>;
 }) {
-  const { next } = await searchParams;
+  const { next, aviso } = await searchParams;
 
   return (
     <div className="flex flex-1 flex-col">
@@ -48,6 +50,18 @@ export default async function LoginPage({
           <p className="mt-2.5 mb-7 text-body text-text-2">
             Dinero, papeles y máquinas de Excaval. Solo para la gerencia.
           </p>
+
+          {aviso === "sin-acceso" ? (
+            <div role="alert" className="mb-6 border-2 border-status-available-border bg-status-available-bg p-4">
+              <p className="text-body font-semibold text-ink">Tu usuario todavía no tiene acceso.</p>
+              <p className="mt-1 text-meta text-text-2">
+                Pídele a un socio que te dé acceso a la empresa, o entra con otro correo.
+              </p>
+              <form action={logout} className="mt-3">
+                <Button type="submit" variant="outline">Salir de este usuario</Button>
+              </form>
+            </div>
+          ) : null}
 
           <LoginForm next={next ?? "/dashboard"} />
         </div>

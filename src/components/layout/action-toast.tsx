@@ -1,12 +1,12 @@
 "use client";
 
 import { toast } from "sonner";
-import { Check } from "lucide-react";
+import { AlertTriangle, Check, Loader2 } from "lucide-react";
 
 /** Toast negro/amarillo del sistema, con Deshacer opcional. Con Deshacer dura 8 s: hay que alcanzar a leerlo y tocarlo. */
-export function showActionToast(message: string, onUndo?: () => void) {
+export function showActionToast(message: string, onUndo?: () => void, id?: string | number) {
   toast.custom(
-    (id) => (
+    (toastId) => (
       <div className="flex items-center gap-3 border-l-[5px] border-accent-500 bg-ink p-3 text-paper shadow-[0_12px_30px_rgba(20,20,20,.3)]">
         <Check className="h-5 w-5 shrink-0 text-accent-500" strokeWidth={2.2} aria-hidden />
         <span role="status" className="flex-1 text-meta">{message}</span>
@@ -15,7 +15,7 @@ export function showActionToast(message: string, onUndo?: () => void) {
             type="button"
             onClick={() => {
               onUndo();
-              toast.dismiss(id);
+              toast.dismiss(toastId);
             }}
             className="min-h-12 shrink-0 border border-accent-500 px-4 text-meta font-semibold text-accent-500"
           >
@@ -24,6 +24,54 @@ export function showActionToast(message: string, onUndo?: () => void) {
         ) : null}
       </div>
     ),
-    { duration: onUndo ? 8000 : 4200 }
+    { id, duration: onUndo ? 8000 : 4200 }
+  );
+}
+
+/** "Guardando…" mientras la base responde. Se reemplaza por el resultado (mismo id). */
+export function showSavingToast(id: string | number, message = "Guardando…") {
+  toast.custom(
+    () => (
+      <div className="flex items-center gap-3 border-l-[5px] border-text-on-dark bg-ink p-3 text-paper shadow-[0_12px_30px_rgba(20,20,20,.3)]">
+        <Loader2 className="h-5 w-5 shrink-0 animate-spin text-paper" strokeWidth={2.2} aria-hidden />
+        <span role="status" className="flex-1 text-meta">{message}</span>
+      </div>
+    ),
+    { id, duration: Infinity }
+  );
+}
+
+/** No se pudo guardar: el motivo y "Reintentar". No se cierra solo: hay que verlo. */
+export function showErrorToast(id: string | number, message: string, onRetry?: () => void) {
+  toast.custom(
+    (toastId) => (
+      <div className="flex items-center gap-3 border-l-[5px] border-status-maintenance bg-ink p-3 text-paper shadow-[0_12px_30px_rgba(20,20,20,.3)]">
+        <AlertTriangle className="h-5 w-5 shrink-0 text-accent-500" strokeWidth={2.2} aria-hidden />
+        <span role="alert" className="flex-1 text-meta">
+          <strong className="font-semibold">No se pudo guardar.</strong> {message}
+        </span>
+        {onRetry ? (
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(toastId);
+              onRetry();
+            }}
+            className="min-h-12 shrink-0 border border-accent-500 px-4 text-meta font-semibold text-accent-500"
+          >
+            Reintentar
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => toast.dismiss(toastId)}
+            className="min-h-12 shrink-0 px-3 text-meta font-semibold text-text-on-dark"
+          >
+            Cerrar
+          </button>
+        )}
+      </div>
+    ),
+    { id, duration: Infinity }
   );
 }

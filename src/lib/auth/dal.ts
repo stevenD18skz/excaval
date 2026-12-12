@@ -1,21 +1,56 @@
+import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { getSession } from "./session";
-import type { SessionPayload } from "./token";
+import { createClient } from "@/lib/supabase/server";
+import type { Enums } from "@/lib/supabase/database.types";
+
+export type AppRole = Enums<"app_role">;
+
+export interface Member {
+  userId: string;
+  email: string;
+  orgId: string;
+  role: AppRole;
+  name: string;
+}
 
 /**
- * Verificación real de la sesión, la que protege de verdad. El proxy solo hace
- * un filtro previo; esta es la comprobación que corre junto a los datos.
- *
- * `cache` la memoiza dentro de un mismo render, así varios componentes pueden
- * llamarla sin releer la cookie cada vez.
+ * Usuario conectado y su rol en la empresa, o null. `getClaims` valida la firma
+ * del token; la membresía se lee con RLS (solo ve la suya).
+ * `cache` la memoiza dentro de un mismo render.
  */
-export const verifySession = cache(async (): Promise<SessionPayload> => {
-  const session = await getSession();
+export const getMember = cache(async (): Promise<Member | null | "sin-empresa"> => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
 
-  if (!session) {
-    redirect("/login");
-  }
+  const { data: membership } = await supabase
+    .from("memberships")
+    .select("org_id, role, display_name")
+    .eq("user_id", claims.sub)
+    .eq("active", true)
+    .order("created_at")
+    .limit(1)
+    .maybeSingle();
 
-  return session;
+  if (!membership) return "sin-empresa";
+  return {
+    userId: claims.sub,
+    email: typeof claims.email === "string" ? claims.email : "",
+    orgId: membership.org_id,
+    role: membership.role,
+    name: membership.display_name,
+  };
 });
+
+/**
+ * Verificación de la sesión para las páginas del panel: sin sesión va a /login;
+ * con sesión pero sin empresa asignada, a /login con el aviso correspondiente.
+ */
+export async function verifySession(): Promise<Member> {
+  const member = await getMember();
+  if (member === null) redirect("/login");
+  if (member === "sin-empresa") redirect("/login?aviso=sin-acceso");
+  return member;
+}

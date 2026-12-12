@@ -94,6 +94,7 @@ const enDias = (n: number) => addDays(HOY, n);
 export const invoices: Invoice[] = [
   {
     id: "FAC-0182",
+    reference: "FAC-0182",
     clientId: "andina",
     machineCode: "EX-01",
     concept: "Alquiler excavadora EX-01 · 240 h · Vía Rionegro–La Ceja",
@@ -104,6 +105,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0189",
+    reference: "FAC-0189",
     clientId: "rionegro",
     machineCode: "MN-01",
     concept: "Nivelación de vía · motoniveladora MN-01 · 96 h",
@@ -114,6 +116,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0191",
+    reference: "FAC-0191",
     clientId: "ceja",
     machineCode: "VQ-02",
     concept: "Transporte de material · volqueta VQ-02 · 38 viajes",
@@ -124,6 +127,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0176",
+    reference: "FAC-0176",
     clientId: "vialpisos",
     machineCode: "RD-01",
     concept: "Compactación con rodillo RD-01 · 60 h",
@@ -134,6 +138,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0170",
+    reference: "FAC-0170",
     clientId: "andina",
     machineCode: "RX-01",
     concept: "Alquiler retroexcavadora RX-01 · 180 h",
@@ -144,6 +149,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0164",
+    reference: "FAC-0164",
     clientId: "guarne",
     machineCode: "CG-01",
     concept: "Cargador CG-01 · descapote 500 m³",
@@ -154,6 +160,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0158",
+    reference: "FAC-0158",
     clientId: "ceja",
     machineCode: "RX-01",
     concept: "Retroexcavadora RX-01 · redes de acueducto · 150 h",
@@ -164,6 +171,7 @@ export const invoices: Invoice[] = [
   },
   {
     id: "FAC-0151",
+    reference: "FAC-0151",
     clientId: "rionegro",
     machineCode: "MN-01",
     concept: "Motoniveladora MN-01 · mantenimiento de vías veredales · 90 h",
@@ -235,7 +243,7 @@ export const expenses: Expense[] = [
   ...sueldosAnteriores,
   {
     id: "GAS-0430",
-    cat: "GASOLINA",
+    cat: "COMBUSTIBLE",
     desc: "Combustible flota · surtido semanal",
     amount: 4_600_000,
     date: esteMes(3),
@@ -280,7 +288,7 @@ export const expenses: Expense[] = [
   },
   {
     id: "GAS-0426",
-    cat: "GASOLINA",
+    cat: "COMBUSTIBLE",
     desc: "Combustible motoniveladora",
     amount: 1_980_000,
     date: esteMes(12),
@@ -307,7 +315,7 @@ export const expenses: Expense[] = [
   },
   {
     id: "GAS-0412",
-    cat: "GASOLINA",
+    cat: "COMBUSTIBLE",
     desc: "Combustible flota · mes anterior",
     amount: 5_100_000,
     date: mesAnterior(6),

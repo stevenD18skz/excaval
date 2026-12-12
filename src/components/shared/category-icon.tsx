@@ -6,7 +6,7 @@ import type { ExpenseCat } from "@/lib/excaval/types";
 const CAT_ICON: Record<ExpenseCat, LucideIcon> = {
   REPUESTO: Package,
   REPARACION: Wrench,
-  GASOLINA: Fuel,
+  COMBUSTIBLE: Fuel,
   OTRO: Receipt,
   SUELDO: HardHat,
 };

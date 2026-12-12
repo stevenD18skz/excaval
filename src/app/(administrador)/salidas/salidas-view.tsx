@@ -9,10 +9,9 @@ import { Money } from "@/components/shared/money";
 import { ExpenseCard } from "@/components/features/expenses/expense-card";
 import { PayrollRow } from "@/components/features/expenses/payroll-row";
 import { ExpenseFormOverlay } from "@/components/features/expenses/expense-form";
-import { showActionToast } from "@/components/layout/action-toast";
 import { Button } from "@/components/ui/button";
-import { useExcavalStore, type NewExpenseInput } from "@/lib/excaval/store";
-import { payroll } from "@/lib/excaval/seed-data";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { useExcavalActions, type NewExpenseInput } from "@/lib/excaval/use-excaval-actions";
 import { computeMonth, payrollStatus } from "@/lib/excaval/aggregates";
 import {
   capitalize,
@@ -30,7 +29,7 @@ import { cn } from "@/lib/utils";
 type SalidasTab = "gastos" | "sueldos";
 type CatFilter = "todas" | ExpenseCat;
 
-const CATEGORY_CHIPS: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "OTRO"];
+const CATEGORY_CHIPS: ExpenseCat[] = ["REPUESTO", "REPARACION", "COMBUSTIBLE", "OTRO"];
 
 function buildHref(base: string, params: URLSearchParams) {
   const qs = params.toString();
@@ -45,13 +44,12 @@ export function SalidasView() {
   const catFilter = ((searchParams.get("cat") as CatFilter) || "todas") as CatFilter;
   const formOpen = searchParams.get("sheet") === "form";
 
-  const expenses = useExcavalStore((s) => s.expenses);
-  const machines = useExcavalStore((s) => s.machines);
-  const invoices = useExcavalStore((s) => s.invoices);
-  const payments = useExcavalStore((s) => s.payments);
-  const addExpense = useExcavalStore((s) => s.addExpense);
-  const payPayroll = useExcavalStore((s) => s.payPayroll);
-  const undoExpense = useExcavalStore((s) => s.undoExpense);
+  const expenses = useExcavalData((d) => d.expenses);
+  const machines = useExcavalData((d) => d.machines);
+  const invoices = useExcavalData((d) => d.invoices);
+  const payments = useExcavalData((d) => d.payments);
+  const payroll = useExcavalData((d) => d.payroll);
+  const actions = useExcavalActions();
 
   function setParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -83,19 +81,12 @@ export function SalidasView() {
   }
 
   function handleSaveExpense(input: NewExpenseInput) {
-    const expense = addExpense(input);
-    if (!expense) {
-      showActionToast("No se pudo guardar: revisa el monto y la descripción.");
-      return;
-    }
-    setParams((params) => {
-      params.delete("sheet");
-      params.delete("salidas");
-      params.delete("cat");
-    });
-    showActionToast(
-      `Gasto anotado: ${EXPENSE_CAT_META[input.cat].label}, ${formatMoney(expense.amount)}.`,
-      () => undoExpense(expense.id)
+    actions.addExpense(input, () =>
+      setParams((params) => {
+        params.delete("sheet");
+        params.delete("salidas");
+        params.delete("cat");
+      })
     );
   }
 
@@ -119,13 +110,7 @@ export function SalidasView() {
     // Se paga la quincena que el usuario está viendo en pantalla. Si la pestaña
     // quedó abierta del 15 al 16, pagar la 1ra quincena atrasada es legítimo;
     // al recargar, la 2da aparece pendiente, que es la verdad.
-    const expense = payPayroll(payrollId, quincena);
-    if (!expense) return;
-    const entry = payroll.find((p) => p.id === payrollId);
-    showActionToast(
-      `Sueldo de ${entry?.name ?? "operario"} pagado: ${formatMoney(expense.amount)}. Quedó anotado en Salidas.`,
-      () => undoExpense(expense.id)
-    );
+    actions.payPayroll(payrollId, quincena);
   }
 
   const gastoExpenses = expenses

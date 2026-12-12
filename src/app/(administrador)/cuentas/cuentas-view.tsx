@@ -9,11 +9,10 @@ import { Money } from "@/components/shared/money";
 import { InvoiceCard } from "@/components/features/invoices/invoice-card";
 import { InvoiceRow } from "@/components/features/invoices/invoice-row";
 import { InvoiceDetailOverlay } from "@/components/features/invoices/invoice-detail-overlay";
-import { showActionToast } from "@/components/layout/action-toast";
-import { useExcavalStore } from "@/lib/excaval/store";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { computeMonth, porCobrar, vencidas } from "@/lib/excaval/aggregates";
 import { monthKey, monthName, monthYearLabel, today } from "@/lib/excaval/dates";
-import { formatMoney } from "@/lib/excaval/money";
 import { useInvoiceViews } from "@/lib/excaval/use-views";
 
 type Filter = "todas" | "pagadas" | "pendientes";
@@ -30,14 +29,12 @@ export function CuentasView() {
   const filter = ((searchParams.get("filter") as Filter) || "todas") as Filter;
   const facturaId = searchParams.get("factura");
 
-  const rawInvoices = useExcavalStore((s) => s.invoices);
-  const expenses = useExcavalStore((s) => s.expenses);
+  const rawInvoices = useExcavalData((d) => d.invoices);
+  const expenses = useExcavalData((d) => d.expenses);
   const invoices = useInvoiceViews();
-  const clients = useExcavalStore((s) => s.clients);
-  const payments = useExcavalStore((s) => s.payments);
-  const markInvoicePaid = useExcavalStore((s) => s.markInvoicePaid);
-  const undoPayment = useExcavalStore((s) => s.undoPayment);
-  const addAbono = useExcavalStore((s) => s.addAbono);
+  const clients = useExcavalData((d) => d.clients);
+  const payments = useExcavalData((d) => d.payments);
+  const actions = useExcavalActions();
 
   function clientName(clientId: string): string {
     return clients.find((c) => c.id === clientId)?.name ?? clientId;
@@ -63,13 +60,9 @@ export function CuentasView() {
   }
 
   function handleMarkPaid(id: string) {
-    const payment = markInvoicePaid(id);
-    if (!payment) return;
-    showActionToast(
-      `Pago de ${formatMoney(payment.amount)} anotado. La factura ${id} quedó pagada.`,
-      () => undoPayment(payment.id)
-    );
-    if (facturaId === id) closeDetail();
+    actions.markInvoicePaid(id, () => {
+      if (facturaId === id) closeDetail();
+    });
   }
 
   const counts = {
@@ -91,12 +84,7 @@ export function CuentasView() {
   const vencidasCount = vencidas(invoices);
 
   function handleAddAbono(id: string, amount: number, note?: string) {
-    const payment = addAbono(id, amount, note);
-    if (!payment) {
-      showActionToast("No se pudo anotar el abono: revisa que el monto no supere lo que falta.");
-      return;
-    }
-    showActionToast(`Abono de ${formatMoney(payment.amount)} anotado. Saldo actualizado.`);
+    actions.addAbono(id, amount, note);
   }
 
   const segmentedOptions = [

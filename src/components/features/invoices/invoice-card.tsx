@@ -33,7 +33,7 @@ export function InvoiceCard({ invoice, clientName, href }: InvoiceCardProps) {
       </div>
       <p className="text-meta text-text-2">{invoice.concept}</p>
       <p className="text-meta text-text-3">
-        Factura {invoice.id} · {invoice.dateLabel}
+        Factura {invoice.reference} · {invoice.dateLabel}
       </p>
 
       {pending && paidPct > 0 ? (

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { verifySession } from "@/lib/auth/dal";
+import { loadSnapshot } from "@/lib/excaval/snapshot";
+import { ExcavalDataProvider } from "@/lib/excaval/data-context";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
-import { StoreHydrator } from "@/components/layout/store-hydrator";
-import { DemoBanner } from "@/components/layout/demo-banner";
 
 // El panel no hereda el título de marketing de la raíz, ni se indexa.
 export const metadata: Metadata = {
@@ -19,18 +19,19 @@ export default async function AppLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Comprobación real de sesión: si no hay, redirige a /login antes de renderizar.
-  await verifySession();
+  // Sesión y empresa: sin sesión va a /login. Los datos se leen con RLS.
+  const member = await verifySession();
+  const data = await loadSnapshot(member);
 
   return (
-    <div className="flex min-h-full flex-1 flex-col lg:flex-row">
-      <StoreHydrator />
-      <Sidebar className="hidden lg:flex" />
-      <div className="flex min-h-full flex-1 flex-col lg:h-screen lg:overflow-y-auto">
-        <DemoBanner />
-        {children}
+    <ExcavalDataProvider value={data}>
+      <div className="flex min-h-full flex-1 flex-col lg:flex-row">
+        <Sidebar className="hidden lg:flex" />
+        <div className="flex min-h-full flex-1 flex-col lg:h-screen lg:overflow-y-auto">
+          {children}
+        </div>
+        <BottomNav className="lg:hidden" />
       </div>
-      <BottomNav className="lg:hidden" />
-    </div>
+    </ExcavalDataProvider>
   );
 }

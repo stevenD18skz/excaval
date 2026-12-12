@@ -9,13 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EXPENSE_CAT_META, type ExpenseCat } from "@/lib/excaval/types";
-import type { NewExpenseInput } from "@/lib/excaval/store";
+import type { NewExpenseInput } from "@/lib/excaval/actions";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { formatMoney } from "@/lib/excaval/money";
 
 // Los sueldos se pagan desde Salidas → Sueldos → "Pagar", para que quede ligado
 // al operario y a la quincena (si no, se podía contar dos veces).
-const CATEGORY_ORDER: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "OTRO"];
+const CATEGORY_ORDER: ExpenseCat[] = ["REPUESTO", "REPARACION", "COMBUSTIBLE", "OTRO"];
 
 function digitsToAmount(digits: string): number {
   return digits ? parseInt(digits, 10) : 0;

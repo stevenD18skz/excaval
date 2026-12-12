@@ -9,7 +9,7 @@ import { ClientCard } from "@/components/features/clients/client-card";
 import { ClientRow } from "@/components/features/clients/client-row";
 import { ClientDetailContent } from "@/components/features/clients/client-detail-content";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { useExcavalStore } from "@/lib/excaval/store";
+import { useExcavalData } from "@/lib/excaval/data-context";
 import type { Client, InvoiceView } from "@/lib/excaval/types";
 import { useInvoiceViews } from "@/lib/excaval/use-views";
 
@@ -43,7 +43,7 @@ export function ClientesView() {
   const q = searchParams.get("q") ?? "";
   const selectedId = searchParams.get("cliente");
 
-  const clients = useExcavalStore((s) => s.clients);
+  const clients = useExcavalData((d) => d.clients);
   const invoices = useInvoiceViews();
 
   function setParams(mutate: (params: URLSearchParams) => void) {

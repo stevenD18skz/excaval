@@ -10,12 +10,11 @@ import { MachineCard } from "@/components/features/machines/machine-card";
 import { MachineCardDesktop } from "@/components/features/machines/machine-card-desktop";
 import { MachineDetailOverlay } from "@/components/features/machines/machine-detail-overlay";
 import { MaintenanceFormOverlay } from "@/components/features/machines/maintenance-form";
-import { showActionToast } from "@/components/layout/action-toast";
-import { useExcavalStore, type NewMaintenanceInput } from "@/lib/excaval/store";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { useExcavalActions, type NewMaintenanceInput } from "@/lib/excaval/use-excaval-actions";
 import { fleetCounts } from "@/lib/excaval/aggregates";
 import { machineStatusLabel } from "@/components/shared/status-badge";
 import type { MachineStatus } from "@/lib/excaval/types";
-import { formatMoney } from "@/lib/excaval/money";
 import { cn } from "@/lib/utils";
 
 type MachineFilter = "todas" | MachineStatus;
@@ -49,13 +48,11 @@ export function MaquinasView() {
   const selectedCode = searchParams.get("maquina");
   const maintenanceCode = searchParams.get("mantenimiento");
 
-  const machines = useExcavalStore((s) => s.machines);
-  const invoices = useExcavalStore((s) => s.invoices);
-  const expenses = useExcavalStore((s) => s.expenses);
-  const maintenanceRecords = useExcavalStore((s) => s.maintenanceRecords);
-  const setMachineStatus = useExcavalStore((s) => s.setMachineStatus);
-  const setMachinePhoto = useExcavalStore((s) => s.setMachinePhoto);
-  const addMaintenanceRecord = useExcavalStore((s) => s.addMaintenanceRecord);
+  const machines = useExcavalData((d) => d.machines);
+  const invoices = useExcavalData((d) => d.invoices);
+  const expenses = useExcavalData((d) => d.expenses);
+  const maintenanceRecords = useExcavalData((d) => d.maintenanceRecords);
+  const actions = useExcavalActions();
 
   function setParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -94,22 +91,15 @@ export function MaquinasView() {
       });
       return;
     }
-    setMachineStatus(code, status);
-    showActionToast(`${code} ahora está: ${machineStatusLabel(status)}.`);
+    actions.setMachineStatus(code, status, machineStatusLabel(status));
   }
 
   function handleUploadPhoto(code: string, photo: string) {
-    setMachinePhoto(code, photo);
-    showActionToast(`${code} → foto actualizada.`);
+    actions.setMachinePhoto(code, photo);
   }
 
   function handleStartMaintenance(input: NewMaintenanceInput) {
-    addMaintenanceRecord(input);
-    closeMaintenanceForm();
-    showActionToast(
-      `${input.machineCode} → Mantenimiento. ${input.estimatedDays} días est.` +
-        (input.cost > 0 ? ` · ${formatMoney(input.cost)} registrado en Salidas.` : "")
-    );
+    actions.startMaintenance(input, closeMaintenanceForm);
   }
 
   const filtered =

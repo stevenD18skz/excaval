@@ -169,3 +169,31 @@ El cliente no tiene la lista todavía. Mientras tanto, la Fase 3 usa estos **eje
 - **Error encontrado y corregido:** la hoja (celular) y el diálogo (escritorio) se abrían los dos y uno se escondía con CSS. En el celular, el fondo borroso del diálogo oculto tapaba la hoja, y los dos modales peleaban por el foco (Codex: TalkBack podía perder los botones de cobro). Ahora `useIsDesktop()` monta solo uno, y mientras carga no se abre ninguno. El fondo es oscuro, sin desenfoque.
 - **Revisión de Codex (Fase 1):** también corrigió que `tailwind-merge` borraba los tamaños nuevos (`cn("text-label", "text-ink")` dejaba solo el color), que botones e inputs perdían el anillo de foco por `outline-none`, que había IDs duplicados en formularios montados dos veces (ahora `useId`) y que al anotar un gasto se mostraban solo placas de máquina (ahora nombre + placa).
 - **Portada pública:** se le aplicó la escala de letra y los toques mínimos, pero conserva las marcas `+` y sus códigos de servicio, porque es material de marca y no un panel de datos.
+
+### D-024 · Esquema de la Fase 2 ✅ (dic 2026)
+Lo que se construyó a partir de [DATOS.md](./DATOS.md), y en qué se apartó del diseño:
+- **Tablas:** `organizations`, `memberships`, `parties` (clientes, proveedores y operarios en una sola tabla, con `kind`), `machines` + `machine_status_log`, `obligations`, `settlements`, `void_requests`, `attachments`, `maintenance_records`, `quotes`, `monthly_closures` y `audit_events`. El saldo sale de la vista `obligation_balances` (`security_invoker`): no se guarda.
+- **Sin tablas de recurrencias ni recordatorios** todavía. Llegan cuando haya pantalla que las use (Fases 3–4, D-008, D-022). Crear tablas vacías ahora obligaría a migrarlas otra vez.
+- **Nómina:** cada pago de quincena es una obligación `SUELDO` con `payroll_period` (`[1, 16)` o `[16, 1 del mes siguiente)`). Un índice único impide pagar dos veces la misma quincena a la misma persona.
+- **Categorías nuevas** (parqueadero, cuota de crédito, SOAT/seguro, arriendo, servicios, impuestos) ya existen en la base. Hasta la Fase 3 la pantalla las muestra como "Otros". `GASOLINA` pasa a llamarse `COMBUSTIBLE`, porque también cubre el ACPM.
+- **Factura:** el número del papel (`FAC-0182`) es `reference` y se muestra; el identificador interno es un uuid y nunca se muestra.
+
+### D-025 · Cómo se lee y se escribe ✅ (dic 2026)
+- **Leer:** el layout del panel lee todo con la sesión del usuario (RLS) y lo pasa a las pantallas por contexto, en los mismos tipos de la Fase 1. Hoy son pocas filas. Con varios miles de movimientos habrá que paginar o leer por pantalla.
+- **Escribir:** nadie escribe directo en las tablas. `authenticated` solo tiene `SELECT`. Toda escritura pasa por funciones `SECURITY DEFINER` en `public` que revisan el rol (`private.require_role`), validan, bloquean la fila, escriben y auditan en una transacción. El asesor de seguridad de Supabase avisa (WARN) que `authenticated` puede ejecutar esas funciones: **es intencional**, son la API, y cada una revisa el rol por dentro. A `anon` se le quitó el permiso.
+- **Reintentos sin duplicar:** el navegador genera un `request_id` por intento. Si la red falla y se toca "Reintentar", la base devuelve el mismo movimiento en vez de crear otro.
+- **Mensajes:** los errores de las funciones están escritos para el usuario ("El valor es mayor que lo que falta ($ 18.400.000).") y se muestran tal cual. Cualquier otro error se muestra como "No se pudo guardar. Revisa la señal y vuelve a intentar.".
+- Zustand y `sessionStorage` se retiraron: los filtros y paneles ya vivían en la URL. Sin aviso de demostración ni "Reiniciar simulación".
+
+### D-026 · Permisos por rol en la práctica ✅ (dic 2026)
+- **Socio (`owner`):** todo, incluso anular, aprobar anulaciones, revisar pagos y cerrar o reabrir un mes.
+- **Secretaria (`secretary`):** anota cobros, abonos, gastos, nómina, estados de máquina, taller y fotos. Puede **deshacer lo suyo durante 2 minutos** (el "Deshacer" del aviso). Después, para anular, debe pedirlo (`request_void`) y lo aprueba un socio. Lo que paga queda "por revisar" (D-014, umbral 0); la bandeja de revisión llega en la Fase 3.
+- **Contador (`accountant`):** solo consulta. Si toca un botón de anotar, se le explica que su usuario solo consulta. Ocultar esos botones queda para la Fase 3.
+- **Mes cerrado:** nadie anota ni anula con fecha de un mes cerrado. Solo se puede cerrar un mes que ya terminó.
+- **Fotos:** buckets privados `maquinas` y `soportes`, con carpeta por empresa y 10 MB máximo. Socio y secretaria suben; todos ven. Las fotos se muestran con URLs firmadas de 1 hora.
+- **Usuarios:** no hay registro abierto. Se crean en Supabase y se les da rol con `private.add_member` (ver README). **Pendiente del dueño del proyecto Supabase:** desactivar "Allow new users to sign up" en Auth.
+
+### D-027 · Entorno de desarrollo ✅ (dic 2026)
+- El proyecto Supabase `EXCAVAL` se reactivó y es **de pruebas**: tiene los datos de ejemplo (`supabase/seed.sql`) y tres usuarios de prueba (socio, secretaria y contador). Sus contraseñas están solo en `.env.local`, que no se sube al repositorio.
+- **Antes de usarlo con datos reales:** crear un proyecto aparte para producción (recomendado), o borrar los datos de ejemplo y los usuarios de prueba. Después, hacer la carga inicial con la secretaria (D-007).
+- `supabase/tests/permisos_por_rol.sql` prueba cada rol dentro de una transacción que se deshace al final.

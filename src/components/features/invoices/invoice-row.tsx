@@ -29,7 +29,7 @@ export function InvoiceRow({ invoice, clientName, detailHref, onMarkPaid }: Invo
           <StatusBadge tone={invoiceStatusTone(invoice)}>{invoiceStatusLabel(invoice)}</StatusBadge>
         </span>
         <span className="block truncate text-meta text-text-2">
-          {invoice.concept} · Factura {invoice.id}
+          {invoice.concept} · Factura {invoice.reference}
         </span>
         {pending && paidAmount > 0 ? (
           <span className="block text-meta text-accent-ink">

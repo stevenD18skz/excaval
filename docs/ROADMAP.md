@@ -43,15 +43,15 @@ Objetivo: pasar la [lista de chequeo de DISENO.md](./DISENO.md#9-lista-de-cheque
 ## Fase 2 · Datos reales (Supabase + modelo nuevo)
 Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador (D-021).
 
-- [ ] Supabase Auth + `memberships` + roles; retirar el usuario fijo. · D-002
-- [ ] Migraciones versionadas en `supabase/migrations/`; tipos generados.
-- [ ] Funciones Postgres: anotar movimiento, reversar ("Deshacer", D-018), solicitar/aprobar anulación, cerrar mes. Cada una en una transacción y con auditoría.
-- [ ] RLS en todas las tablas; pruebas automáticas por rol.
-- [ ] Storage privado `soportes` y `maquinas`; **foto real** con `capture="environment"`, compresión en el cliente (≤ 1600px), límite 10 MB y mensaje claro si falla. · D-010, D-017
-- [ ] Capa de datos: Server Components para leer, Server Actions para escribir; estados "Guardando… / Guardado / No se pudo guardar: reintentar". Zustand queda solo para estado de interfaz.
-- [ ] Las pantallas existentes (Fase 1) leen del servidor mediante un adaptador a los tipos visuales.
+- [x] Supabase Auth + `memberships` + roles; retirar el usuario fijo. · D-002
+- [x] Migraciones versionadas en `supabase/migrations/`; tipos generados.
+- [x] Funciones Postgres: anotar movimiento, reversar ("Deshacer", D-018), solicitar/aprobar anulación, cerrar mes. Cada una en una transacción y con auditoría.
+- [x] RLS en todas las tablas; pruebas automáticas por rol.
+- [x] Storage privado `soportes` y `maquinas`; **foto real** de máquina con `capture="environment"`, compresión en el cliente (≤ 1600px), límite 10 MB y mensaje claro si falla. La foto de soportes (recibos) llega con "Anotar gasto" en la Fase 3. · D-010, D-017, D-026
+- [x] Capa de datos: Server Components para leer, Server Actions para escribir; estados "Guardando… / Guardado / No se pudo guardar: reintentar". Zustand se retiró: el estado de interfaz vive en la URL. · D-025
+- [x] Las pantallas existentes (Fase 1) leen del servidor mediante un adaptador a los tipos visuales.
 - [ ] Carga inicial con la secretaria: saldo inicial, cartera viva, pagos pendientes, flota, operarios. · D-007
-- [ ] Retirar `persist`, `resetDemo` y `seed-data` del panel real (el seed queda para desarrollo).
+- [x] Retirar `persist`, `resetDemo` y `seed-data` del panel real (el seed queda para desarrollo).
 
 ## Fase 3 · Navegación y flujos nuevos (sobre datos reales)
 - [ ] Nav nueva: Inicio · Cobros · ＋ Anotar · Pagos · Máquinas; escritorio con barra lateral. · D-009

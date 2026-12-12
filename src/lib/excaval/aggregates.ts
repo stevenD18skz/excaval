@@ -194,7 +194,7 @@ export interface BreakdownItem {
 
 const BREAKDOWN_ORDER: ExpenseCat[] = [
   "SUELDO",
-  "GASOLINA",
+  "COMBUSTIBLE",
   "REPUESTO",
   "REPARACION",
   "OTRO",
@@ -202,7 +202,7 @@ const BREAKDOWN_ORDER: ExpenseCat[] = [
 
 const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
   SUELDO: "var(--ink)",
-  GASOLINA: "var(--accent-500)",
+  COMBUSTIBLE: "var(--accent-500)",
   REPUESTO: "var(--text-3)",
   REPARACION: "var(--accent-700)",
   OTRO: "#c9c9c4",
