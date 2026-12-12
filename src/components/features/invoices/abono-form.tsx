@@ -30,49 +30,59 @@ export function AbonoForm({ max, onSubmit, onCancel }: AbonoFormProps) {
   const valid = amount > 0 && amount <= max;
 
   return (
-    <div className="flex flex-col gap-3 border border-ink bg-surface p-3">
-      <span className="font-heading text-[11px] font-semibold tracking-[.1em] text-text-3 uppercase">
-        Registrar abono
-      </span>
+    <div className="flex flex-col gap-4 border border-ink bg-surface p-4">
+      <h3 className="text-section font-semibold text-ink">Anotar abono</h3>
 
       <div>
-        <div className="flex min-h-[50px] items-center gap-1.5 border border-ink bg-paper px-3">
-          <span className="font-heading text-[20px] font-semibold text-accent-700">$</span>
+        <label htmlFor="abono-monto" className="text-meta font-semibold text-ink">
+          ¿Cuánto abonó?
+        </label>
+        <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-within:border-2 focus-within:border-ink">
+          <span aria-hidden className="font-heading text-figure font-bold text-ink">$</span>
           <input
+            id="abono-monto"
             inputMode="numeric"
             autoFocus
+            aria-describedby="abono-ayuda"
             value={formatDigits(digits)}
             onChange={(e) => setDigits(e.target.value.replace(/\D/g, ""))}
-            className="tabular font-heading w-full bg-transparent text-right text-[22px] font-semibold text-ink outline-none"
+            className="tabular w-full bg-transparent text-right font-heading text-figure font-bold text-ink outline-none"
             placeholder="0"
           />
         </div>
         <p
+          id="abono-ayuda"
           className={cn(
-            "mt-1.5 text-[11px]",
-            amount > max ? "text-status-maintenance" : "text-text-3"
+            "mt-1.5 text-meta",
+            amount > max ? "font-semibold text-status-maintenance-text" : "text-text-2"
           )}
         >
           {amount > max
-            ? `El saldo pendiente es ${formatMoney(max)} — no puede abonar más que eso.`
-            : `Saldo pendiente: ${formatMoney(max)}`}
+            ? `Falta por cobrar ${formatMoney(max)}: el abono no puede ser mayor.`
+            : `Falta por cobrar: ${formatMoney(max)}`}
         </p>
       </div>
 
-      <Input
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        placeholder="Nota (opcional) — ej: anticipo a 30 días"
-        className="min-h-11 rounded-none border-divider-strong"
-      />
+      <div>
+        <label htmlFor="abono-nota" className="text-meta font-semibold text-ink">
+          Nota <span className="font-normal text-text-3">(opcional)</span>
+        </label>
+        <Input
+          id="abono-nota"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          placeholder="Ej: transferencia Bancolombia"
+          className="mt-1.5"
+        />
+      </div>
 
       <div className="flex gap-2">
-        <Button type="button" variant="outline" className="min-h-11 flex-1" onClick={onCancel}>
+        <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
           Cancelar
         </Button>
         <Button
           type="button"
-          className="min-h-11 flex-1"
+          className="flex-1"
           disabled={!valid}
           onClick={() => onSubmit(amount, note.trim() || undefined)}
         >

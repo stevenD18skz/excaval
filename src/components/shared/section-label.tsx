@@ -5,31 +5,32 @@ interface SectionLabelProps {
   children: ReactNode;
   trailing?: ReactNode;
   tone?: "default" | "onDark";
+  /** Nivel de encabezado para lectores de pantalla. Por defecto h2. */
+  as?: "h2" | "h3" | "p";
   className?: string;
 }
 
-/** Label uppercase .14em + línea flex-1 — el rasgo tipográfico central del sistema. */
+/** Título de sección: 14px, sentence case, peso 600, con la línea hairline del sistema. */
 export function SectionLabel({
   children,
   trailing,
   tone = "default",
+  as: Tag = "h2",
   className,
 }: SectionLabelProps) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
-      <span
+      <Tag
         className={cn(
-          "font-heading text-[11px] font-semibold tracking-[.14em] uppercase whitespace-nowrap",
-          tone === "onDark" ? "text-accent-500" : "text-text-3"
+          "text-label font-semibold whitespace-nowrap",
+          tone === "onDark" ? "text-accent-500" : "text-text-2"
         )}
       >
         {children}
-      </span>
+      </Tag>
       <span
-        className={cn(
-          "h-px flex-1",
-          tone === "onDark" ? "bg-ink-line" : "bg-divider"
-        )}
+        aria-hidden
+        className={cn("h-px flex-1", tone === "onDark" ? "bg-ink-line" : "bg-divider")}
       />
       {trailing}
     </div>

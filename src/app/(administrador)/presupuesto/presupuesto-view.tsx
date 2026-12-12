@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { DesktopTopbar } from "@/components/layout/desktop-topbar";
-import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
 import { Money } from "@/components/shared/money";
 import { SectionLabel } from "@/components/shared/section-label";
@@ -70,17 +69,19 @@ function CalculatorBody({
     return (
       <div>
         <SectionLabel>1. Elige la máquina</SectionLabel>
-        <div className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {machines.map((m) => (
             <button
               key={m.code}
               type="button"
               onClick={() => onSelectMachine(m.code)}
-              className="flex flex-col items-start gap-2 border border-ink p-3 text-left"
+              className="flex min-h-16 flex-col items-start gap-1.5 border border-border-control p-3 text-left hover:bg-surface"
             >
-              <Plate variant="dark">{m.code}</Plate>
-              <span className="font-heading text-sm font-semibold text-ink">{m.name}</span>
-              <span className="text-[11.5px] text-text-3">{m.type}</span>
+              <span className="text-body font-semibold text-ink">{m.name}</span>
+              <span className="flex items-center gap-2">
+                <Plate variant="dark">{m.code}</Plate>
+                <span className="text-meta text-text-3">{m.type}</span>
+              </span>
             </button>
           ))}
         </div>
@@ -95,81 +96,81 @@ function CalculatorBody({
         <button
           type="button"
           onClick={onChangeMachine}
-          className="shrink-0 font-heading text-xs font-semibold tracking-[.06em] text-accent-700 uppercase hover:underline"
+          className="inline-flex min-h-12 shrink-0 items-center text-meta font-semibold text-ink underline underline-offset-4"
         >
           Cambiar máquina
         </button>
       </div>
 
-      <Blueprint className="flex gap-3 border border-ink p-3">
+      <div className="flex gap-3 border border-ink p-3">
         <MachinePhoto src={machine.photo} alt={machine.name} priority className="h-20 w-20" />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <Plate variant="dark" className="h-6 px-1.5 text-[11px]">
-              {machine.code}
-            </Plate>
-            <span className="text-[11px] text-text-3">{machine.type}</span>
+          <div className="text-section font-semibold text-ink">{machine.name}</div>
+          <div className="mt-0.5 flex items-center gap-2">
+            <Plate variant="dark">{machine.code}</Plate>
+            <span className="text-meta text-text-3">{machine.type}</span>
           </div>
-          <div className="mt-1 truncate font-heading text-[17px] font-semibold text-ink">
-            {machine.name}
-          </div>
-          <p className="mt-1 line-clamp-2 text-[12px] text-text-3">{machine.publicDescription}</p>
+          <p className="mt-1 line-clamp-2 text-meta text-text-2">{machine.publicDescription}</p>
         </div>
-      </Blueprint>
+      </div>
 
       <div>
-        <span className="text-[11px] text-text-3">Cliente (opcional)</span>
+        <label htmlFor="cot-cliente" className="text-meta font-semibold text-ink">
+          Cliente <span className="font-normal text-text-3">(opcional)</span>
+        </label>
         <Input
+          id="cot-cliente"
           value={clientName}
           onChange={(e) => onClientNameChange(e.target.value)}
           placeholder="Ej: Constructora Andina S.A.S."
-          className="mt-1.5 min-h-12 rounded-none border-divider-strong"
+          className="mt-1.5"
         />
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <span className="text-[11px] text-text-3">Horas de trabajo</span>
+          <label htmlFor="cot-horas" className="text-meta font-semibold text-ink">
+            Horas de trabajo
+          </label>
           <input
+            id="cot-horas"
             inputMode="numeric"
             value={hoursDigits}
             onChange={(e) => onHoursChange(e.target.value.replace(/\D/g, ""))}
             placeholder="0"
-            className="tabular font-heading mt-1.5 flex min-h-12 w-full items-center border border-ink bg-surface px-3 text-right text-[20px] font-semibold text-ink outline-none"
+            className="tabular mt-1.5 flex min-h-14 w-full items-center border border-border-control bg-paper px-3.5 text-right font-heading text-figure font-bold text-ink outline-none focus:border-2 focus:border-ink"
           />
         </div>
         <div>
-          <span className="text-[11px] text-text-3">Precio / hora</span>
-          <div className="mt-1.5 flex min-h-12 items-center gap-1 border border-ink bg-surface px-2.5">
-            <span className="font-heading text-[16px] font-semibold text-accent-700">$</span>
+          <label htmlFor="cot-precio" className="text-meta font-semibold text-ink">
+            Precio por hora
+          </label>
+          <div className="mt-1.5 flex min-h-14 items-center gap-1 border border-border-control bg-paper px-3 focus-within:border-2 focus-within:border-ink">
+            <span aria-hidden className="text-body font-semibold text-ink">$</span>
             <input
+              id="cot-precio"
               inputMode="numeric"
               value={formatDigits(rateDigits)}
               onChange={(e) => onRateChange(e.target.value.replace(/\D/g, ""))}
               placeholder="0"
-              className="tabular font-heading w-full bg-transparent text-right text-[18px] font-semibold text-ink outline-none"
+              className="tabular w-full bg-transparent text-right text-section font-semibold text-ink outline-none"
             />
           </div>
         </div>
       </div>
 
-      <Blueprint tone="dark" className="bg-ink p-4 text-paper">
-        <div className="flex items-center gap-2">
-          <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
-            Cotización estimada
-          </span>
-          <span className="h-px flex-1 bg-ink-line" />
-        </div>
-        <div className="tabular font-heading mt-1 text-[38px] font-semibold">
+      <div aria-live="polite" className="bg-ink p-4 text-paper">
+        <span className="text-label font-semibold text-accent-500">Valor de la cotización</span>
+        <div className="tabular mt-1 font-heading text-hero font-bold">
           <Money value={total} className="text-paper" />
         </div>
-        <div className="mt-1 text-xs text-text-on-dark">
-          {hours || 0} h × {formatMoney(rate)}/h
+        <div className="mt-1 text-meta text-text-on-dark">
+          {hours || 0} horas × {formatMoney(rate)} la hora
         </div>
-      </Blueprint>
+      </div>
 
-      <Button type="button" className="min-h-12 gap-2" disabled={!valid} onClick={onSave}>
-        <Check className="h-4 w-4" strokeWidth={2.2} />
+      <Button type="button" size="lg" disabled={!valid} onClick={onSave}>
+        <Check aria-hidden strokeWidth={2.2} />
         Guardar cotización
       </Button>
     </div>
@@ -186,19 +187,14 @@ function QuoteHistory({ quotes, machines }: { quotes: Quote[]; machines: Machine
       <SectionLabel>Últimas cotizaciones</SectionLabel>
       <div className="mt-3 flex flex-col gap-2">
         {quotes.map((q) => (
-          <div key={q.id} className="flex items-center gap-3 border border-divider p-2.5">
-            <Plate variant="accent" className="h-8 w-[46px]">
-              {q.machineCode}
-            </Plate>
+          <div key={q.id} className="flex items-center gap-3 border border-divider p-3">
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-heading text-[14px] font-semibold text-ink">
-                {q.clientName}
-              </span>
-              <span className="block truncate text-[11px] text-text-3">
+              <span className="block text-body font-semibold text-ink">{q.clientName}</span>
+              <span className="block text-meta text-text-3">
                 {machineName(q.machineCode)} · {q.hours} h × {formatMoney(q.ratePerHour)} · {formatShortDate(q.date)}
               </span>
             </span>
-            <span className="tabular font-heading shrink-0 text-[15px] font-semibold text-ink">
+            <span className="tabular shrink-0 text-body font-semibold text-ink">
               {formatMoney(q.total)}
             </span>
           </div>
@@ -252,7 +248,7 @@ export function PresupuestoView() {
       hours,
       ratePerHour: rate,
     });
-    showActionToast(`Cotización guardada · ${machine.code} · ${formatMoney(total)}`);
+    showActionToast(`Cotización guardada: ${machine.name}, ${formatMoney(total)}.`);
   }
 
   const recentQuotes = quotes.slice(0, 5);
@@ -280,8 +276,8 @@ export function PresupuestoView() {
   return (
     <>
       <div className="lg:hidden">
-        <MobileHeader title="Simulador de presupuesto" meta="COTIZADOR" />
-        <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[110px]">
+        <MobileHeader title="Cotizar" meta="Calculadora" />
+        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
           {calculator}
           {recentQuotes.length > 0 ? (
             <QuoteHistory quotes={recentQuotes} machines={machines} />
@@ -290,8 +286,8 @@ export function PresupuestoView() {
       </div>
 
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Simulador de presupuesto" />
-        <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
+        <DesktopTopbar title="Calcular una cotización" />
+        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="mx-auto flex max-w-3xl flex-col gap-4">
             {calculator}
             {recentQuotes.length > 0 ? (

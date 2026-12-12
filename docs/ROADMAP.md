@@ -27,15 +27,17 @@ Objetivo: que ninguna cifra ni botón engañe al dueño en una demo. Criterios d
 ## Fase 1 · Legibilidad (identidad intacta)
 Objetivo: pasar la [lista de chequeo de DISENO.md](./DISENO.md#9-lista-de-chequeo-por-pantalla) en todas las pantallas existentes.
 
-- [ ] Tokens tipográficos y de color en `globals.css` (D-003, D-011). Barlow 400/500/600/700 en `layout.tsx`.
-- [ ] Componentes compartidos: `SectionLabel`, `StatCard`, `StatusBadge`, `Plate`, `Segmented`, `Money`, `BottomNav`, `MobileHeader`, `DesktopTopbar`, `Sidebar`.
-- [ ] `ui/button.tsx`: alto por defecto 48px en móvil, principal 56px, sin `uppercase`; botón cerrar de `sheet`/`dialog` 48×48.
-- [ ] `ui/input.tsx`: 56px de alto, texto 18px, etiqueta visible arriba.
-- [ ] Reemplazar los 170 `text-[9–12.5px]` por tokens, pantalla por pantalla.
-- [ ] Retirar `Blueprint` (salvo la tarjeta héroe), `doc-hatch` y `egreso-hatch` de los datos. · D-001
-- [ ] Códigos → nombres: categorías con icono + palabra; factura con el cliente como título; máquina con nombre + placa. · D-012
-- [ ] `<h1>` por pantalla, `prefers-reduced-motion`, foco con anillo doble.
-- [ ] Lint: prohibir `text-[` < 13px y `text-text-4` en texto informativo.
+**Estado:** código terminado en la rama `fase-1/legibilidad` (dic 2026), detalles en D-023. Medido a 390px en todas las pantallas: ningún texto < 14px salvo la nav (13px), ningún toque < 48px y nada se desborda a lo ancho. Falta la prueba con el cliente.
+
+- [x] Tokens tipográficos y de color en `globals.css` (D-003, D-011). Barlow 400/500/600/700 en `layout.tsx`.
+- [x] Componentes compartidos: `SectionLabel`, `StatCard`, `StatusBadge`, `Plate`, `Segmented`, `Money`, `BottomNav`, `MobileHeader`, `DesktopTopbar`, `Sidebar`.
+- [x] `ui/button.tsx`: alto por defecto 48px en móvil, principal 56px, sin `uppercase`; botón cerrar de `sheet`/`dialog` 48×48.
+- [x] `ui/input.tsx`: 56px de alto, texto 18px, etiqueta visible arriba.
+- [x] Reemplazar los 170 `text-[9–12.5px]` por tokens, pantalla por pantalla.
+- [x] Retirar `Blueprint` (salvo la tarjeta héroe), `doc-hatch` y `egreso-hatch` de los datos. · D-001
+- [x] Códigos → nombres: categorías con icono + palabra; factura con el cliente como título; máquina con nombre + placa. · D-012
+- [x] `<h1>` por pantalla, `prefers-reduced-motion`, foco con anillo doble.
+- [x] Lint: prohibir `text-[` < 13px y `text-text-4` en texto informativo.
 - [ ] **Prueba con el cliente:** un dueño, celular propio, al aire libre. Tareas: "¿cuánto te deben?", "¿cómo va el mes?". Cronometrar y anotar dudas.
 
 ## Fase 2 · Datos reales (Supabase + modelo nuevo)

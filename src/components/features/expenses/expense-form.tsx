@@ -9,7 +9,8 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { EXPENSE_CAT_META, type ExpenseCat } from "@/lib/excaval/types";
 import type { NewExpenseInput } from "@/lib/excaval/store";
-import { Plate } from "@/components/shared/plate";
+import { CategoryIcon } from "@/components/shared/category-icon";
+import { formatMoney } from "@/lib/excaval/money";
 
 // Los sueldos se pagan desde Salidas → Sueldos → "Pagar", para que quede ligado
 // al operario y a la quincena (si no, se podía contar dos veces).
@@ -54,16 +55,13 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
 
   return (
     <div className="flex flex-col gap-0">
-      <div className="border-b border-divider p-3.5">
-        <span className="font-heading text-xs font-semibold tracking-[.1em] text-text-3 uppercase">
-          Registrar salida · Paso {step} de 3
+      <div className="border-b border-divider py-3 pr-16 pl-4">
+        <span className="text-meta font-semibold text-text-2">
+          Anotar gasto · paso {step} de 3
         </span>
-        <div className="mt-2.5 flex gap-1">
+        <div aria-hidden className="mt-2 flex gap-1">
           {[1, 2, 3].map((s) => (
-            <span
-              key={s}
-              className={cn("h-[5px] flex-1", s <= step ? "bg-accent-500" : "bg-[rgba(20,20,20,.16)]")}
-            />
+            <span key={s} className={cn("h-1.5 flex-1", s <= step ? "bg-accent-500" : "bg-divider")} />
           ))}
         </div>
       </div>
@@ -71,164 +69,133 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
       <div className="flex flex-col gap-4 overflow-y-auto p-4">
         {step === 1 ? (
           <div>
-            <h2 className="font-heading text-[22px] leading-[1.15] font-semibold text-ink">
-              ¿Qué tipo de salida es?
-            </h2>
-            <p className="mt-1 text-[12.5px] text-text-3">
-              Toca una categoría. Un solo dato por pantalla.
-            </p>
-            <div className="mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-3">
-              {CATEGORY_ORDER.map((c) => {
-                const meta = EXPENSE_CAT_META[c];
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => handleSelectCategory(c)}
-                    className="flex min-h-[84px] flex-col items-start justify-between border border-ink p-2.5"
-                  >
-                    <Plate variant="dark">{meta.code}</Plate>
-                    <span className="font-heading text-sm font-semibold text-ink">
-                      {meta.label}
-                    </span>
-                  </button>
-                );
-              })}
+            <h2 className="font-heading text-figure font-bold text-ink">¿En qué se gastó?</h2>
+            <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+              {CATEGORY_ORDER.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => handleSelectCategory(c)}
+                  className="flex min-h-24 flex-col items-start justify-between gap-2 border border-border-control p-3 text-left hover:bg-surface"
+                >
+                  <CategoryIcon kind={c} />
+                  <span className="text-body font-semibold text-ink">{EXPENSE_CAT_META[c].label}</span>
+                </button>
+              ))}
             </div>
           </div>
         ) : null}
 
         {step === 2 && cat ? (
           <div>
-            <h2 className="font-heading text-[22px] leading-[1.15] font-semibold text-ink">
-              ¿Cuánto y de qué?
-            </h2>
-            <p className="mt-1 text-[12.5px] text-text-3">
-              Categoría: {EXPENSE_CAT_META[cat].label}
-            </p>
+            <h2 className="font-heading text-figure font-bold text-ink">¿Cuánto y de qué?</h2>
+            <p className="mt-1 text-meta text-text-2">{EXPENSE_CAT_META[cat].label}</p>
 
-            <div className="mt-4 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
+            <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-2">
               <div>
-                <div className="flex min-h-[54px] items-center gap-1.5 border border-ink bg-surface px-3">
-                  <span className="font-heading text-[22px] font-semibold text-accent-700">$</span>
+                <label htmlFor="gasto-monto" className="text-meta font-semibold text-ink">
+                  Valor
+                </label>
+                <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-within:border-2 focus-within:border-ink">
+                  <span aria-hidden className="font-heading text-figure font-bold text-ink">$</span>
                   <input
+                    id="gasto-monto"
                     inputMode="numeric"
                     autoFocus
                     value={formatDigits(amountDigits)}
-                    onChange={(e) =>
-                      setAmountDigits(e.target.value.replace(/\D/g, ""))
-                    }
-                    className="tabular font-heading w-full bg-transparent text-right text-[26px] font-semibold text-ink outline-none"
+                    onChange={(e) => setAmountDigits(e.target.value.replace(/\D/g, ""))}
+                    className="tabular w-full bg-transparent text-right font-heading text-figure font-bold text-ink outline-none"
                     placeholder="0"
                   />
                 </div>
-                <p className="mt-1.5 text-[11px] text-text-3">
-                  Solo números. Se formatea solo mientras escribes.
-                </p>
               </div>
 
-              <div className="flex flex-col gap-3">
+              <div>
+                <label htmlFor="gasto-desc" className="text-meta font-semibold text-ink">
+                  ¿Qué se compró o pagó?
+                </label>
                 <Input
+                  id="gasto-desc"
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
                   placeholder="Ej: cambio de filtros hidráulicos"
-                  className="min-h-12 rounded-none border-divider-strong"
+                  className="mt-1.5"
                 />
-
-                <div>
-                  <span className="text-[11px] text-text-3">Máquina (opcional)</span>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {machineCodes.map((code) => {
-                      const active = machine === code;
-                      return (
-                        <button
-                          key={code}
-                          type="button"
-                          onClick={() => setMachine(active ? null : code)}
-                          className={cn(
-                            "min-h-10 border px-2.5 font-heading text-xs font-semibold uppercase",
-                            active
-                              ? "border-ink bg-ink text-accent-500"
-                              : "border-divider-strong bg-paper text-text-2"
-                          )}
-                        >
-                          {code}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
               </div>
+
+              <fieldset className="lg:col-span-2">
+                <legend className="text-meta font-semibold text-ink">
+                  ¿Para qué máquina? <span className="font-normal text-text-3">(opcional)</span>
+                </legend>
+                <div className="mt-1.5 flex flex-wrap gap-2">
+                  {machineCodes.map((code) => {
+                    const active = machine === code;
+                    return (
+                      <button
+                        key={code}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => setMachine(active ? null : code)}
+                        className={cn(
+                          "min-h-12 min-w-16 border px-3 text-meta font-semibold",
+                          active
+                            ? "border-ink bg-ink text-accent-500"
+                            : "border-border-control bg-paper text-text-2 hover:bg-surface"
+                        )}
+                      >
+                        {code}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
             </div>
 
-            <p
-              className={cn(
-                "mt-3 text-center text-[11.5px]",
-                step2Valid ? "text-text-3" : "text-status-maintenance"
-              )}
-            >
-              {step2Valid
-                ? "Un solo dato por pantalla."
-                : "Escribe el monto y una descripción corta"}
-            </p>
+            {!step2Valid ? (
+              <p className="mt-3 text-meta text-text-2">Escribe el valor y qué se compró para seguir.</p>
+            ) : null}
           </div>
         ) : null}
 
         {step === 3 && cat ? (
           <div>
-            <h2 className="font-heading text-[22px] leading-[1.15] font-semibold text-ink">
-              Foto del recibo y confirmación
-            </h2>
-            <p className="mt-1 text-[12.5px] text-text-3">
-              Revisa los datos antes de guardar.
-            </p>
+            <h2 className="font-heading text-figure font-bold text-ink">Revisa antes de guardar</h2>
 
             <div className="mt-4 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
-              {/* La foto real llega con Supabase Storage (ROADMAP Fase 2, D-017). */}
-              <div
-                aria-disabled
-                className="flex min-h-[76px] items-center gap-3 border border-dashed border-divider-strong bg-surface p-3"
-              >
-                <span className="doc-hatch flex h-[60px] w-[52px] shrink-0 items-center justify-center border border-ink">
-                  <Camera className="h-6 w-6 text-ink" strokeWidth={1.6} />
-                </span>
-                <span>
-                  <span className="block font-heading text-sm font-semibold text-ink">
-                    Foto del recibo: próximamente
-                  </span>
-                  <span className="mt-0.5 block text-[12.5px] text-text-3">
-                    Por ahora guarda el papel. El gasto queda marcado sin foto.
-                  </span>
-                </span>
-              </div>
-
-              <div className="border border-ink bg-surface p-3">
-                <dl className="flex flex-col gap-2 text-[12.5px]">
-                  <div className="flex items-center justify-between">
-                    <dt className="text-text-3">Categoría</dt>
-                    <dd className="font-heading font-semibold text-ink">
-                      {EXPENSE_CAT_META[cat].label}
-                    </dd>
+              <div className="border border-ink bg-surface p-4">
+                <dl className="flex flex-col gap-2 text-meta">
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-text-2">Tipo</dt>
+                    <dd className="font-semibold text-ink">{EXPENSE_CAT_META[cat].label}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-text-3">Descripción</dt>
-                    <dd className="max-w-[60%] truncate text-right font-heading font-semibold text-ink">
-                      {desc}
-                    </dd>
+                  <div className="flex items-start justify-between gap-3">
+                    <dt className="text-text-2">Qué</dt>
+                    <dd className="text-right font-semibold text-ink">{desc}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-text-3">Máquina</dt>
-                    <dd className="font-heading font-semibold text-ink">
-                      {machine ?? "Sin asignar"}
-                    </dd>
+                  <div className="flex items-center justify-between gap-3">
+                    <dt className="text-text-2">Máquina</dt>
+                    <dd className="font-semibold text-ink">{machine ?? "Ninguna"}</dd>
                   </div>
-                  <div className="flex items-center justify-between border-t border-dashed border-divider-dash pt-2">
-                    <dt className="text-text-3">Monto</dt>
-                    <dd className="tabular font-heading text-xl font-semibold text-ink">
-                      {"$ " + amount.toLocaleString("es-CO")}
+                  <div className="flex items-center justify-between gap-3 border-t border-divider pt-2">
+                    <dt className="text-text-2">Valor</dt>
+                    <dd className="tabular font-heading text-figure font-bold text-ink">
+                      {formatMoney(amount)}
                     </dd>
                   </div>
                 </dl>
+              </div>
+
+              {/* La foto real llega con Supabase Storage (ROADMAP Fase 2, D-017). */}
+              <div className="flex items-center gap-3 border border-dashed border-border-control bg-surface p-3">
+                <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center border border-border-control bg-paper">
+                  <Camera className="h-6 w-6 text-ink" strokeWidth={1.8} />
+                </span>
+                <span>
+                  <span className="block text-body font-semibold text-ink">Foto del recibo: próximamente</span>
+                  <span className="mt-0.5 block text-meta text-text-2">
+                    Por ahora guarda el papel. El gasto queda marcado sin foto.
+                  </span>
+                </span>
               </div>
             </div>
           </div>
@@ -236,40 +203,31 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
       </div>
 
       {step >= 2 ? (
-        <div className="flex flex-col gap-2 border-t border-divider p-3.5 lg:flex-row lg:items-center">
-          <div className="flex gap-2 lg:contents">
+        <div className="flex gap-2 border-t border-divider p-4">
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="min-w-28"
+            onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+          >
+            Atrás
+          </Button>
+          {step === 2 ? (
             <Button
               type="button"
-              variant="outline"
-              className="min-w-24"
-              onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+              size="lg"
+              disabled={!step2Valid}
+              className="flex-1"
+              onClick={() => step2Valid && setStep(3)}
             >
-              Atrás
+              Continuar
             </Button>
-            {step === 2 ? (
-              <Button
-                type="button"
-                disabled={!step2Valid}
-                className="min-h-[50px] flex-1 lg:order-3"
-                onClick={() => step2Valid && setStep(3)}
-              >
-                Continuar
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                className="min-h-[50px] flex-1 lg:order-3 lg:min-w-[190px] lg:flex-none"
-                onClick={handleSubmit}
-              >
-                Guardar salida
-              </Button>
-            )}
-          </div>
-          <p className="text-center text-[11.5px] text-text-3 lg:order-2 lg:flex-1">
-            {step === 2
-              ? "Un solo dato por pantalla."
-              : "Revisa el resumen antes de guardar."}
-          </p>
+          ) : (
+            <Button type="button" size="lg" className="flex-1" onClick={handleSubmit}>
+              Guardar gasto
+            </Button>
+          )}
         </div>
       ) : null}
     </div>
@@ -283,7 +241,7 @@ interface ExpenseFormOverlayProps {
   onSubmit: (input: NewExpenseInput) => void;
 }
 
-/** Formulario guiado de 3 pasos para registrar una salida. Sheet en móvil, Dialog en escritorio. */
+/** Formulario guiado de 3 pasos para anotar un gasto. Sheet en móvil, Dialog en escritorio. */
 export function ExpenseFormOverlay({
   open,
   onOpenChange,
@@ -294,6 +252,7 @@ export function ExpenseFormOverlay({
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
+            overlayClassName="lg:hidden"
           side="bottom"
           className="max-h-[94%] gap-0 rounded-none border-t-[3px] border-accent-500 bg-paper p-0 shadow-none lg:hidden"
         >
@@ -302,7 +261,7 @@ export function ExpenseFormOverlay({
       </Sheet>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="hidden max-h-[88%] w-full max-w-[560px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[560px] lg:block">
+        <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] w-full max-w-[560px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[560px] lg:block">
           <ExpenseFormBody key={String(open)} machineCodes={machineCodes} onSubmit={onSubmit} />
         </DialogContent>
       </Dialog>

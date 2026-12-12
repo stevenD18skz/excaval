@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { DesktopTopbar } from "@/components/layout/desktop-topbar";
 import { Segmented } from "@/components/shared/segmented";
-import { Blueprint } from "@/components/shared/blueprint";
 import { Money } from "@/components/shared/money";
 import { ExpenseCard } from "@/components/features/expenses/expense-card";
 import { PayrollRow } from "@/components/features/expenses/payroll-row";
@@ -16,6 +15,7 @@ import { useExcavalStore, type NewExpenseInput } from "@/lib/excaval/store";
 import { payroll } from "@/lib/excaval/seed-data";
 import { computeMonth, payrollStatus } from "@/lib/excaval/aggregates";
 import {
+  capitalize,
   monthKey,
   monthName,
   monthYearLabel,
@@ -156,14 +156,22 @@ export function SalidasView() {
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Control de salidas" meta={monthYearLabel(mesKey).toUpperCase()} />
+        <MobileHeader title="Salidas" meta={capitalize(monthYearLabel(mesKey))} />
 
-        <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[130px]">
-          <Segmented value={tab} onChange={setTab} options={tabOptions} tone="accent" />
+        <main className="flex flex-col gap-4 px-4 pt-4 pb-[150px]">
+          <div className="bg-ink p-4 text-paper">
+            <span className="text-label font-semibold text-accent-500">Salió en {mesNombre}</span>
+            <div className="tabular mt-1 font-heading text-hero font-bold">
+              <Money value={egresosTotal} className="text-paper" />
+            </div>
+            <div className="mt-1 text-meta text-text-on-dark">Gastos y sueldos pagados este mes</div>
+          </div>
+
+          <Segmented label="Ver gastos o sueldos" value={tab} onChange={setTab} options={tabOptions} tone="accent" />
 
           {tab === "gastos" ? (
             <>
-              <div className="-mx-3.5 flex gap-1.5 overflow-x-auto px-3.5">
+              <div role="group" aria-label="Filtrar por categoría" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
                 {chipOptions.map((chip) => {
                   const active = chip.value === catFilter;
                   return (
@@ -171,20 +179,26 @@ export function SalidasView() {
                       key={chip.value}
                       type="button"
                       onClick={() => setCat(chip.value)}
+                      aria-pressed={active}
                       className={cn(
-                        "min-h-9 shrink-0 border px-3 font-heading text-xs font-semibold uppercase",
+                        "min-h-12 shrink-0 border px-4 text-meta font-semibold",
                         active
                           ? "border-ink bg-ink text-paper"
-                          : "border-divider-strong bg-paper text-text-2"
+                          : "border-border-control bg-paper text-text-2"
                       )}
                     >
-                      {chip.label} {chip.count}
+                      {chip.label} · {chip.count}
                     </button>
                   );
                 })}
               </div>
 
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-3">
+                {filteredExpenses.length === 0 ? (
+                  <p className="border border-dashed border-border-control p-4 text-center text-body text-text-2">
+                    No hay gastos de esta categoría en {mesNombre}.
+                  </p>
+                ) : null}
                 {filteredExpenses.map((exp) => (
                   <ExpenseCard key={exp.id} expense={exp} />
                 ))}
@@ -192,20 +206,20 @@ export function SalidasView() {
             </>
           ) : (
             <>
-              <Blueprint tone="dark" className="bg-ink p-4 text-paper">
-                <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
+              <div className="border border-ink bg-surface p-4">
+                <span className="text-label font-semibold text-text-2">
                   Nómina · {quincenaLabel}
                 </span>
-                <div className="tabular font-heading mt-1 text-[31px] font-semibold">
-                  <Money value={nominaQuincena} className="text-paper" />
+                <div className="tabular mt-1 font-heading text-title font-bold text-ink">
+                  <Money value={nominaQuincena} />
                 </div>
-                <div className="mt-1 text-xs text-text-on-dark">
+                <div className="mt-1 text-meta text-text-2">
                   Pagados {pagados.length} de {payroll.length} operarios
                   {nominaPendiente > 0 ? ` · faltan ${formatMoney(nominaPendiente)}` : " · todos al día"}
                 </div>
-              </Blueprint>
+              </div>
 
-              <div className="flex flex-col gap-2.5">
+              <div className="flex flex-col gap-3">
                 {nominaEstado.map((entry) => (
                   <PayrollRow key={entry.id} entry={entry} onPay={handlePay} />
                 ))}
@@ -214,22 +228,23 @@ export function SalidasView() {
           )}
         </main>
 
-        <div className="fixed inset-x-0 bottom-[78px] z-20 border-t border-divider bg-paper p-[10px_14px]">
-          <Button type="button" className="min-h-12 w-full gap-2" onClick={openForm}>
-            <Plus className="h-4 w-4" strokeWidth={1.8} />
-            Registrar salida
+        <div className="fixed inset-x-0 bottom-[calc(67px+env(safe-area-inset-bottom))] z-20 border-t border-divider bg-paper px-4 py-2.5">
+          <Button type="button" size="lg" className="w-full" onClick={openForm}>
+            <Plus aria-hidden strokeWidth={2} />
+            Anotar gasto
           </Button>
         </div>
       </div>
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title={`Control de salidas · ${monthYearLabel(mesKey)}`} />
+        <DesktopTopbar title={`Salidas · ${monthYearLabel(mesKey)}`} />
 
-        <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
+        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
               <Segmented
+                label="Ver gastos o sueldos"
                 value={tab}
                 onChange={setTab}
                 options={tabOptions}
@@ -238,41 +253,41 @@ export function SalidasView() {
                 className="shrink-0"
               />
               <span className="h-px flex-1 bg-divider" />
-              <Button type="button" className="min-h-[42px] gap-2" onClick={openForm}>
-                <Plus className="h-4 w-4" strokeWidth={1.8} />
-                Registrar salida
+              <Button type="button" size="lg" onClick={openForm}>
+                <Plus aria-hidden strokeWidth={2} />
+                Anotar gasto
               </Button>
             </div>
 
             <div className="grid grid-cols-3 gap-3.5">
-              <Blueprint tone="dark" className="bg-ink p-4 text-paper">
-                <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
+              <div className="bg-ink p-4 text-paper">
+                <span className="text-label font-semibold text-accent-500">
                   Salió en {mesNombre}
                 </span>
-                <div className="tabular font-heading mt-1 text-[32px] font-semibold">
+                <div className="tabular mt-1 font-heading text-title font-bold">
                   <Money value={egresosTotal} className="text-paper" />
                 </div>
-              </Blueprint>
-              <div className="border border-divider p-3">
-                <span className="font-heading text-[10px] font-semibold tracking-[.14em] text-text-3 uppercase">
+              </div>
+              <div className="border border-divider p-4">
+                <span className="text-label font-semibold text-text-2">
                   Nómina · {quincenaLabel}
                 </span>
-                <div className="tabular font-heading mt-1.5 text-[30px] font-semibold text-ink">
+                <div className="tabular mt-1.5 font-heading text-title font-bold text-ink">
                   <Money value={nominaQuincena} />
                 </div>
-                <div className="mt-1 text-[11px] text-text-3">
+                <div className="mt-1 text-meta text-text-3">
                   Pagados {pagados.length} de {payroll.length}
                   {nominaPendiente > 0 ? ` · faltan ${formatMoney(nominaPendiente)}` : ""}
                 </div>
               </div>
-              <div className="border border-divider p-3">
-                <span className="font-heading text-[10px] font-semibold tracking-[.14em] text-text-3 uppercase">
+              <div className="border border-divider p-4">
+                <span className="text-label font-semibold text-text-2">
                   Gastos de {mesNombre} (sin sueldos)
                 </span>
-                <div className="tabular font-heading mt-1.5 text-[30px] font-semibold text-ink">
+                <div className="tabular mt-1.5 font-heading text-title font-bold text-ink">
                   <Money value={gastosOpTotal} />
                 </div>
-                <div className="mt-1 text-[11px] text-text-3">
+                <div className="mt-1 text-meta text-text-3">
                   Repuestos, reparaciones, combustible y otros
                 </div>
               </div>
@@ -280,7 +295,7 @@ export function SalidasView() {
 
             {tab === "gastos" ? (
               <>
-                <div className="flex flex-wrap gap-1.5">
+                <div role="group" aria-label="Filtrar por categoría" className="flex flex-wrap gap-2">
                   {chipOptions.map((chip) => {
                     const active = chip.value === catFilter;
                     return (
@@ -288,14 +303,15 @@ export function SalidasView() {
                         key={chip.value}
                         type="button"
                         onClick={() => setCat(chip.value)}
+                        aria-pressed={active}
                         className={cn(
-                          "min-h-[38px] border px-3.5 font-heading text-xs font-semibold uppercase",
+                          "min-h-12 border px-4 text-meta font-semibold",
                           active
                             ? "border-ink bg-ink text-paper"
-                            : "border-divider-strong bg-paper text-text-2"
+                            : "border-border-control bg-paper text-text-2 hover:bg-surface"
                         )}
                       >
-                        {chip.label} {chip.count}
+                        {chip.label} · {chip.count}
                       </button>
                     );
                   })}

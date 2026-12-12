@@ -2,13 +2,13 @@
 
 import { cn } from "@/lib/utils";
 import type { MachineStatus } from "@/lib/excaval/types";
-import { machineStatusLabel } from "@/components/shared/status-badge";
+import { machineStatusIcon, machineStatusLabel } from "@/components/shared/status-badge";
 
 const ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
 
 const HINT: Record<MachineStatus, string> = {
-  WORKING: "genera ingreso",
-  AVAILABLE: "sin asignar",
+  WORKING: "genera plata",
+  AVAILABLE: "sin obra",
   MAINTENANCE: "parada",
 };
 
@@ -50,25 +50,26 @@ export function MachineStatusControl({
   return (
     <div
       className={cn(
-        isSheet
-          ? "flex flex-col gap-2"
-          : "flex gap-2 border-t border-dashed border-divider-dash pt-2.5",
+        isSheet ? "flex flex-col gap-2" : "flex flex-wrap gap-2 border-t border-divider pt-3",
         className
       )}
     >
       {ORDER.map((s) => {
         const active = s === status;
+        const Icon = machineStatusIcon(s);
         return (
           <button
             key={s}
             type="button"
+            aria-pressed={active}
             onClick={() => onChange(s)}
             className={cn(
-              "flex items-center border font-heading font-semibold uppercase",
+              "flex min-h-12 items-center border font-semibold",
+              active && "border-2",
               isSheet
-                ? "min-h-11 justify-between px-3 text-[14.5px]"
-                : "min-h-[38px] flex-1 justify-center gap-1.5 text-xs",
-              !active && "border-[rgba(20,20,20,.22)] bg-paper text-text-2"
+                ? "justify-between px-3 text-body"
+                : "flex-1 justify-center gap-1.5 px-3 text-meta",
+              !active && "border-border-control bg-paper text-text-2 hover:bg-surface"
             )}
             style={
               active
@@ -81,21 +82,10 @@ export function MachineStatusControl({
             }
           >
             <span className="flex items-center gap-2">
-              <span
-                className="inline-block shrink-0 rounded-full"
-                style={{
-                  width: isSheet ? 12 : 10,
-                  height: isSheet ? 12 : 10,
-                  backgroundColor: DOT_VAR[s],
-                }}
-              />
+              <Icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={1.8} />
               {machineStatusLabel(s)}
             </span>
-            {isSheet ? (
-              <span className="font-sans text-[11px] font-normal normal-case text-text-3">
-                {HINT[s]}
-              </span>
-            ) : null}
+            {isSheet ? <span className="text-meta font-normal">{HINT[s]}</span> : null}
           </button>
         );
       })}

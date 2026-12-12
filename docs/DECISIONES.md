@@ -158,3 +158,13 @@ El cliente no tiene la lista todavía. Mientras tanto, la Fase 3 usa estos **eje
 | Planes de celular de los operarios | Mensual | No |
 
 **Consecuencia en el modelo:** la regla de repetición necesita **quincenal**, además de mensual y anual (ver [DATOS.md](./DATOS.md)).
+
+### D-023 · Detalles de la Fase 1 (legibilidad) ✅ (dic 2026)
+- **Nombres de tokens:** `text-meta` (secundario) y `text-field` (inputs), porque `text-secondary` y `text-input` chocan con colores de shadcn. Escritorio usa los tamaños de la columna "Escritorio" de DISENO §3 mediante variables `--fs-*`.
+- **Etiquetas de estado:** siempre icono + palabra. Se quitó el borde lateral de color de las tarjetas de factura, de la ficha del cliente y de la fila activa de clientes: repetía el estado solo con color.
+- **Categorías:** un icono por categoría (`CategoryIcon`) en vez de las placas REP, CMB, PTO y SUE. `Plate` queda solo para placas de máquina.
+- **Máquinas:** la etiqueta corta "Mantenimiento" pasa a **"En taller"**, con icono de llave.
+- **Títulos:** Inicio, Cuentas, Salidas, Máquinas, Clientes y Cotizar (antes "Libro de cuentas", "Control de salidas", "Semáforo de flota", "Clientes y archivo CRM", "Simulador de presupuesto"). El cambio de pestañas a Cobros/Pagos sigue en la Fase 3 (D-009).
+- **Toast con "Deshacer":** dura 8 s, porque 4,2 s no alcanzan para leerlo y tocarlo.
+- **Error encontrado y corregido:** en el celular, el fondo del diálogo de escritorio (oculto) quedaba encima de la hoja de detalle y la dejaba borrosa. Ahora cada fondo solo se muestra en su tamaño de pantalla, y sin desenfoque.
+- **Portada pública:** se le aplicó la escala de letra y los toques mínimos, pero conserva las marcas `+` y sus códigos de servicio, porque es material de marca y no un panel de datos.

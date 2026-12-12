@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,35 +49,33 @@ function MaintenanceFormBody({
 
   return (
     <div className="flex flex-col gap-0">
-      <div className="flex items-center gap-2.5 border-b border-divider p-3.5">
-        <Plate variant="dark" className="h-7 px-1.5">
-          {machine.code}
-        </Plate>
-        <span className="font-heading text-xs font-semibold tracking-[.1em] text-text-3 uppercase">
-          Enviar a mantenimiento
-        </span>
+      <div className="flex min-h-16 items-center gap-2.5 border-b border-divider py-3 pr-16 pl-4">
+        <Plate variant="dark">{machine.code}</Plate>
+        <span className="text-meta font-semibold text-text-2">Mandar al taller</span>
       </div>
 
       <div className="flex flex-col gap-4 overflow-y-auto p-4">
         <div>
-          <h2 className="font-heading text-[20px] leading-[1.15] font-semibold text-ink">
-            ¿Qué le pasa a la máquina?
-          </h2>
-          <p className="mt-1 text-[12.5px] text-text-3">
-            {machine.name} · registra el motivo y cuánto tiempo va a estar parada.
-          </p>
+          <h2 className="font-heading text-figure font-bold text-ink">¿Qué le pasa a la máquina?</h2>
+          <p className="mt-1 text-meta text-text-2">{machine.name}</p>
         </div>
 
-        <Input
-          value={reason}
-          onChange={(e) => setReason(e.target.value)}
-          placeholder="Ej: cambio de orugas, reparación de motor..."
-          className="min-h-12 rounded-none border-divider-strong"
-          autoFocus
-        />
-
         <div>
-          <span className="text-[11px] text-text-3">Días estimados de parada</span>
+          <label htmlFor="mant-motivo" className="text-meta font-semibold text-ink">
+            Motivo
+          </label>
+          <Input
+            id="mant-motivo"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Ej: cambio de orugas, reparación de motor"
+            className="mt-1.5"
+            autoFocus
+          />
+        </div>
+
+        <fieldset>
+          <legend className="text-meta font-semibold text-ink">¿Cuántos días va a estar parada?</legend>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {DAY_OPTIONS.map((d) => {
               const active = d === days;
@@ -85,12 +83,13 @@ function MaintenanceFormBody({
                 <button
                   key={d}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setDays(d)}
                   className={cn(
-                    "min-h-10 min-w-10 border font-heading text-sm font-semibold",
+                    "min-h-12 min-w-12 border text-body font-semibold",
                     active
                       ? "border-ink bg-ink text-accent-500"
-                      : "border-divider-strong bg-paper text-text-2"
+                      : "border-border-control bg-paper text-text-2 hover:bg-surface"
                   )}
                 >
                   {d}
@@ -98,50 +97,56 @@ function MaintenanceFormBody({
               );
             })}
           </div>
-        </div>
+        </fieldset>
 
         <div>
-          <span className="text-[11px] text-text-3">¿Cuánto ya pagaste? (opcional)</span>
-          <div className="mt-1.5 flex min-h-[52px] items-center gap-1.5 border border-ink bg-surface px-3">
-            <span className="font-heading text-[20px] font-semibold text-accent-700">$</span>
+          <label htmlFor="mant-costo" className="text-meta font-semibold text-ink">
+            ¿Cuánto ya pagaste? <span className="font-normal text-text-3">(opcional)</span>
+          </label>
+          <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-within:border-2 focus-within:border-ink">
+            <span aria-hidden className="font-heading text-figure font-bold text-ink">$</span>
             <input
+              id="mant-costo"
+              aria-describedby="mant-costo-ayuda"
               inputMode="numeric"
               value={formatDigits(costDigits)}
               onChange={(e) => setCostDigits(e.target.value.replace(/\D/g, ""))}
-              className="tabular font-heading w-full bg-transparent text-right text-[24px] font-semibold text-ink outline-none"
+              className="tabular w-full bg-transparent text-right font-heading text-figure font-bold text-ink outline-none"
               placeholder="0"
             />
           </div>
-          <p className="mt-1.5 text-[11px] text-text-3">
+          <p id="mant-costo-ayuda" className="mt-1.5 text-meta text-text-2">
             Se anota como gasto de Reparaciones. Si el taller todavía no ha cobrado, déjalo en 0.
           </p>
         </div>
 
         <button
           type="button"
+          role="switch"
+          aria-checked={hasInvoice}
           onClick={() => setHasInvoice((v) => !v)}
           className={cn(
-            "flex min-h-[68px] items-center gap-3 border border-ink p-3",
-            hasInvoice ? "bg-accent-100" : "bg-paper"
+            "flex min-h-16 items-center gap-3 border p-3 text-left",
+            hasInvoice ? "border-2 border-ink bg-accent-100" : "border-border-control bg-paper"
           )}
         >
-          <span className="doc-hatch flex h-[52px] w-[46px] shrink-0 items-center justify-center border border-ink">
-            <FileText className="h-5 w-5 text-ink" strokeWidth={1.6} />
+          <span
+            aria-hidden
+            className={cn(
+              "flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink",
+              hasInvoice ? "bg-ink text-accent-500" : "bg-paper"
+            )}
+          >
+            {hasInvoice ? <Check className="h-5 w-5" strokeWidth={3} /> : null}
           </span>
-          <span className="font-heading text-sm font-semibold text-ink">
-            {hasInvoice ? "Sí hay factura en papel" : "¿Hay factura en papel? Toca si sí"}
-          </span>
+          <FileText aria-hidden className="h-5 w-5 shrink-0 text-ink" strokeWidth={1.8} />
+          <span className="text-body font-semibold text-ink">El taller dio factura en papel</span>
         </button>
       </div>
 
-      <div className="border-t border-divider p-3.5">
-        <Button
-          type="button"
-          className="min-h-[50px] w-full"
-          disabled={!valid}
-          onClick={handleSubmit}
-        >
-          Confirmar mantenimiento
+      <div className="border-t border-divider p-4">
+        <Button type="button" size="lg" className="w-full" disabled={!valid} onClick={handleSubmit}>
+          Mandar al taller
         </Button>
       </div>
     </div>
@@ -168,6 +173,7 @@ export function MaintenanceFormOverlay({
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
+            overlayClassName="lg:hidden"
           side="bottom"
           className="max-h-[92%] gap-0 rounded-none border-t-[3px] border-accent-500 bg-paper p-0 shadow-none lg:hidden"
         >
@@ -176,7 +182,7 @@ export function MaintenanceFormOverlay({
       </Sheet>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="hidden max-h-[88%] w-full max-w-[520px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[520px] lg:block">
+        <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] w-full max-w-[520px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[520px] lg:block">
           <MaintenanceFormBody key={machine.code} machine={machine} onSubmit={onSubmit} />
         </DialogContent>
       </Dialog>

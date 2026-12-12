@@ -281,8 +281,8 @@ export function machineFinancialsFor(
 export interface MachineMovement {
   kind: "income" | "expense";
   id: string;
-  /** Código corto para la placa: 'FAC' en ingresos, código de categoría en salidas. */
-  code: string;
+  /** Categoría del gasto (para su icono); "income" si es una factura. */
+  icon: ExpenseCat | "income";
   title: string;
   sub: string;
   amount: number;
@@ -301,7 +301,7 @@ export function machineMovements(
     .map((i) => ({
       kind: "income",
       id: i.id,
-      code: "FAC",
+      icon: "income",
       title: i.concept,
       sub: `Facturado · ${formatShortDate(i.issuedOn)}`,
       amount: i.amount,
@@ -314,7 +314,7 @@ export function machineMovements(
     .map((e) => ({
       kind: "expense",
       id: e.id,
-      code: EXPENSE_CAT_META[e.cat].code,
+      icon: e.cat,
       title: e.desc,
       sub: `${EXPENSE_CAT_META[e.cat].label} · ${formatShortDate(e.date)}`,
       amount: e.amount,

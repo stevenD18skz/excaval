@@ -17,12 +17,12 @@ interface PlateProps {
   className?: string;
 }
 
-/** Placa tipo chapa: códigos e identificadores (FAC-0182, EX-01, REP, CMB). */
+/** Placa tipo chapa: SOLO placas de máquina (EX-01, VQ-02). Los códigos de factura y categoría no van en placa (D-012). */
 export function Plate({ children, variant = "dark", className }: PlateProps) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center border font-heading text-xs font-semibold tracking-[.07em] uppercase",
+        "inline-flex shrink-0 items-center justify-center border px-1.5 text-label font-bold tracking-[.04em] uppercase",
         VARIANT_CLASSES[variant],
         className
       )}

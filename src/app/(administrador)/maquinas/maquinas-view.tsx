@@ -28,10 +28,10 @@ const FILTER_DOT_VAR: Record<MachineFilter, string> = {
 };
 
 const FILTER_LABEL: Record<MachineFilter, string> = {
-  todas: "Toda la flota",
+  todas: "Todas",
   WORKING: "Trabajando",
   AVAILABLE: "Disponible",
-  MAINTENANCE: "Mantenimiento",
+  MAINTENANCE: "En taller",
 };
 
 const FILTER_ORDER: MachineFilter[] = ["todas", "WORKING", "AVAILABLE", "MAINTENANCE"];
@@ -95,7 +95,7 @@ export function MaquinasView() {
       return;
     }
     setMachineStatus(code, status);
-    showActionToast(`${code} → ${machineStatusLabel(status)}. Semáforo actualizado.`);
+    showActionToast(`${code} ahora está: ${machineStatusLabel(status)}.`);
   }
 
   function handleUploadPhoto(code: string, photo: string) {
@@ -127,10 +127,10 @@ export function MaquinasView() {
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Semáforo de flota" meta={`${machines.length} ACTIVOS`} />
+        <MobileHeader title="Máquinas" meta={`${machines.length} equipos`} />
 
-        <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[130px]">
-          <div className="-mx-3.5 flex gap-1.5 overflow-x-auto px-3.5">
+        <main className="flex flex-col gap-4 px-4 pt-4 pb-[130px]">
+          <div role="group" aria-label="Filtrar máquinas" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {FILTER_ORDER.map((f) => {
               const active = f === mfilter;
               return (
@@ -138,15 +138,17 @@ export function MaquinasView() {
                   key={f}
                   type="button"
                   onClick={() => setFilter(f)}
+                  aria-pressed={active}
                   className={cn(
-                    "flex min-h-9 shrink-0 items-center gap-1.5 border px-3 font-heading text-xs font-semibold uppercase",
+                    "flex min-h-12 shrink-0 items-center gap-2 border px-4 text-meta font-semibold",
                     active
                       ? "border-ink bg-ink text-paper"
-                      : "border-divider-strong bg-paper text-text-2"
+                      : "border-border-control bg-paper text-text-2"
                   )}
                 >
                   <span
-                    className="inline-block h-2 w-2 shrink-0 rounded-full"
+                    aria-hidden
+                    className="inline-block h-3 w-3 shrink-0 rounded-full border border-ink"
                     style={{ backgroundColor: FILTER_DOT_VAR[f] }}
                   />
                   {FILTER_LABEL[f]}
@@ -155,7 +157,7 @@ export function MaquinasView() {
             })}
           </div>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-3">
             {filtered.map((m, i) => (
               <MachineCard
                 key={m.code}
@@ -166,43 +168,44 @@ export function MaquinasView() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-2 border-t border-divider pt-3 text-[11.5px] text-text-3">
+          <div className="flex flex-col gap-2 border-t border-divider pt-3 text-meta text-text-2">
             <div className="flex items-center gap-2">
-              <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-status-working" />
-              Trabajando · genera ingreso
+              <span aria-hidden className="h-3 w-3 shrink-0 rounded-full border border-ink bg-status-working" />
+              Trabajando: está generando plata
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-accent-500" />
-              Disponible · sin asignar
+              <span aria-hidden className="h-3 w-3 shrink-0 rounded-full border border-ink bg-accent-500" />
+              Disponible: lista, sin obra asignada
             </div>
             <div className="flex items-center gap-2">
-              <span className="h-[9px] w-[9px] shrink-0 rounded-full bg-status-maintenance" />
-              Mantenimiento · parada
+              <span aria-hidden className="h-3 w-3 shrink-0 rounded-full border border-ink bg-status-maintenance" />
+              En taller: parada por mantenimiento
             </div>
           </div>
         </main>
 
-        <div className="fixed inset-x-0 bottom-[78px] z-20 border-t border-divider bg-paper p-[10px_14px]">
+        <div className="fixed inset-x-0 bottom-[calc(67px+env(safe-area-inset-bottom))] z-20 border-t border-divider bg-paper px-4 py-2.5">
           <Button
             render={<Link href="/presupuesto" />}
             nativeButton={false}
             variant="outline"
-            className="min-h-12 w-full gap-2"
+            size="lg"
+            className="w-full"
           >
-            <Calculator className="h-4 w-4" strokeWidth={1.8} />
-            Simular presupuesto
+            <Calculator aria-hidden strokeWidth={1.8} />
+            Calcular una cotización
           </Button>
         </div>
       </div>
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Semáforo de la flota" />
+        <DesktopTopbar title="Máquinas" />
 
-        <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
+        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
-              <div className="flex flex-wrap gap-1.5">
+              <div role="group" aria-label="Filtrar máquinas" className="flex flex-wrap gap-2">
                 {FILTER_ORDER.map((f) => {
                   const active = f === mfilter;
                   return (
@@ -210,15 +213,17 @@ export function MaquinasView() {
                       key={f}
                       type="button"
                       onClick={() => setFilter(f)}
+                      aria-pressed={active}
                       className={cn(
-                        "flex min-h-[38px] items-center gap-1.5 border px-3.5 font-heading text-xs font-semibold uppercase",
+                        "flex min-h-12 items-center gap-2 border px-4 text-meta font-semibold",
                         active
                           ? "border-ink bg-ink text-paper"
-                          : "border-divider-strong bg-paper text-text-2"
+                          : "border-border-control bg-paper text-text-2 hover:bg-surface"
                       )}
                     >
                       <span
-                        className="inline-block h-2 w-2 shrink-0 rounded-full"
+                        aria-hidden
+                        className="inline-block h-3 w-3 shrink-0 rounded-full border border-ink"
                         style={{ backgroundColor: FILTER_DOT_VAR[f] }}
                       />
                       {FILTER_LABEL[f]}
@@ -227,17 +232,17 @@ export function MaquinasView() {
                 })}
               </div>
               <span className="h-px flex-1 bg-divider" />
-              <span className="shrink-0 text-[12px] text-text-3">
-                {fleet.WORKING} trabajando · {fleet.AVAILABLE} disponibles · {fleet.MAINTENANCE} en mantenimiento
+              <span className="shrink-0 text-meta text-text-3">
+                {fleet.WORKING} trabajando · {fleet.AVAILABLE} disponibles · {fleet.MAINTENANCE} en taller
               </span>
               <Button
                 render={<Link href="/presupuesto" />}
                 nativeButton={false}
                 variant="outline"
-                className="min-h-[38px] shrink-0 gap-2"
+                className="shrink-0"
               >
-                <Calculator className="h-4 w-4" strokeWidth={1.8} />
-                Simular presupuesto
+                <Calculator aria-hidden strokeWidth={1.8} />
+                Calcular una cotización
               </Button>
             </div>
 
@@ -254,7 +259,7 @@ export function MaquinasView() {
               ))}
             </div>
 
-            <p className="border-t border-divider pt-3 text-[11.5px] text-text-3">
+            <p className="border-t border-divider pt-3 text-meta text-text-3">
               El cambio queda registrado con la hora y se ve igual en el celular.
             </p>
           </div>

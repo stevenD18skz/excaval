@@ -5,7 +5,6 @@ import { MobileHeader } from "@/components/layout/mobile-header";
 import { DesktopTopbar } from "@/components/layout/desktop-topbar";
 import { Segmented } from "@/components/shared/segmented";
 import { StatCard } from "@/components/shared/stat-card";
-import { Blueprint } from "@/components/shared/blueprint";
 import { Money } from "@/components/shared/money";
 import { InvoiceCard } from "@/components/features/invoices/invoice-card";
 import { InvoiceRow } from "@/components/features/invoices/invoice-row";
@@ -117,35 +116,34 @@ export function CuentasView() {
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Libro de cuentas" meta={`${invoices.length} FACTURAS`} />
+        <MobileHeader title="Cuentas" meta={`${invoices.length} facturas`} />
 
-        <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[110px]">
-          <Segmented value={filter} onChange={setFilter} options={segmentedOptions} />
-
-          <div className="grid grid-cols-2 gap-2.5">
-            <StatCard
-              label={`Cobrado en ${mesNombre}`}
-              value={
-                <span className="text-status-working-text">
-                  <Money value={mes.entro} />
-                </span>
-              }
-            />
-            <div className="border border-ink bg-accent-100 p-[11px_12px]">
-              <div className="font-heading text-[10px] font-semibold tracking-[.14em] text-accent-ink uppercase">
-                Por cobrar
-              </div>
-              <div className="tabular font-heading mt-1.5 text-2xl font-semibold text-ink">
-                <Money value={pendienteTotal} />
-              </div>
-              <div className="mt-1 text-[11px] text-accent-ink">
-                {counts.pendientes} facturas · {vencidasCount} vencida
-                {vencidasCount === 1 ? "" : "s"}
-              </div>
+        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
+          {/* Lo primero que se pregunta: ¿cuánto me deben? */}
+          <div className="border border-ink bg-accent-100 p-4">
+            <div className="text-label font-semibold text-accent-ink">Me deben</div>
+            <div className="tabular mt-1 font-heading text-hero font-bold text-ink">
+              <Money value={pendienteTotal} />
+            </div>
+            <div className="mt-1 text-meta text-accent-ink">
+              {counts.pendientes} facturas · {vencidasCount} vencida
+              {vencidasCount === 1 ? "" : "s"}
             </div>
           </div>
+          <StatCard
+            label={`Cobrado en ${mesNombre}`}
+            labelClassName="text-status-working-text"
+            value={<Money value={mes.entro} />}
+          />
 
-          <div className="flex flex-col gap-2.5">
+          <Segmented
+            label="Filtrar facturas"
+            value={filter}
+            onChange={setFilter}
+            options={segmentedOptions}
+          />
+
+          <div className="flex flex-col gap-3">
             {filtered.map((inv) => (
               <InvoiceCard
                 key={inv.id}
@@ -160,37 +158,32 @@ export function CuentasView() {
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title={`Libro de cuentas · ${monthYearLabel(monthKey(hoy))}`} />
+        <DesktopTopbar title={`Cuentas · ${monthYearLabel(monthKey(hoy))}`} />
 
-        <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
+        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-3 gap-3.5">
               <StatCard label={`Facturado en ${mesNombre}`} value={<Money value={mes.facturado} />} />
               <StatCard
                 label={`Cobrado en ${mesNombre}`}
-                labelClassName="text-status-working"
-                value={
-                  <span className="text-status-working-text">
-                    <Money value={mes.entro} />
-                  </span>
-                }
+                labelClassName="text-status-working-text"
+                value={<Money value={mes.entro} />}
               />
-              <Blueprint className="border border-ink bg-accent-100 p-3">
-                <div className="font-heading text-[10px] font-semibold tracking-[.14em] text-accent-ink uppercase">
-                  Por cobrar
-                </div>
-                <div className="tabular font-heading mt-1.5 text-[30px] font-semibold text-ink">
+              <div className="border border-ink bg-accent-100 p-4">
+                <div className="text-label font-semibold text-accent-ink">Me deben</div>
+                <div className="tabular mt-1.5 font-heading text-title font-bold text-ink">
                   <Money value={pendienteTotal} />
                 </div>
-                <div className="mt-1 text-[11px] text-accent-ink">
+                <div className="mt-1 text-meta text-accent-ink">
                   {counts.pendientes} facturas · {vencidasCount} vencida
                   {vencidasCount === 1 ? "" : "s"}
                 </div>
-              </Blueprint>
+              </div>
             </div>
 
             <div className="flex items-center gap-3">
               <Segmented
+                label="Filtrar facturas"
                 size="desktop"
                 value={filter}
                 onChange={setFilter}
@@ -198,9 +191,7 @@ export function CuentasView() {
                 className="shrink-0"
               />
               <span className="h-px flex-1 bg-divider" />
-              <span className="shrink-0 text-[12px] text-text-3">
-                Toca una fila para ver el detalle
-              </span>
+
             </div>
 
             <div className="border border-divider">

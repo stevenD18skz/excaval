@@ -14,7 +14,7 @@ function Boton({ variant }: { variant: "sidebar" | "icon" }) {
         type="submit"
         disabled={pending}
         aria-label="Cerrar sesión"
-        className="flex h-11 w-11 items-center justify-center border border-ink-line text-paper disabled:opacity-50"
+        className="flex h-12 w-12 items-center justify-center border border-ink-dim text-paper disabled:opacity-50"
       >
         <LogOut className="h-5 w-5" strokeWidth={1.6} />
       </button>
@@ -26,11 +26,11 @@ function Boton({ variant }: { variant: "sidebar" | "icon" }) {
       type="submit"
       disabled={pending}
       className={cn(
-        "flex items-center gap-1.5 px-[18px] pb-1 font-heading text-[10.5px] font-semibold tracking-[.06em] uppercase",
+        "flex min-h-12 w-full items-center gap-2 px-[18px] text-label font-semibold",
         "text-nav-inactive hover:text-accent-500 disabled:opacity-50"
       )}
     >
-      <LogOut className="h-3 w-3" strokeWidth={1.8} />
+      <LogOut className="h-4 w-4" strokeWidth={1.8} aria-hidden />
       {pending ? "Saliendo…" : "Cerrar sesión"}
     </button>
   );

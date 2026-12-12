@@ -10,8 +10,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Client, InvoiceView, Payment } from "@/lib/excaval/types";
 import { formatShortDate } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
-import { Blueprint } from "@/components/shared/blueprint";
-import { Plate } from "@/components/shared/plate";
 import { Money } from "@/components/shared/money";
 import { AbonoForm } from "./abono-form";
 import {
@@ -22,13 +20,8 @@ import {
 
 function DetailHeader({ invoice }: { invoice: InvoiceView }) {
   return (
-    <div className="flex items-center gap-2.5 border-b border-divider p-3.5">
-      <Plate variant="dark" className="h-7 px-1.5">
-        {invoice.id}
-      </Plate>
-      <span className="font-heading text-xs font-semibold tracking-[.1em] text-text-3 uppercase">
-        Detalle de factura
-      </span>
+    <div className="flex min-h-16 items-center border-b border-divider py-3 pr-16 pl-4">
+      <span className="text-meta font-semibold text-text-2">Factura {invoice.id}</span>
     </div>
   );
 }
@@ -61,42 +54,33 @@ function DetailBody({
   return (
     <div className="flex flex-col gap-4 overflow-y-auto p-4">
       <div>
-        <span className="font-heading text-[11px] font-semibold tracking-[.1em] text-text-3 uppercase">
-          Cliente
-        </span>
-        <h2 className="font-heading text-[23px] font-semibold text-ink">{client.name}</h2>
-        <p className="mt-1 text-[13px] text-text-2">{invoice.concept}</p>
+        <h2 className="font-heading text-figure font-bold text-ink">{client.name}</h2>
+        <p className="mt-1 text-body text-text-2">{invoice.concept}</p>
       </div>
 
-      <Blueprint
-        className={cn(
-          "border border-ink p-4",
-          pending ? "bg-accent-100" : "bg-surface"
-        )}
-      >
-        <div className="flex items-center justify-between">
-          <span className="font-heading text-[11px] font-semibold tracking-[.14em] text-text-3 uppercase">
-            {pending ? "Falta por cobrar" : "Monto"}
+      <div className={cn("border border-ink p-4", pending ? "bg-accent-100" : "bg-surface")}>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-label font-semibold text-text-2">
+            {pending ? "Falta por cobrar" : "Total de la factura"}
           </span>
           <StatusBadge tone={invoiceStatusTone(invoice)}>
             {invoiceStatusLabel(invoice)}
           </StatusBadge>
         </div>
-        <div className="tabular font-heading mt-1 text-[34px] font-semibold text-ink">
+        <div className="tabular mt-1 font-heading text-title font-bold text-ink">
           <Money value={pending ? remaining : invoice.amount} />
         </div>
         {pending ? (
-          <p className="text-[12px] text-text-3">
-            Total de la factura: <Money value={invoice.amount} className="text-[12px]" />
+          <p className="text-meta text-text-2">
+            Total de la factura: <Money value={invoice.amount} />
           </p>
         ) : null}
 
         {pending && paidAmount > 0 ? (
-          <div className="mt-3 border-t border-dashed border-divider-dash pt-3">
-            <div className="flex items-center justify-between text-[12px] text-accent-ink">
+          <div className="mt-3 border-t border-divider pt-3">
+            <div className="flex items-center justify-between text-meta text-accent-ink">
               <span>
-                Abonó <Money value={paidAmount} className="text-[12px]" /> de{" "}
-                <Money value={invoice.amount} className="text-[12px]" />
+                Abonó <Money value={paidAmount} /> de <Money value={invoice.amount} />
               </span>
               <span className="tabular">{paidPct}%</span>
             </div>
@@ -105,23 +89,19 @@ function DetailBody({
             </div>
           </div>
         ) : null}
-      </Blueprint>
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <span className="font-heading text-[10.5px] font-semibold tracking-[.1em] text-text-3 uppercase">
-            Emitida
-          </span>
-          <p className="mt-0.5 text-[14.5px] text-ink">{invoice.dateLabel}</p>
+          <span className="text-label font-semibold text-text-2">Fecha</span>
+          <p className="mt-0.5 text-body text-ink">{invoice.dateLabel}</p>
         </div>
         <div>
-          <span className="font-heading text-[10.5px] font-semibold tracking-[.1em] text-text-3 uppercase">
-            Vencimiento
-          </span>
+          <span className="text-label font-semibold text-text-2">Vencimiento</span>
           <p
             className={cn(
-              "mt-0.5 text-[14.5px]",
-              invoice.overdue ? "text-status-maintenance" : "text-ink"
+              "mt-0.5 text-body",
+              invoice.overdue ? "font-semibold text-status-maintenance-text" : "text-ink"
             )}
           >
             {invoice.dueLabel}
@@ -131,20 +111,18 @@ function DetailBody({
 
       {invoicePayments.length > 0 ? (
         <div>
-          <span className="font-heading text-[10.5px] font-semibold tracking-[.1em] text-text-3 uppercase">
-            Abonos registrados
-          </span>
+          <h3 className="text-label font-semibold text-text-2">Pagos recibidos</h3>
           <div className="mt-1.5 flex flex-col gap-1.5">
             {invoicePayments.map((p) => (
               <div
                 key={p.id}
-                className="flex items-center justify-between border border-divider p-2 text-[12.5px]"
+                className="flex items-center justify-between gap-3 border border-divider p-3 text-meta"
               >
                 <span className="text-text-2">
                   {formatShortDate(p.date)}
                   {p.note ? ` · ${p.note}` : ""}
                 </span>
-                <span className="tabular font-heading font-semibold text-ink">
+                <span className="tabular shrink-0 font-semibold text-ink">
                   {formatMoney(p.amount)}
                 </span>
               </div>
@@ -153,30 +131,30 @@ function DetailBody({
         </div>
       ) : null}
 
-      <Blueprint className="flex items-center gap-3 border border-divider bg-surface p-3">
-        <div className="doc-hatch flex h-16 w-14 shrink-0 items-center justify-center border border-ink">
-          <Camera className="h-6 w-6 text-ink" strokeWidth={1.6} />
+      <div className="flex items-center gap-3 border border-divider bg-surface p-3">
+        <div aria-hidden className="flex h-14 w-14 shrink-0 items-center justify-center border border-border-control bg-paper">
+          <Camera className="h-6 w-6 text-ink" strokeWidth={1.8} />
         </div>
         <div>
-          <p className="font-heading text-sm font-semibold text-ink">Foto de la factura</p>
-          <p className="mt-0.5 text-[12px] text-text-3">
+          <p className="text-body font-semibold text-ink">Foto de la factura</p>
+          <p className="mt-0.5 text-meta text-text-2">
             {invoice.photo
               ? "Hay foto de la factura"
               : "Sin foto. Subir fotos: próximamente"}
           </p>
         </div>
-      </Blueprint>
+      </div>
 
       {pending && showAbonoForm ? (
         <AbonoForm max={remaining} onSubmit={handleAbonoSubmit} onCancel={() => setShowAbonoForm(false)} />
       ) : pending ? (
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" onClick={() => setShowAbonoForm(true)}>
-            Anotar abono
-          </Button>
-          <Button type="button" className="gap-2" onClick={() => onMarkPaid(invoice.id)}>
-            <Check className="h-4 w-4" strokeWidth={2.4} />
+        <div className="flex flex-col gap-2">
+          <Button type="button" size="lg" onClick={() => onMarkPaid(invoice.id)}>
+            <Check aria-hidden strokeWidth={2.4} />
             Ya pagó todo
+          </Button>
+          <Button type="button" variant="outline" onClick={() => setShowAbonoForm(true)}>
+            Pagó una parte: anotar abono
           </Button>
         </div>
       ) : null}
@@ -193,9 +171,8 @@ function DetailBody({
           variant="outline"
           render={<a href={`tel:${client.phone.replace(/\s+/g, "")}`} />}
           nativeButton={false}
-          className="gap-1.5"
         >
-          <Phone className="h-4 w-4" strokeWidth={1.6} />
+          <Phone aria-hidden strokeWidth={1.8} />
           Llamar
         </Button>
       </div>
@@ -229,6 +206,7 @@ export function InvoiceDetailOverlay({
     <>
       <Sheet open={open} onOpenChange={onOpenChange}>
         <SheetContent
+            overlayClassName="lg:hidden"
           side="bottom"
           className="max-h-[92%] gap-0 rounded-none border-t-[3px] border-accent-500 bg-paper p-0 shadow-none lg:hidden"
         >
@@ -245,7 +223,7 @@ export function InvoiceDetailOverlay({
       </Sheet>
 
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="hidden max-h-[88%] max-w-[480px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[480px] lg:grid">
+        <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] max-w-[480px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[480px] lg:grid">
           <DetailHeader invoice={invoice} />
           <DetailBody
             key={invoice.id}

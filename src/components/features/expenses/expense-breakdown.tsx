@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { BreakdownItem } from "@/lib/excaval/aggregates";
-import { formatMoneyShort } from "@/lib/excaval/money";
+import { formatMoney } from "@/lib/excaval/money";
 
 interface ExpenseBreakdownProps {
   items: BreakdownItem[];
@@ -8,7 +8,7 @@ interface ExpenseBreakdownProps {
   className?: string;
 }
 
-/** "A dónde se fue el dinero": barra por categoría de egreso, orden fijo. */
+/** "A dónde se fue la plata": barra por categoría de egreso, orden fijo. */
 export function ExpenseBreakdown({
   items,
   barHeight = 9,
@@ -18,14 +18,14 @@ export function ExpenseBreakdown({
     <div className={cn("flex flex-col gap-3", className)}>
       {items.map((item) => (
         <div key={item.cat}>
-          <div className="flex items-center justify-between text-[12px]">
-            <span className="text-text-2">{item.label}</span>
+          <div className="flex items-center justify-between gap-2 text-meta">
+            <span className="font-semibold text-ink">{item.label}</span>
             <span className="tabular text-text-2">
-              {formatMoneyShort(item.amount)} · {item.pct}%
+              {formatMoney(item.amount)} · {item.pct}%
             </span>
           </div>
           <div
-            className="mt-1 border border-[rgba(20,20,20,.3)]"
+            className="mt-1 border border-border-control"
             style={{ height: barHeight }}
           >
             <div

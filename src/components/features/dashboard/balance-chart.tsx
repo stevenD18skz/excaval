@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { MonthSummary } from "@/lib/excaval/aggregates";
 import { SectionLabel } from "@/components/shared/section-label";
+import { formatMoney } from "@/lib/excaval/money";
 
 interface BalanceChartProps {
   months: MonthSummary[];
@@ -11,7 +12,7 @@ interface BalanceChartProps {
 }
 
 /**
- * Lo que entró (amarillo) y lo que salió (trama) en los últimos meses, con
+ * Lo que entró (amarillo) y lo que salió (negro) en los últimos meses, con
  * movimientos reales. Un mes sin movimientos anotados se muestra vacío, nunca
  * con cifras inventadas.
  */
@@ -27,22 +28,29 @@ export function BalanceChart({
 
   return (
     <div className={className}>
-      <SectionLabel trailing={<span className="text-[10px] text-text-3">millones COP</span>}>
-        Entró y salió · {months.length} meses
-      </SectionLabel>
+      <SectionLabel>Entró y salió · últimos {months.length} meses</SectionLabel>
 
-      <div className="mt-3 flex items-center gap-4 text-[11px] text-text-3">
+      <div aria-hidden className="mt-3 flex items-center gap-4 text-meta text-text-2">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-3 border border-ink bg-accent-500" aria-hidden />
+          <span className="inline-block h-3.5 w-4 border border-ink bg-accent-500" />
           Entró
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="egreso-hatch inline-block h-2.5 w-3 border border-ink" aria-hidden />
+          <span className="inline-block h-3.5 w-4 border border-ink bg-ink" />
           Salió
         </span>
       </div>
 
-      <div className="mt-3 flex items-end" style={{ height, gap }}>
+      {/* Lo mismo en texto, para lectores de pantalla. */}
+      <ul className="sr-only">
+        {months.map((m) => (
+          <li key={m.key}>
+            {m.label}: entró {formatMoney(m.entro)}, salió {formatMoney(m.salio)}
+          </li>
+        ))}
+      </ul>
+
+      <div aria-hidden className="mt-3 flex items-end" style={{ height, gap }}>
         {months.map((m) => {
           const ingresosH = (m.entro / scale) * 100;
           const egresosH = (m.salio / scale) * 100;
@@ -59,7 +67,7 @@ export function BalanceChart({
                   aria-hidden
                 />
                 <div
-                  className="egreso-hatch w-full border border-ink"
+                  className="w-full border border-b-0 border-ink bg-ink"
                   style={{ height: `${egresosH}%` }}
                   aria-hidden
                 />
@@ -67,15 +75,15 @@ export function BalanceChart({
               <div className="h-px w-full bg-ink" aria-hidden />
               <div
                 className={cn(
-                  "mt-1.5 font-heading text-[10.5px] font-semibold tracking-[.1em] uppercase",
-                  isCurrent ? "text-ink" : "text-text-4"
+                  "mt-1.5 text-label",
+                  isCurrent ? "font-bold text-ink" : "text-text-3"
                 )}
               >
                 {m.label}
               </div>
               {showNetDelta ? (
-                <div className="text-[10.5px] text-text-3">
-                  {empty ? "sin datos" : `${neta >= 0 ? "+" : "−"}${Math.abs(neta)}`}
+                <div className="text-label text-text-3">
+                  {empty ? "sin datos" : `${neta >= 0 ? "+" : "−"}${Math.abs(neta)} M`}
                 </div>
               ) : null}
             </div>

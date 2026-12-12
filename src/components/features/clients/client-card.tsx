@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import type { Client } from "@/lib/excaval/types";
 import { initials } from "@/lib/excaval/format";
-import { formatMoneyShort } from "@/lib/excaval/money";
+import { formatMoney, formatMoneyShort } from "@/lib/excaval/money";
 import { StatusBadge } from "@/components/shared/status-badge";
 
 interface ClientCardProps {
@@ -26,31 +26,25 @@ export function ClientCard({
   const debe = porCobrar > 0;
 
   return (
-    <Link href={href} className={cn("flex flex-col gap-2.5 border border-divider p-3", className)}>
+    <Link href={href} className={cn("flex flex-col gap-2.5 border border-divider p-4 active:bg-surface", className)}>
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-ink font-heading text-[15px] font-semibold text-accent-500">
+        <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center bg-ink text-body font-semibold text-accent-500">
           {initials(client.name)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-heading text-[17px] font-semibold text-ink">
-            {client.name}
-          </span>
-          <span className="block truncate text-[12px] text-text-3">
+          <span className="block text-section font-semibold text-ink">{client.name}</span>
+          <span className="block truncate text-meta text-text-3">
             {client.contact} · {client.phone}
           </span>
         </span>
       </div>
-      <div className="flex items-center gap-2.5 border-t border-dashed border-divider-dash pt-2">
-        <span className="font-heading text-[11px] font-semibold text-text-3 uppercase">
-          {servicesCount} servicios
-        </span>
-        <span className="h-3.5 w-px shrink-0 bg-divider" />
-        <span className="tabular flex-1 truncate text-[12px] text-text-2">
-          {formatMoneyShort(facturado)} facturado
-        </span>
-        <StatusBadge tone={debe ? "available" : "working"} className="shrink-0">
-          {debe ? "Debe" : "Al día"}
+      <div className="flex items-center justify-between gap-2.5 border-t border-divider pt-2">
+        <StatusBadge tone={debe ? "available" : "working"}>
+          {debe ? `Debe ${formatMoney(porCobrar)}` : "Al día"}
         </StatusBadge>
+        <span className="tabular text-right text-meta text-text-3">
+          {servicesCount} servicios · {formatMoneyShort(facturado)}
+        </span>
       </div>
     </Link>
   );

@@ -1,10 +1,19 @@
 import type { ReactNode } from "react";
+import { AlertTriangle, CheckCircle2, Clock, Wrench, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { InvoiceView, MachineStatus } from "@/lib/excaval/types";
 
 type InvoiceState = Pick<InvoiceView, "status" | "overdue">;
 
 export type StatusTone = "working" | "available" | "maintenance" | "off";
+
+/** Estado = color + icono + palabra (DISENO §4): nunca solo color. */
+const TONE_ICON: Record<StatusTone, LucideIcon | null> = {
+  working: CheckCircle2,
+  available: Clock,
+  maintenance: AlertTriangle,
+  off: null,
+};
 
 const TONE_CLASSES: Record<StatusTone, string> = {
   working: "bg-status-working-bg text-status-working-text border-status-working",
@@ -18,18 +27,22 @@ const TONE_CLASSES: Record<StatusTone, string> = {
 interface StatusBadgeProps {
   tone: StatusTone;
   children: ReactNode;
+  /** Icono propio (ej. llave para "En taller"). Por defecto, el del tono. */
+  icon?: LucideIcon | null;
   className?: string;
 }
 
-export function StatusBadge({ tone, children, className }: StatusBadgeProps) {
+export function StatusBadge({ tone, children, icon, className }: StatusBadgeProps) {
+  const Icon = icon === undefined ? TONE_ICON[tone] : icon;
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center border px-[9px] py-[2px] font-heading text-[11px] font-semibold tracking-[.06em] uppercase",
+        "inline-flex shrink-0 items-center gap-1 border px-2 py-0.5 text-label font-semibold whitespace-nowrap",
         TONE_CLASSES[tone],
         className
       )}
     >
+      {Icon ? <Icon aria-hidden className="h-4 w-4 shrink-0" strokeWidth={2} /> : null}
       {children}
     </span>
   );
@@ -38,8 +51,18 @@ export function StatusBadge({ tone, children, className }: StatusBadgeProps) {
 const MACHINE_STATUS_LABEL: Record<MachineStatus, string> = {
   WORKING: "Trabajando",
   AVAILABLE: "Disponible",
-  MAINTENANCE: "Mantenimiento",
+  MAINTENANCE: "En taller",
 };
+
+const MACHINE_STATUS_ICON: Record<MachineStatus, LucideIcon> = {
+  WORKING: CheckCircle2,
+  AVAILABLE: Clock,
+  MAINTENANCE: Wrench,
+};
+
+export function machineStatusIcon(status: MachineStatus): LucideIcon {
+  return MACHINE_STATUS_ICON[status];
+}
 
 const MACHINE_STATUS_TONE: Record<MachineStatus, StatusTone> = {
   WORKING: "working",
@@ -66,14 +89,4 @@ export function invoiceStatusTone(invoice: InvoiceState): StatusTone {
   return invoice.overdue ? "maintenance" : "available";
 }
 
-const TONE_BORDER_VAR: Record<StatusTone, string> = {
-  working: "var(--status-working)",
-  available: "var(--status-available)",
-  maintenance: "var(--status-maintenance)",
-  off: "var(--status-off)",
-};
 
-/** Color de borde de énfasis (border-left) según el estado de la factura. */
-export function invoiceBorderColor(invoice: InvoiceState): string {
-  return TONE_BORDER_VAR[invoiceStatusTone(invoice)];
-}

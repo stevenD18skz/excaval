@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
+import { CategoryIcon } from "@/components/shared/category-icon";
 import { Money } from "@/components/shared/money";
 import { SectionLabel } from "@/components/shared/section-label";
 import { StatCard } from "@/components/shared/stat-card";
@@ -23,6 +24,9 @@ import { DesktopTopbar } from "@/components/layout/desktop-topbar";
 import { showActionToast } from "@/components/layout/action-toast";
 import {
   StatusBadge,
+  invoiceStatusLabel,
+  invoiceStatusTone,
+  machineStatusIcon,
   machineStatusLabel,
   machineStatusTone,
 } from "@/components/shared/status-badge";
@@ -54,12 +58,6 @@ const STATUS_BORDER_VAR: Record<MachineStatus, string> = {
   WORKING: "var(--status-working)",
   AVAILABLE: "var(--status-available)",
   MAINTENANCE: "var(--status-maintenance)",
-};
-
-const STATUS_TINT_VAR: Record<MachineStatus, string> = {
-  WORKING: "var(--status-working-bg)",
-  AVAILABLE: "var(--status-available-bg)",
-  MAINTENANCE: "var(--status-maintenance-bg)",
 };
 
 const FLEET_STATUS_ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
@@ -147,46 +145,42 @@ export default function DashboardPage() {
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Resumen" meta={monthYearLabel(mesKey).toUpperCase()} />
+        <MobileHeader title="Inicio" meta={capitalize(monthYearLabel(mesKey))} />
 
-        <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[110px]">
+        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
           {/* Hero: balance del mes (D-005) */}
           <Blueprint tone="dark" className="bg-ink p-4 pb-3.5 text-paper">
-            <p className="text-[15px] font-semibold text-accent-500">{balanceLabel}</p>
-            <div className="tabular font-heading mt-1 text-[46px] leading-[1.02] font-semibold text-paper">
+            <p className="text-body font-semibold text-accent-500">{balanceLabel}</p>
+            <div className="tabular font-heading mt-1 text-hero font-bold text-paper">
               {balanceSign}
               <Money value={Math.abs(mes.balance)} className="text-paper" />
             </div>
-            <p className="mt-2 text-[13px] leading-snug text-text-on-dark">
+            <p className="mt-2 text-meta leading-snug text-text-on-dark">
               Es lo que entró menos lo que salió en {mesNombre}. No es la plata que hay en el banco.
             </p>
           </Blueprint>
 
           {/* KPIs ingresos / egresos */}
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="border border-divider p-[11px_12px]">
-              <div className="flex items-center gap-1.5 font-heading text-[10px] font-semibold tracking-[.14em] text-status-working uppercase">
-                <TrendingUp className="h-[13px] w-[13px]" strokeWidth={1.6} />
+            <div className="border border-divider p-3">
+              <div className="flex items-center gap-1.5 text-label font-semibold text-status-working-text">
+                <TrendingUp className="h-4 w-4" strokeWidth={2} aria-hidden />
                 Entró
               </div>
-              <div className="tabular font-heading mt-1.5 text-2xl font-semibold text-ink">
+              <div className="tabular font-heading mt-1 text-figure font-bold text-ink">
                 <Money value={mes.entro} />
               </div>
-              <div className="mt-1 text-[11px] text-text-3">
-                {mes.pagosRecibidos} pagos recibidos
-              </div>
+              <div className="mt-1 text-meta text-text-3">{mes.pagosRecibidos} pagos recibidos</div>
             </div>
-            <div className="border border-divider p-[11px_12px]">
-              <div className="flex items-center gap-1.5 font-heading text-[10px] font-semibold tracking-[.14em] text-status-maintenance uppercase">
-                <TrendingDown className="h-[13px] w-[13px]" strokeWidth={1.6} />
+            <div className="border border-divider p-3">
+              <div className="flex items-center gap-1.5 text-label font-semibold text-status-maintenance-text">
+                <TrendingDown className="h-4 w-4" strokeWidth={2} aria-hidden />
                 Salió
               </div>
-              <div className="tabular font-heading mt-1.5 text-2xl font-semibold text-ink">
+              <div className="tabular font-heading mt-1 text-figure font-bold text-ink">
                 <Money value={mes.salio} />
               </div>
-              <div className="mt-1 text-[11px] text-text-3">
-                {mes.gastos} gastos y sueldos
-              </div>
+              <div className="mt-1 text-meta text-text-3">{mes.gastos} gastos y sueldos</div>
             </div>
           </div>
 
@@ -194,32 +188,32 @@ export default function DashboardPage() {
           {pendingCount > 0 ? (
             <Link
               href="/cuentas?filter=pendientes"
-              className="flex items-center gap-3 border border-ink border-l-[6px] border-l-accent-500 bg-accent-100 p-3"
+              className="flex items-center gap-3 border border-ink bg-accent-100 p-3"
             >
-              <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center bg-ink">
-                <AlertTriangle className="h-[19px] w-[19px] text-accent-500" strokeWidth={1.6} />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-ink">
+                <AlertTriangle className="h-6 w-6 text-accent-500" strokeWidth={1.8} aria-hidden />
               </span>
               <span className="flex-1">
-                <span className="block font-heading text-[17px] font-semibold text-ink">
+                <span className="block text-section font-semibold text-ink">
                   {pendingCount} facturas por cobrar
                 </span>
-                <span className="tabular mt-0.5 block text-xs text-accent-ink">
+                <span className="tabular mt-0.5 block text-meta text-accent-ink">
                   Te deben {formatMoney(pendienteTotal)} · {vencidasCount} vencida
                   {vencidasCount === 1 ? "" : "s"}
                 </span>
               </span>
-              <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink" strokeWidth={1.6} />
+              <ChevronRight className="h-6 w-6 shrink-0 text-ink" strokeWidth={1.8} aria-hidden />
             </Link>
           ) : null}
 
           {/* Gráfico de balance */}
-          <Blueprint className="border border-divider p-[14px_12px_12px]">
-            <BalanceChart months={history} height={126} gap={9} />
-          </Blueprint>
+          <div className="border border-divider p-3">
+            <BalanceChart months={history} height={140} gap={9} />
+          </div>
 
           {/* Desglose de egresos */}
-          <div className="border border-divider p-[13px_12px]">
-            <SectionLabel>A dónde se fue el dinero</SectionLabel>
+          <div className="border border-divider p-3">
+            <SectionLabel>A dónde se fue la plata</SectionLabel>
             <ExpenseBreakdown items={breakdown} barHeight={9} className="mt-3" />
           </div>
 
@@ -229,33 +223,30 @@ export default function DashboardPage() {
               trailing={
                 <Link
                   href="/maquinas"
-                  className="font-heading text-xs font-semibold tracking-[.08em] text-accent-700 uppercase"
+                  className="inline-flex min-h-12 items-center gap-1 text-meta font-semibold text-ink underline underline-offset-4"
                 >
-                  Ver flota
+                  Ver máquinas
                 </Link>
               }
             >
-              Semáforo de la flota
+              Máquinas · {machines.length} equipos
             </SectionLabel>
             <div className="mt-3 grid grid-cols-3 gap-2.5">
               {FLEET_STATUS_ORDER.map((status) => (
                 <Link
                   key={status}
                   href={`/maquinas?mfilter=${status}`}
-                  className="border-t-4 p-[10px_9px_9px]"
+                  className="border border-divider border-t-4 p-2.5"
                   style={{ borderTopColor: STATUS_BORDER_VAR[status] }}
                 >
-                  <span
-                    className="inline-block h-[9px] w-[9px] rounded-full"
-                    style={{
-                      backgroundColor: STATUS_BORDER_VAR[status],
-                      boxShadow: `0 0 0 2px ${STATUS_TINT_VAR[status]}`,
-                    }}
-                  />
-                  <div className="tabular font-heading mt-1.5 text-[22px] font-semibold text-ink">
+                  {(() => {
+                    const Icon = machineStatusIcon(status);
+                    return <Icon aria-hidden className="h-5 w-5 text-ink" strokeWidth={1.8} />;
+                  })()}
+                  <div className="tabular font-heading mt-1 text-figure font-bold text-ink">
                     {fleet[status]}
                   </div>
-                  <div className="font-heading text-[10.5px] font-semibold text-text-3 uppercase">
+                  <div className="text-label font-semibold text-text-2">
                     {machineStatusLabel(status)}
                   </div>
                 </Link>
@@ -264,8 +255,8 @@ export default function DashboardPage() {
           </section>
 
           {/* Rendimiento por máquina */}
-          <div className="border border-divider p-[13px_12px]">
-            <MachineProfitChart data={machineFin} barHeight={8} />
+          <div className="border border-divider p-3">
+            <MachineProfitChart data={machineFin} barHeight={10} />
           </div>
 
           {/* Últimos movimientos */}
@@ -276,23 +267,22 @@ export default function DashboardPage() {
                 <Link
                   key={m.id}
                   href={m.href}
-                  className="flex items-center gap-3 border border-divider p-2.5"
+                  className="flex min-h-16 items-center gap-3 border border-divider p-2.5"
                 >
-                  <Plate variant={m.kind === "income" ? "accent" : "dark"} className="h-8 w-[38px]">
-                    {m.kind === "income" ? "PAG" : EXPENSE_CAT_META[m.cat].code}
-                  </Plate>
+                  <CategoryIcon kind={m.kind === "income" ? "income" : m.cat} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-heading text-[15.5px] font-semibold text-ink">
+                    <span className="block truncate text-body font-semibold text-ink">
                       {m.title}
                     </span>
-                    <span className="block truncate text-[11px] text-text-3">{m.sub}</span>
+                    <span className="block truncate text-meta text-text-3">{m.sub}</span>
                   </span>
                   <span
                     className={cn(
-                      "tabular font-heading shrink-0 text-[15px] font-semibold",
+                      "tabular shrink-0 text-body font-semibold",
                       m.kind === "income" ? "text-status-working-text" : "text-ink"
                     )}
                   >
+                    {m.kind === "income" ? "+" : ""}
                     <Money value={m.amount} sign={m.kind === "expense" ? "negative" : "none"} />
                   </span>
                 </Link>
@@ -304,32 +294,34 @@ export default function DashboardPage() {
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title={`Resumen · ${monthYearLabel(mesKey)}`} />
+        <DesktopTopbar title={`Inicio · ${monthYearLabel(mesKey)}`} />
 
-        <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
+        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="flex flex-col gap-4">
             {/* Fila de KPIs */}
             <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-3.5">
               <Blueprint tone="dark" className="bg-ink p-4 text-paper">
-                <p className="text-[15px] font-semibold text-accent-500">{balanceLabel}</p>
-                <div className="tabular font-heading mt-1 text-[44px] leading-[1.05] font-semibold text-paper">
+                <p className="text-body font-semibold text-accent-500">{balanceLabel}</p>
+                <div className="tabular font-heading mt-1 text-hero font-bold text-paper">
                   {balanceSign}
                   <Money value={Math.abs(mes.balance)} className="text-paper" />
                 </div>
-                <p className="mt-2 text-[13px] leading-snug text-text-on-dark">
+                <p className="mt-2 text-meta leading-snug text-text-on-dark">
                   Entró menos salió en {mesNombre}. No es la plata en el banco.
                 </p>
               </Blueprint>
 
               <StatCard
                 label={`Entró en ${mesNombre}`}
-                labelClassName="text-status-working"
+                labelClassName="text-status-working-text"
+                icon={<TrendingUp className="h-4 w-4" strokeWidth={2} aria-hidden />}
                 value={<Money value={mes.entro} />}
                 sub={`${mes.pagosRecibidos} pagos recibidos · facturado ${formatMoney(mes.facturado)}`}
               />
               <StatCard
                 label={`Salió en ${mesNombre}`}
-                labelClassName="text-status-maintenance"
+                labelClassName="text-status-maintenance-text"
+                icon={<TrendingDown className="h-4 w-4" strokeWidth={2} aria-hidden />}
                 value={<Money value={mes.salio} />}
                 sub={`Nómina ${formatMoney(mes.nomina)} · ${mes.gastos} gastos y sueldos`}
               />
@@ -337,11 +329,11 @@ export default function DashboardPage() {
 
             {/* Fila de gráficos */}
             <div className="grid grid-cols-[1.6fr_1fr] gap-3.5">
-              <Blueprint className="border border-divider p-4">
-                <BalanceChart months={history} height={186} gap={16} showNetDelta />
-              </Blueprint>
               <div className="border border-divider p-4">
-                <SectionLabel>A dónde se fue el dinero</SectionLabel>
+                <BalanceChart months={history} height={186} gap={16} showNetDelta />
+              </div>
+              <div className="border border-divider p-4">
+                <SectionLabel>A dónde se fue la plata</SectionLabel>
                 <ExpenseBreakdown items={breakdown} barHeight={10} className="mt-3" />
               </div>
             </div>
@@ -350,36 +342,37 @@ export default function DashboardPage() {
             <section>
               <SectionLabel
                 trailing={
-                  <span className="text-[11px] text-text-3">
-                    {fleet.WORKING} trabajando · {fleet.AVAILABLE} disponibles · {fleet.MAINTENANCE} en mantenimiento
+                  <span className="text-meta text-text-3">
+                    {fleet.WORKING} trabajando · {fleet.AVAILABLE} disponibles · {fleet.MAINTENANCE} en taller
                   </span>
                 }
               >
-                Semáforo de la flota
+                Máquinas · {machines.length} equipos
               </SectionLabel>
               <div className="mt-3 grid grid-cols-4 gap-3">
                 {machines.map((m) => (
                   <Link
                     key={m.code}
                     href={`/maquinas?mfilter=${m.status}`}
-                    className="flex gap-2.5 border-t-4 p-3"
+                    className="flex gap-2.5 border border-divider border-t-4 p-3 hover:bg-surface"
                     style={{ borderTopColor: STATUS_BORDER_VAR[m.status] }}
                   >
                     <MachinePhoto src={m.photo} alt={m.name} className="h-11 w-11" />
                     <TrafficLight status={m.status} dotSize={10} variant="light" />
                     <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-1.5">
-                        <Plate variant="dark" className="h-[18px] px-1 text-[10px]">
-                          {m.code}
-                        </Plate>
-                        <StatusBadge tone={machineStatusTone(m.status)} className="text-[10px]">
+                      <span className="block truncate text-body font-semibold text-ink">
+                        {m.name}
+                      </span>
+                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                        <Plate variant="dark">{m.code}</Plate>
+                        <StatusBadge
+                          tone={machineStatusTone(m.status)}
+                          icon={machineStatusIcon(m.status)}
+                        >
                           {machineStatusLabel(m.status)}
                         </StatusBadge>
                       </span>
-                      <span className="mt-1 block truncate font-heading text-[13.5px] font-semibold text-ink">
-                        {m.name}
-                      </span>
-                      <span className="block truncate text-[11px] text-text-3">
+                      <span className="mt-0.5 block truncate text-meta text-text-3">
                         {m.location}
                       </span>
                     </span>
@@ -396,8 +389,8 @@ export default function DashboardPage() {
             {/* Facturas por cobrar */}
             <section className="border border-divider">
               <div className="flex items-center justify-between border-b border-divider p-3.5">
-                <SectionLabel className="flex-1">Facturas por cobrar</SectionLabel>
-                <span className="tabular ml-3 shrink-0 font-heading text-sm font-semibold text-ink">
+                <SectionLabel className="flex-1">Me deben</SectionLabel>
+                <span className="tabular ml-3 shrink-0 text-meta font-semibold text-ink">
                   Te deben {formatMoney(pendienteTotal)}
                 </span>
               </div>
@@ -406,45 +399,40 @@ export default function DashboardPage() {
                   {pendingInvoices.map((inv) => (
                     <div
                       key={inv.id}
-                      className="flex items-center gap-4 border-b border-divider p-[13px_15px] last:border-b-0"
-                      style={{
-                        borderLeft: `5px solid ${
-                          inv.overdue
-                            ? "var(--status-maintenance)"
-                            : "var(--status-available)"
-                        }`,
-                      }}
+                      className="flex items-center gap-4 border-b border-divider px-4 py-3 last:border-b-0"
                     >
-                      <Plate variant="dark" className="h-8 shrink-0 px-1.5">
-                        {inv.id}
-                      </Plate>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-heading text-[17px] font-semibold text-ink">
-                          {clientName(inv.clientId)}
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="text-section font-semibold text-ink">
+                            {clientName(inv.clientId)}
+                          </span>
+                          <StatusBadge tone={invoiceStatusTone(inv)}>
+                            {invoiceStatusLabel(inv)}
+                          </StatusBadge>
                         </span>
-                        <span className="block truncate text-[12.5px] text-text-2">
-                          {inv.concept}
+                        <span className="block truncate text-meta text-text-2">
+                          {inv.concept} · Factura {inv.id}
                         </span>
                         {inv.status === "PARTIAL" ? (
-                          <span className="block text-[11px] text-accent-ink">
+                          <span className="block text-meta text-accent-ink">
                             Abonó {formatMoney(inv.paidAmount)} de {formatMoney(inv.amount)}
                           </span>
                         ) : null}
                       </span>
                       <span
                         className={cn(
-                          "w-[120px] shrink-0 text-right text-[12.5px]",
-                          inv.overdue ? "text-status-maintenance" : "text-text-3"
+                          "w-[150px] shrink-0 text-right text-meta",
+                          inv.overdue ? "font-semibold text-status-maintenance-text" : "text-text-3"
                         )}
                       >
                         {inv.dueLabel}
                       </span>
-                      <span className="tabular font-heading w-[140px] shrink-0 text-right text-xl font-semibold text-ink">
+                      <span className="tabular font-heading w-[160px] shrink-0 text-right text-figure font-bold text-ink">
                         <Money value={inv.remaining} />
                       </span>
                       <Button
                         type="button"
-                        className="min-h-10 shrink-0"
+                        className="shrink-0"
                         onClick={() => handleMarkPaid(inv.id)}
                       >
                         Ya pagó todo
@@ -453,9 +441,9 @@ export default function DashboardPage() {
                   ))}
                 </div>
               ) : (
-                <div className="m-3.5 border border-dashed border-[rgba(20,20,20,.3)] p-6 text-center">
-                  <p className="font-heading text-sm font-semibold text-ink">Todo cobrado</p>
-                  <p className="mt-1 text-[12.5px] text-text-3">
+                <div className="m-4 border border-dashed border-border-control p-6 text-center">
+                  <p className="text-body font-semibold text-ink">Todo cobrado</p>
+                  <p className="mt-1 text-meta text-text-3">
                     Ningún cliente tiene saldo pendiente.
                   </p>
                 </div>

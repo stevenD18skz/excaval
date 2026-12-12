@@ -7,7 +7,6 @@ import { DesktopTopbar } from "@/components/layout/desktop-topbar";
 import { ClientCard } from "@/components/features/clients/client-card";
 import { ClientRow } from "@/components/features/clients/client-row";
 import { ClientDetailContent } from "@/components/features/clients/client-detail-content";
-import { Blueprint } from "@/components/shared/blueprint";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useExcavalStore } from "@/lib/excaval/store";
 import type { Client, InvoiceView } from "@/lib/excaval/types";
@@ -88,21 +87,27 @@ export function ClientesView() {
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Clientes" meta={`${clients.length} REGISTROS`} />
+        <MobileHeader title="Clientes" meta={`${clients.length} clientes`} />
 
-        <main className="flex flex-col gap-3.5 px-3.5 pt-4 pb-[110px]">
-          <label className="flex min-h-11 items-center gap-2 border border-ink bg-surface px-3">
-            <Search className="h-[17px] w-[17px] shrink-0 text-text-3" strokeWidth={1.6} />
+        <main className="flex flex-col gap-3.5 px-4 pt-4 pb-[110px]">
+          <label className="flex min-h-14 items-center gap-2 border border-border-control bg-paper px-3.5">
+            <Search aria-hidden className="h-5 w-5 shrink-0 text-text-3" strokeWidth={1.8} />
+            <span className="sr-only">Buscar cliente</span>
             <input
-              type="text"
+              type="search"
               value={q}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Buscar cliente o proyecto"
-              className="w-full bg-transparent text-[15px] outline-none placeholder:text-text-3"
+              className="min-h-12 w-full bg-transparent text-field outline-none placeholder:text-text-3"
             />
           </label>
 
-          <div className="flex flex-col gap-2.5">
+          <div className="flex flex-col gap-3">
+            {filtered.length === 0 ? (
+              <p className="border border-dashed border-border-control p-4 text-center text-body text-text-2">
+                Ningún cliente coincide con “{q}”.
+              </p>
+            ) : null}
             {filtered.map((c) => {
               const stats = statsFor(c.id, invoices);
               return (
@@ -126,6 +131,7 @@ export function ClientesView() {
           }}
         >
           <SheetContent
+            overlayClassName="lg:hidden"
             side="bottom"
             className="max-h-[92%] gap-0 overflow-y-auto rounded-none border-t-[3px] border-accent-500 bg-paper p-4 shadow-none lg:hidden"
           >
@@ -142,19 +148,20 @@ export function ClientesView() {
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Clientes y archivo CRM" />
+        <DesktopTopbar title="Clientes" />
 
-        <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
-          <div className="grid grid-cols-[340px_1fr] items-start gap-[18px]">
+        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
+          <div className="grid grid-cols-[360px_1fr] items-start gap-5">
             <div className="flex flex-col gap-3">
-              <label className="flex min-h-[42px] items-center gap-2 border border-ink bg-surface px-3">
-                <Search className="h-4 w-4 shrink-0 text-text-3" strokeWidth={1.6} />
+              <label className="flex min-h-12 items-center gap-2 border border-border-control bg-paper px-3">
+                <Search aria-hidden className="h-5 w-5 shrink-0 text-text-3" strokeWidth={1.8} />
+                <span className="sr-only">Buscar cliente</span>
                 <input
-                  type="text"
+                  type="search"
                   value={q}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Buscar cliente o proyecto"
-                  className="w-full bg-transparent text-[13.5px] outline-none placeholder:text-text-3"
+                  className="min-h-12 w-full bg-transparent text-field outline-none placeholder:text-text-3"
                 />
               </label>
 
@@ -177,13 +184,13 @@ export function ClientesView() {
             </div>
 
             {deskSelected ? (
-              <Blueprint className="border border-divider p-[18px]">
+              <div className="border border-divider p-5">
                 <ClientDetailContent
                   client={deskSelected}
                   invoices={deskSelectedInvoices}
                   size="lg"
                 />
-              </Blueprint>
+              </div>
             ) : null}
           </div>
         </main>

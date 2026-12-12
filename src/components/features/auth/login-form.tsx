@@ -55,7 +55,7 @@ export function LoginForm({ next }: LoginFormProps) {
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="email"
-            className="font-heading text-[11px] font-semibold tracking-[.14em] text-text-3 uppercase"
+            className="text-meta font-semibold text-ink"
           >
             Correo
           </label>
@@ -68,14 +68,13 @@ export function LoginForm({ next }: LoginFormProps) {
             placeholder="admin@excaval.co"
             required
             aria-invalid={error ? true : undefined}
-            className="h-12 rounded-none border-divider-strong bg-paper px-3 text-[15px]"
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="password"
-            className="font-heading text-[11px] font-semibold tracking-[.14em] text-text-3 uppercase"
+            className="text-meta font-semibold text-ink"
           >
             Contraseña
           </label>
@@ -87,16 +86,15 @@ export function LoginForm({ next }: LoginFormProps) {
             placeholder="••••••••"
             required
             aria-invalid={error ? true : undefined}
-            className="h-12 rounded-none border-divider-strong bg-paper px-3 text-[15px]"
           />
         </div>
 
         {error ? (
           <p
             role="alert"
-            className="flex items-start gap-2 border border-status-maintenance bg-status-maintenance-bg p-2.5 text-[13px] leading-[1.4] text-status-maintenance-text"
+            className="flex items-start gap-2 border border-status-maintenance bg-status-maintenance-bg p-2.5 text-meta leading-[1.4] text-status-maintenance-text"
           >
-            <AlertTriangle className="mt-px h-4 w-4 shrink-0" strokeWidth={1.8} />
+            <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.8} />
             {error}
           </p>
         ) : null}
@@ -104,18 +102,17 @@ export function LoginForm({ next }: LoginFormProps) {
         <Button
           type="submit"
           disabled={pending}
-          className="mt-1 min-h-12 w-full gap-2 text-[15px]"
+          size="lg"
+          className="mt-1 w-full"
         >
           {pending ? "Entrando…" : "Entrar"}
-          {!pending ? <ArrowRight className="h-4 w-4" strokeWidth={1.8} /> : null}
+          {!pending ? <ArrowRight aria-hidden strokeWidth={1.8} /> : null}
         </Button>
       </form>
 
       <div className="my-5 flex items-center gap-3">
         <span className="h-px flex-1 bg-divider" />
-        <span className="font-heading text-[10.5px] font-semibold tracking-[.14em] text-text-3 uppercase">
-          o
-        </span>
+        <span className="text-meta text-text-2">o</span>
         <span className="h-px flex-1 bg-divider" />
       </div>
 
@@ -124,21 +121,21 @@ export function LoginForm({ next }: LoginFormProps) {
           type="submit"
           variant="outline"
           disabled={!GOOGLE_HABILITADO || googlePending}
-          className="min-h-12 w-full gap-2.5 text-[14px] normal-case tracking-normal"
+          className="w-full"
         >
-          <GoogleIcon className="h-[18px] w-[18px]" />
+          <GoogleIcon className="h-5 w-5" />
           Continuar con Google
         </Button>
       </form>
 
       {!GOOGLE_HABILITADO ? (
-        <p className="mt-2 text-center text-[11.5px] text-text-3">
+        <p className="mt-2 text-center text-meta text-text-3">
           Disponible al conectar Supabase.
         </p>
       ) : null}
 
-      <p className="mt-6 flex items-start gap-2 border border-dashed border-[rgba(20,20,20,.3)] p-2.5 text-[12px] leading-[1.45] text-text-3">
-        <Lock className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={1.8} />
+      <p className="mt-6 flex items-start gap-2 border border-dashed border-border-control p-3 text-meta text-text-2">
+        <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
         Acceso restringido a la gerencia. Si eres cliente y buscas alquilar una
         máquina, vuelve al inicio y escríbenos por WhatsApp.
       </p>

@@ -24,15 +24,15 @@ export default async function LoginPage({
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 lg:px-8">
           <Link
             href="/"
-            className="flex items-center gap-2.5 font-heading text-lg font-semibold tracking-[.14em] text-accent-500"
+            className="flex min-h-12 items-center gap-2.5 font-heading text-[22px] font-semibold tracking-[.14em] text-accent-500"
           >
             EXCAVAL
           </Link>
           <Link
             href="/"
-            className="flex items-center gap-1.5 font-heading text-xs font-semibold tracking-[.08em] text-text-on-dark uppercase hover:text-accent-500"
+            className="flex min-h-12 items-center gap-1.5 text-meta font-semibold text-text-on-dark hover:text-accent-500"
           >
-            <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+            <ArrowLeft aria-hidden className="h-4 w-4" strokeWidth={1.8} />
             Volver al inicio
           </Link>
         </div>
@@ -41,11 +41,11 @@ export default async function LoginPage({
 
       <main className="flex flex-1 items-center justify-center px-4 py-12 lg:py-20">
         <div className="flex w-full max-w-[400px] flex-col">
-          <SectionLabel>Panel interno</SectionLabel>
-          <h1 className="mt-3 font-heading text-[30px] leading-[1.08] font-semibold text-ink">
+          <SectionLabel as="p">Panel interno</SectionLabel>
+          <h1 className="mt-3 font-heading text-title font-bold text-ink">
             Entrar a la administración
           </h1>
-          <p className="mt-2.5 mb-7 text-[14px] leading-[1.5] text-text-2">
+          <p className="mt-2.5 mb-7 text-body text-text-2">
             Dinero, papeles y máquinas de Excaval. Solo para la gerencia.
           </p>
 
@@ -56,10 +56,10 @@ export default async function LoginPage({
       <footer className="border-t border-ink-line bg-ink">
         <HazardTape />
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5 lg:px-8">
-          <span className="font-heading text-sm font-semibold tracking-[.1em] text-accent-500">
+          <span className="font-heading text-section font-semibold tracking-[.14em] text-accent-500">
             EXCAVAL
           </span>
-          <span className="text-[11.5px] text-text-4">
+          <span className="text-label text-text-on-dark">
             Rionegro · Antioquia
           </span>
         </div>

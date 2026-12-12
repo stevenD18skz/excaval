@@ -45,7 +45,7 @@ export default function PublicoPage() {
               EXCAVAL
             </span>
             <span className="hidden h-4 w-px bg-ink-line sm:block" />
-            <span className="hidden font-heading text-xs font-semibold tracking-[.1em] text-text-4 uppercase sm:block">
+            <span className="hidden text-label font-semibold text-text-on-dark sm:block">
               Rionegro · Antioquia
             </span>
           </div>
@@ -54,7 +54,7 @@ export default function PublicoPage() {
               <a
                 key={link.href}
                 href={link.href}
-                className="font-heading text-xs font-semibold tracking-[.08em] text-text-on-dark uppercase hover:text-accent-500"
+                className="inline-flex min-h-12 items-center text-meta font-semibold text-text-on-dark hover:text-accent-500"
               >
                 {link.label}
               </a>
@@ -77,13 +77,13 @@ export default function PublicoPage() {
         <section className="border-b border-divider px-4 py-14 lg:px-8 lg:py-20">
           <div className="mx-auto flex max-w-6xl flex-col gap-10 lg:flex-row lg:items-center">
             <div className="flex-1">
-              <span className="inline-flex items-center gap-1.5 border border-ink bg-accent-100 px-2.5 py-1 font-heading text-[10.5px] font-semibold tracking-[.1em] text-accent-ink uppercase">
+              <span className="inline-flex items-center gap-1.5 border border-ink bg-accent-100 px-2.5 py-1 text-label font-semibold text-accent-ink">
                 Alquiler de maquinaria pesada
               </span>
-              <h1 className="mt-3.5 max-w-xl font-heading text-[34px] leading-[1.05] font-semibold text-ink sm:text-[42px] lg:text-[50px]">
+              <h1 className="mt-3.5 max-w-xl font-heading text-title leading-[1.05] font-semibold text-ink sm:text-hero lg:text-hero">
                 {COMPANY_PROFILE.tagline}
               </h1>
-              <p className="mt-4 max-w-lg text-[15px] leading-[1.5] text-text-2">
+              <p className="mt-4 max-w-lg text-body leading-[1.5] text-text-2">
                 {MISSION}
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -98,7 +98,7 @@ export default function PublicoPage() {
                     />
                   }
                   nativeButton={false}
-                  className="min-h-12 gap-2 px-5 text-[15px]"
+                  className="min-h-12 gap-2 px-5 text-body"
                 >
                   Solicitar cotización
                   <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
@@ -107,7 +107,7 @@ export default function PublicoPage() {
                   render={<a href="#maquinas" />}
                   nativeButton={false}
                   variant="outline"
-                  className="min-h-12 px-5 text-[15px]"
+                  className="min-h-12 px-5 text-body"
                 >
                   Ver las máquinas
                 </Button>
@@ -133,7 +133,7 @@ export default function PublicoPage() {
         <section id="servicios" className="px-4 py-12 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <SectionLabel>Qué hacemos</SectionLabel>
-            <h2 className="mt-3 max-w-2xl font-heading text-[26px] leading-[1.1] font-semibold text-ink lg:text-[30px]">
+            <h2 className="mt-3 max-w-2xl font-heading text-figure leading-[1.1] font-semibold text-ink lg:text-title">
               Maquinaria lista para tu obra, con o sin operario.
             </h2>
 
@@ -143,8 +143,8 @@ export default function PublicoPage() {
                   <Plate variant="dark" className="h-7 w-fit px-2">
                     {s.code}
                   </Plate>
-                  <h3 className="font-heading text-[16px] font-semibold text-ink">{s.title}</h3>
-                  <p className="text-[13px] leading-[1.4] text-text-2">{s.body}</p>
+                  <h3 className="text-body font-semibold text-ink">{s.title}</h3>
+                  <p className="text-meta leading-[1.4] text-text-2">{s.body}</p>
                 </div>
               ))}
             </div>
@@ -155,7 +155,7 @@ export default function PublicoPage() {
         <section id="maquinas" className="border-t border-divider px-4 py-12 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <SectionLabel>Nuestra flota</SectionLabel>
-            <h2 className="mt-3 max-w-2xl font-heading text-[26px] leading-[1.1] font-semibold text-ink lg:text-[30px]">
+            <h2 className="mt-3 max-w-2xl font-heading text-figure leading-[1.1] font-semibold text-ink lg:text-title">
               Excavadoras, retroexcavadoras, volquetas, rodillos, cargadores y motoniveladoras.
             </h2>
 
@@ -171,27 +171,27 @@ export default function PublicoPage() {
                       className="object-cover"
                     />
                     {m.status === "AVAILABLE" ? (
-                      <span className="absolute top-2 left-2 border border-ink bg-accent-500 px-2 py-[3px] font-heading text-[10px] font-semibold tracking-[.06em] text-ink uppercase">
+                      <span className="absolute top-2 left-2 border border-ink bg-accent-500 px-2 py-[3px] text-label font-semibold text-ink">
                         Disponible ahora
                       </span>
                     ) : null}
                   </div>
                   <div className="flex flex-1 flex-col gap-2.5 p-3.5">
                     <div className="flex items-center gap-2">
-                      <Plate variant="dark" className="h-6 px-1.5 text-[11px]">
+                      <Plate variant="dark">
                         {m.code}
                       </Plate>
-                      <span className="text-[11.5px] text-text-3">{m.type}</span>
+                      <span className="text-label text-text-3">{m.type}</span>
                     </div>
-                    <h3 className="font-heading text-[18px] font-semibold text-ink">{m.name}</h3>
-                    <p className="text-[12.5px] leading-[1.4] text-text-2">
+                    <h3 className="text-section font-semibold text-ink">{m.name}</h3>
+                    <p className="text-label leading-[1.4] text-text-2">
                       {m.publicDescription}
                     </p>
                     <dl className="mt-1 flex flex-col border-t border-dashed border-divider-dash pt-2.5">
                       {m.specs.slice(0, 3).map((spec) => (
                         <div
                           key={spec.label}
-                          className="flex items-center justify-between py-1 text-[11.5px]"
+                          className="flex items-center justify-between py-1 text-label"
                         >
                           <dt className="text-text-3">{spec.label}</dt>
                           <dd className="font-heading font-semibold text-ink">{spec.value}</dd>
@@ -204,7 +204,7 @@ export default function PublicoPage() {
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-2 flex items-center justify-center gap-1.5 border border-ink bg-paper py-2.5 font-heading text-xs font-semibold tracking-[.06em] text-ink uppercase hover:bg-surface"
+                      className="mt-2 flex min-h-12 items-center justify-center gap-1.5 border border-ink bg-paper text-meta font-semibold text-ink hover:bg-surface"
                     >
                       Cotizar esta máquina
                       <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} />
@@ -220,7 +220,7 @@ export default function PublicoPage() {
         <section id="trabajos" className="border-t border-divider px-4 py-12 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <SectionLabel>Trabajos realizados</SectionLabel>
-            <h2 className="mt-3 max-w-2xl font-heading text-[26px] leading-[1.1] font-semibold text-ink lg:text-[30px]">
+            <h2 className="mt-3 max-w-2xl font-heading text-figure leading-[1.1] font-semibold text-ink lg:text-title">
               Proyectos donde ya hemos trabajado.
             </h2>
 
@@ -237,10 +237,10 @@ export default function PublicoPage() {
                     />
                   </div>
                   <div className="p-2.5">
-                    <p className="truncate font-heading text-[13px] font-semibold text-ink">
+                    <p className="truncate text-meta font-semibold text-ink">
                       {g.title}
                     </p>
-                    <p className="truncate text-[11px] text-text-3">{g.location}</p>
+                    <p className="truncate text-label text-text-3">{g.location}</p>
                   </div>
                 </div>
               ))}
@@ -252,31 +252,31 @@ export default function PublicoPage() {
         <section id="nosotros" className="border-t border-divider px-4 py-12 lg:px-8">
           <div className="mx-auto max-w-6xl">
             <SectionLabel>Quiénes somos</SectionLabel>
-            <h2 className="mt-3 max-w-2xl font-heading text-[26px] leading-[1.1] font-semibold text-ink lg:text-[30px]">
+            <h2 className="mt-3 max-w-2xl font-heading text-figure leading-[1.1] font-semibold text-ink lg:text-title">
               Cumplimiento y mantenimiento, obra tras obra.
             </h2>
 
             <div className="mt-8 grid gap-3.5 lg:grid-cols-2">
               <Blueprint tone="dark" className="bg-ink p-5 text-paper">
-                <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
+                <span className="text-label font-semibold text-accent-500">
                   Misión
                 </span>
-                <p className="mt-2 text-[14px] leading-[1.5] text-text-on-dark">{MISSION}</p>
+                <p className="mt-2 text-meta leading-[1.5] text-text-on-dark">{MISSION}</p>
               </Blueprint>
               <Blueprint className="border border-ink bg-surface p-5">
-                <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-700 uppercase">
+                <span className="text-label font-semibold text-ink">
                   Visión
                 </span>
-                <p className="mt-2 text-[14px] leading-[1.5] text-text-2">{VISION}</p>
+                <p className="mt-2 text-meta leading-[1.5] text-text-2">{VISION}</p>
               </Blueprint>
             </div>
 
             <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               {VALUES.map((v) => (
                 <div key={v.title} className="flex flex-col gap-2.5 border border-divider p-4">
-                  <Check className="h-5 w-5 text-accent-700" strokeWidth={1.8} />
-                  <h3 className="font-heading text-[15px] font-semibold text-ink">{v.title}</h3>
-                  <p className="text-[12.5px] leading-[1.4] text-text-2">{v.body}</p>
+                  <Check className="h-5 w-5 text-accent-800" strokeWidth={1.8} />
+                  <h3 className="text-body font-semibold text-ink">{v.title}</h3>
+                  <p className="text-label leading-[1.4] text-text-2">{v.body}</p>
                 </div>
               ))}
             </div>
@@ -287,23 +287,23 @@ export default function PublicoPage() {
         <section id="contacto" className="border-t border-divider px-4 py-14 lg:px-8">
           <div className="mx-auto flex max-w-6xl flex-col gap-4 border border-ink bg-surface p-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h2 className="font-heading text-[22px] font-semibold text-ink">
+              <h2 className="font-heading text-figure font-semibold text-ink">
                 Cuéntanos qué necesita tu obra.
               </h2>
-              <p className="mt-1 text-[13.5px] text-text-3">
+              <p className="mt-1 text-meta text-text-3">
                 Respondemos cotizaciones el mismo día.
               </p>
-              <div className="mt-3 flex flex-col gap-1.5 text-[13px] text-text-2">
+              <div className="mt-3 flex flex-col gap-1.5 text-meta text-text-2">
                 <span className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-accent-700" strokeWidth={1.6} />
+                  <Phone className="h-4 w-4 text-accent-800" strokeWidth={1.6} />
                   {COMPANY_PROFILE.phone}
                 </span>
                 <span className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-accent-700" strokeWidth={1.6} />
+                  <Mail className="h-4 w-4 text-accent-800" strokeWidth={1.6} />
                   {COMPANY_PROFILE.email}
                 </span>
                 <span className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-accent-700" strokeWidth={1.6} />
+                  <MapPin className="h-4 w-4 text-accent-800" strokeWidth={1.6} />
                   {COMPANY_PROFILE.address}
                 </span>
               </div>
@@ -318,7 +318,7 @@ export default function PublicoPage() {
                   />
                 }
                 nativeButton={false}
-                className="min-h-12 gap-2 px-5 text-[15px]"
+                className="min-h-12 gap-2 px-5 text-body"
               >
                 Escribir por WhatsApp
                 <ArrowRight className="h-4 w-4" strokeWidth={1.8} />
@@ -327,7 +327,7 @@ export default function PublicoPage() {
                 render={<a href={`tel:${COMPANY_PROFILE.phone.replace(/\s+/g, "")}`} />}
                 nativeButton={false}
                 variant="outline"
-                className="min-h-12 gap-2 px-5 text-[15px]"
+                className="min-h-12 gap-2 px-5 text-body"
               >
                 <Phone className="h-4 w-4" strokeWidth={1.8} />
                 Llamar ahora
@@ -340,15 +340,15 @@ export default function PublicoPage() {
       <footer className="border-t border-ink-line bg-ink">
         <HazardTape />
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-4 py-5 sm:flex-row sm:items-center lg:px-8">
-          <span className="font-heading text-sm font-semibold tracking-[.1em] text-accent-500">
+          <span className="font-heading text-section font-semibold tracking-[.14em] text-accent-500">
             EXCAVAL
           </span>
-          <span className="text-[11.5px] text-text-4">
+          <span className="text-label text-text-on-dark">
             Alquiler de maquinaria pesada · {COMPANY_PROFILE.address}
           </span>
           <Link
             href="/login"
-            className="font-heading text-[11px] font-semibold tracking-[.08em] text-text-4 uppercase hover:text-accent-500"
+            className="inline-flex min-h-12 items-center text-meta font-semibold text-text-on-dark hover:text-accent-500"
           >
             Administración
           </Link>

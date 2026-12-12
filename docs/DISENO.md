@@ -51,9 +51,9 @@ Valores decididos en D-003 ([DECISIONES.md](./DECISIONES.md)).
 | Cifra en tarjeta / fila | `text-figure` | Barlow Condensed | 24px | 26px | 700 | Cifras tabulares |
 | Título de sección / tarjeta | `text-section` | Barlow | 18px | 20px | 600 | Nombre del cliente, máquina o gasto |
 | **Texto base** | `text-body` | Barlow | **17px** | 16px | 400–500 | Mínimo para contenido |
-| Inputs | `text-input` | Barlow | **18px** | 16px | 500 | Nunca < 16px (zoom de iOS) |
+| Inputs | `text-field` | Barlow | **18px** | 16px | 500 | Nunca < 16px (zoom de iOS) |
 | Botones | — | Barlow | 17px | 16px | 600 | Sentence case |
-| Texto secundario | `text-secondary` | Barlow | 15px | 14px | 400–500 | Fechas, ubicación, notas |
+| Texto secundario | `text-meta` | Barlow | 15px | 14px | 400–500 | Fechas, ubicación, notas |
 | Etiqueta / badge / chip | `text-label` | Barlow | 14px | 14px | 600 | Mínimo absoluto para información |
 | Pestaña de la nav inferior | `text-nav` | Barlow | 13px | — | 600 | **Única** excepción, por espacio (5 ítems a 375px) |
 | Prohibido | — | — | < 13px | < 13px | — | — |
@@ -147,10 +147,10 @@ Reglas: tú; frases ≤ 12 palabras; verbos de acción en botones ("Anotar gasto
 
 ## 8. Implementación
 
-1. Crear tokens tipográficos en `globals.css` (`@theme`): `--text-hero`, `--text-title`, `--text-section`, `--text-figure`, `--text-body`, `--text-secondary`, `--text-label`, con su `line-height`.
+1. Tokens tipográficos en `globals.css` (`@theme`): `text-hero`, `text-title`, `text-figure`, `text-section`, `text-body`, `text-field`, `text-meta`, `text-label`, `text-nav`, con su `line-height`. Los tamaños móvil/escritorio salen de variables `--fs-*` que cambian a partir de 1024px. (Se llaman `field` y `meta`, no `input` y `secondary`, porque esos nombres ya los usa shadcn para colores; D-023.)
 2. Reemplazar los `text-[Npx]` por tokens, empezando por componentes compartidos (`shared/`, `layout/`) — eso arregla la mayor parte de las pantallas de una vez.
 3. Ajustar los grises en `:root` (§4). Es un cambio de 4 variables que mejora toda la app.
-4. Regla de lint (ver ROADMAP): prohibir `text-[` con valores < 13px (13px solo en la nav inferior) y `text-text-4` en texto informativo.
+4. Regla de lint en `eslint.config.mjs` (`no-restricted-syntax`): falla con `text-[Npx]` < 13px, `text-xs` o `text-text-4` en `src/app` y `src/components/{features,layout,shared}`. `placeholder:text-text-4` sí se permite.
 
 ## 9. Lista de chequeo por pantalla
 

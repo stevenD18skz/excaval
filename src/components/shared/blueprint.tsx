@@ -19,7 +19,7 @@ function Corner({
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute flex h-2.5 w-2.5 items-center justify-center text-[11px] leading-none select-none",
+        "pointer-events-none absolute flex h-2.5 w-2.5 items-center justify-center text-label leading-none select-none",
         CORNER_POSITION[position],
         tone === "dark" ? "text-white/55" : "text-ink/35"
       )}
@@ -36,7 +36,7 @@ interface BlueprintProps {
   tone?: "light" | "dark";
 }
 
-/** Tarjeta con marcas de registro `+` en las cuatro esquinas (gramática Industry). */
+/** Marcas de registro `+` en las esquinas. Solo para la tarjeta héroe del Inicio y la portada pública (D-001). */
 export function Blueprint({ children, className, tone = "light" }: BlueprintProps) {
   return (
     <div className={cn("relative", className)}>

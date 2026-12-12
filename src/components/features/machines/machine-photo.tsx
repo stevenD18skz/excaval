@@ -10,17 +10,18 @@ interface MachinePhotoProps {
   priority?: boolean;
 }
 
-/** Foto de la máquina, con el mismo placeholder de trama diagonal que el resto del sistema. */
+/** Foto de la máquina. Sin foto: icono de cámara + "Sin foto" (DISENO §6). */
 export function MachinePhoto({ src, alt, className, priority = false }: MachinePhotoProps) {
   if (!src) {
     return (
       <div
         className={cn(
-          "doc-hatch flex shrink-0 items-center justify-center border border-ink",
+          "flex shrink-0 flex-col items-center justify-center gap-0.5 border border-border-control bg-surface text-text-2",
           className
         )}
       >
-        <Camera className="h-5 w-5 text-ink/35" strokeWidth={1.6} />
+        <Camera aria-hidden className="h-5 w-5" strokeWidth={1.8} />
+        <span className="text-label">Sin foto</span>
       </div>
     );
   }

@@ -47,16 +47,16 @@ export function MachinePhotoUpload({
       <MachinePhoto src={src} alt={alt} priority={priority} className="h-full w-full" />
       <label
         className={cn(
-          "absolute right-1 bottom-1 flex items-center gap-1.5 border border-ink bg-paper font-heading text-xs font-semibold text-ink uppercase",
-          compact ? "h-6 w-6 justify-center" : "min-h-9 px-2.5",
+          "absolute right-1 bottom-1 flex items-center gap-1.5 border border-ink bg-paper text-label font-semibold text-ink",
+          compact ? "h-10 w-10 justify-center" : "min-h-12 px-3",
           loading ? "opacity-60" : "cursor-pointer"
         )}
         title="Cambiar foto"
       >
         {loading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.8} />
+          <Loader2 aria-hidden className="h-5 w-5 animate-spin" strokeWidth={1.8} />
         ) : (
-          <Camera className="h-3.5 w-3.5" strokeWidth={1.8} />
+          <Camera aria-hidden className="h-5 w-5" strokeWidth={1.8} />
         )}
         {compact ? <span className="sr-only">Cambiar foto</span> : "Cambiar foto"}
         <input

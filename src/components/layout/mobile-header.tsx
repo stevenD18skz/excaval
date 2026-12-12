@@ -10,26 +10,20 @@ interface MobileHeaderProps {
 export function MobileHeader({ title, meta }: MobileHeaderProps) {
   return (
     <header className="sticky top-0 z-20 bg-ink">
-      <div className="flex items-center justify-between px-3.5 pt-4 pb-3">
+      <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <div className="flex items-center gap-2.5">
           <span className="font-heading text-[19px] font-semibold tracking-[.14em] text-accent-500">
             EXCAVAL
           </span>
           <span className="h-4 w-px bg-ink-line" />
-          <span className="font-heading text-xs font-semibold tracking-[.1em] text-text-4 uppercase">
-            Gerencia
-          </span>
+          <span className="text-label font-semibold text-text-on-dark">Gerencia</span>
         </div>
         {/* La búsqueda vuelve cuando funcione de verdad (ROADMAP Fase 4). */}
         <LogoutButton variant="icon" />
       </div>
-      <div className="flex items-end justify-between px-3.5 pb-3">
-        <h2 className="font-heading text-[31px] font-semibold leading-none text-paper">
-          {title}
-        </h2>
-        <span className="font-heading text-[13px] font-semibold tracking-[.12em] text-text-4 uppercase">
-          {meta}
-        </span>
+      <div className="flex items-end justify-between gap-3 px-4 pb-3">
+        <h1 className="font-heading text-title font-bold text-paper">{title}</h1>
+        <span className="pb-0.5 text-right text-meta font-medium text-text-on-dark">{meta}</span>
       </div>
       <HazardTape />
     </header>

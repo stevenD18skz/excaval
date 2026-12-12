@@ -22,22 +22,13 @@ export function MachineProfitChart({ data, barHeight = 9, className }: MachinePr
     <div className={cn("flex flex-col", className)}>
       <SectionLabel>Rendimiento por máquina</SectionLabel>
 
-      <div className="mt-3 flex items-center gap-4 text-[11px] text-text-3">
-        <span className="flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full bg-status-working" aria-hidden />
-          Rinde en positivo
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span
-            className="inline-block h-2.5 w-2.5 rounded-full bg-status-maintenance"
-            aria-hidden
-          />
-          Aún no cubre gastos
-        </span>
-      </div>
+      <p className="mt-2 text-meta text-text-2">
+        Lo que facturó cada máquina menos lo que se gastó en ella. Verde: deja plata. Rojo: todavía no
+        cubre sus gastos.
+      </p>
 
       {ranked.length === 0 ? (
-        <p className="mt-3 text-[12.5px] text-text-3">
+        <p className="mt-3 text-meta text-text-3">
           Todavía no hay facturas ni salidas asignadas a una máquina.
         </p>
       ) : (
@@ -49,19 +40,17 @@ export function MachineProfitChart({ data, barHeight = 9, className }: MachinePr
               <Link
                 key={m.code}
                 href={`/maquinas?maquina=${m.code}`}
-                className="flex flex-col gap-1"
+                className="flex flex-col gap-1 py-1 hover:bg-surface"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Plate variant="dark" className="h-5 shrink-0 px-1 text-[10px]">
-                      {m.code}
-                    </Plate>
-                    <span className="truncate text-[12px] text-text-2">{m.name}</span>
+                    <Plate variant="dark">{m.code}</Plate>
+                    <span className="truncate text-meta font-semibold text-ink">{m.name}</span>
                   </span>
                   <span
                     className={cn(
-                      "tabular shrink-0 text-[12.5px] font-semibold",
-                      positive ? "text-status-working-text" : "text-status-maintenance"
+                      "tabular shrink-0 text-meta font-bold",
+                      positive ? "text-status-working-text" : "text-status-maintenance-text"
                     )}
                   >
                     {positive ? "+" : "−"}
@@ -69,7 +58,8 @@ export function MachineProfitChart({ data, barHeight = 9, className }: MachinePr
                   </span>
                 </div>
                 <div
-                  className="border border-[rgba(20,20,20,.3)]"
+                  aria-hidden
+                  className="border border-border-control"
                   style={{ height: barHeight }}
                 >
                   <div
@@ -77,8 +67,8 @@ export function MachineProfitChart({ data, barHeight = 9, className }: MachinePr
                     style={{ width: `${barPct}%` }}
                   />
                 </div>
-                <div className="text-[10.5px] text-text-4">
-                  Generado {formatMoneyShort(m.ingresos)} · Gastado {formatMoneyShort(m.egresos)}
+                <div className="text-label text-text-3">
+                  Facturó {formatMoneyShort(m.ingresos)} · Gastó {formatMoneyShort(m.egresos)}
                 </div>
               </Link>
             );

@@ -6,12 +6,12 @@ interface StatCardProps {
   value: ReactNode;
   sub?: ReactNode;
   icon?: ReactNode;
-  /** Color del label + icono (ej. text-[#1c7a4b] para ingresos, text-[#b3341f] para egresos). */
+  /** Color del label + icono (ej. text-status-working-text para lo que entró). */
   labelClassName?: string;
   className?: string;
 }
 
-/** Tarjeta de KPI hairline: label con icono, cifra grande tabular, submeta. */
+/** Tarjeta de cifra: etiqueta con icono, cifra grande tabular y una línea de detalle. */
 export function StatCard({
   label,
   value,
@@ -21,20 +21,18 @@ export function StatCard({
   className,
 }: StatCardProps) {
   return (
-    <div className={cn("border border-divider bg-paper p-3", className)}>
+    <div className={cn("border border-divider bg-paper p-4", className)}>
       <div
         className={cn(
-          "flex items-center gap-1.5 font-heading text-[10px] font-semibold tracking-[.14em] uppercase",
+          "flex items-center gap-1.5 text-label font-semibold text-text-2",
           labelClassName
         )}
       >
         {icon}
         <span>{label}</span>
       </div>
-      <div className="tabular font-heading mt-1.5 text-2xl font-semibold text-ink lg:text-[30px]">
-        {value}
-      </div>
-      {sub ? <div className="mt-1 text-[11px] text-text-3">{sub}</div> : null}
+      <div className="tabular mt-1.5 font-heading text-figure font-bold text-ink">{value}</div>
+      {sub ? <div className="mt-1 text-meta text-text-3">{sub}</div> : null}
     </div>
   );
 }

@@ -8,9 +8,9 @@ export function DemoBanner() {
   return (
     <div
       role="status"
-      className="flex items-start gap-2 border-b border-accent-700 bg-accent-100 px-4 py-2.5 text-[14px] leading-snug text-accent-ink"
+      className="flex items-start gap-2 border-b border-status-available-border bg-accent-100 px-4 py-2.5 text-meta text-accent-ink"
     >
-      <Info className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} aria-hidden />
+      <Info className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2} aria-hidden />
       <p>
         <strong className="font-semibold">Modo demostración:</strong> los datos son de ejemplo
         y lo que anotes se borra al cerrar esta pestaña.

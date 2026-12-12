@@ -10,14 +10,17 @@ interface MoneyProps {
   className?: string;
 }
 
-/** Cifra tabular en formato COP, según el formato de moneda del sistema. */
+/**
+ * Cifra tabular en formato COP. No fija la familia: quien la usa en grande
+ * (cifra, título, héroe) agrega `font-heading`; en texto corrido va en Barlow.
+ */
 export function Money({ value, variant = "long", sign = "auto", className }: MoneyProps) {
   const formatted =
     variant === "short" ? formatMoneyShort(Math.abs(value)) : formatMoney(Math.abs(value));
   const showMinus = sign === "negative" || (sign === "auto" && value < 0);
 
   return (
-    <span className={cn("tabular font-heading font-semibold", className)}>
+    <span className={cn("tabular font-semibold whitespace-nowrap", className)}>
       {showMinus ? "−" : ""}
       {formatted}
     </span>

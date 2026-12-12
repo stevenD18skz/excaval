@@ -13,41 +13,32 @@ interface PayrollRowProps {
   className?: string;
 }
 
-/** Fila de operario: avatar con iniciales + nombre/rol + monto + estado de pago (o botón Pagar). */
-export function PayrollRow({ entry, onPay, size = "sm", className }: PayrollRowProps) {
-  const avatarSize = size === "lg" ? "h-[46px] w-[46px] text-sm" : "h-10 w-10 text-[14px]";
-  const amountSize = size === "lg" ? "text-lg" : "text-base";
-
+/** Fila de operario: iniciales + nombre/rol + sueldo + estado de pago (o botón Pagar). */
+export function PayrollRow({ entry, onPay, className }: PayrollRowProps) {
   return (
-    <div className={cn("flex items-center gap-3 border border-divider p-2.5", className)}>
+    <div className={cn("flex items-center gap-3 border border-divider p-3", className)}>
       <span
-        className={cn(
-          "flex shrink-0 items-center justify-center border border-ink bg-surface font-heading font-semibold text-ink",
-          avatarSize
-        )}
+        aria-hidden
+        className="flex h-11 w-11 shrink-0 items-center justify-center border border-ink bg-surface text-body font-semibold text-ink"
       >
         {initials(entry.name)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-heading text-[15.5px] font-semibold text-ink">
-          {entry.name}
-        </span>
-        <span className="block truncate text-[11px] text-text-3">{entry.role}</span>
-      </span>
-      <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className={cn("tabular font-heading font-semibold text-ink", amountSize)}>
+        <span className="block text-body font-semibold text-ink">{entry.name}</span>
+        <span className="block text-meta text-text-3">{entry.role}</span>
+        <span className="tabular block text-body font-semibold text-ink">
           <Money value={entry.amount} />
         </span>
-        {!entry.paid && onPay ? (
-          <Button type="button" className="min-h-10 px-4" onClick={() => onPay(entry.id)}>
-            Pagar
-          </Button>
-        ) : (
-          <StatusBadge tone={entry.paid ? "working" : "available"} className="text-[10px]">
-            {entry.paid ? "Pagado" : "Pendiente"}
-          </StatusBadge>
-        )}
       </span>
+      {!entry.paid && onPay ? (
+        <Button type="button" className="shrink-0" onClick={() => onPay(entry.id)}>
+          Pagar
+        </Button>
+      ) : (
+        <StatusBadge tone={entry.paid ? "working" : "available"} className="shrink-0">
+          {entry.paid ? "Pagado" : "Pendiente"}
+        </StatusBadge>
+      )}
     </div>
   );
 }

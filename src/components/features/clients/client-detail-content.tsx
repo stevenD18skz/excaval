@@ -8,8 +8,8 @@ import { Money } from "@/components/shared/money";
 import { SectionLabel } from "@/components/shared/section-label";
 import {
   StatusBadge,
-  invoiceBorderColor,
   invoiceStatusLabel,
+  invoiceStatusTone,
 } from "@/components/shared/status-badge";
 
 interface ClientDetailContentProps {
@@ -32,26 +32,22 @@ export function ClientDetailContent({
   const debe = pendiente > 0;
   const firstName = client.contact.split(" ")[0];
 
-  const avatarSize = size === "lg" ? "h-14 w-14 text-xl" : "h-[52px] w-[52px] text-lg";
-  const nameSize = size === "lg" ? "text-[26px]" : "text-[21px]";
-  const kpiValueSize = size === "lg" ? "text-[26px]" : "text-2xl";
 
   return (
     <div className={cn("flex flex-col gap-4", className)}>
       <div className="flex items-center gap-3">
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center bg-ink font-heading font-semibold text-accent-500",
-            avatarSize
+            "flex h-14 w-14 shrink-0 items-center justify-center bg-ink font-heading text-figure font-bold text-accent-500"
           )}
         >
           {initials(client.name)}
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className={cn("truncate font-heading font-semibold text-ink", nameSize)}>
+          <h2 className="font-heading text-figure font-bold text-ink">
             {client.name}
           </h2>
-          <p className="truncate text-[12.5px] text-text-3">
+          <p className="text-meta text-text-3">
             {client.contact} · {client.phone}
             {size === "lg" ? ` · ${client.services} servicios contratados` : ""}
           </p>
@@ -65,10 +61,10 @@ export function ClientDetailContent({
 
       <div className="grid grid-cols-2 gap-3">
         <div className="border border-divider p-3">
-          <span className="font-heading text-[10px] font-semibold tracking-[.14em] text-text-3 uppercase">
+          <span className="text-label font-semibold text-text-2">
             {size === "lg" ? "Facturado histórico" : "Facturado"}
           </span>
-          <div className={cn("tabular font-heading mt-1.5 font-semibold text-ink", kpiValueSize)}>
+          <div className="tabular mt-1 font-heading text-figure font-bold text-ink">
             <Money value={facturado} />
           </div>
         </div>
@@ -80,13 +76,13 @@ export function ClientDetailContent({
         >
           <span
             className={cn(
-              "font-heading text-[10px] font-semibold tracking-[.14em] uppercase",
-              debe ? "text-accent-ink" : "text-text-3"
+              "text-label font-semibold",
+              debe ? "text-accent-ink" : "text-text-2"
             )}
           >
-            Por cobrar
+            Me debe
           </span>
-          <div className={cn("tabular font-heading mt-1.5 font-semibold text-ink", kpiValueSize)}>
+          <div className="tabular mt-1 font-heading text-figure font-bold text-ink">
             <Money value={pendiente} />
           </div>
         </div>
@@ -105,21 +101,19 @@ export function ClientDetailContent({
             <Link
               key={inv.id}
               href={`/cuentas?factura=${inv.id}`}
-              className="flex items-center gap-3 border border-divider p-2.5"
-              style={{ borderLeft: `4px solid ${invoiceBorderColor(inv)}` }}
+              className="flex min-h-16 items-center gap-3 border border-divider p-3 hover:bg-surface"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-heading text-[13.5px] font-semibold text-ink">
-                  {inv.concept}
-                </span>
-                <span className="block text-[11px] text-text-3">
-                  {inv.dateLabel} · {invoiceStatusLabel(inv)}
+                <span className="block text-body font-semibold text-ink">{inv.concept}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-2 text-meta text-text-3">
+                  {inv.dateLabel}
+                  <StatusBadge tone={invoiceStatusTone(inv)}>{invoiceStatusLabel(inv)}</StatusBadge>
                 </span>
               </span>
-              <span className="tabular font-heading shrink-0 text-[15px] font-semibold text-ink">
+              <span className="tabular shrink-0 text-body font-semibold text-ink">
                 <Money value={inv.amount} />
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-text-3" strokeWidth={1.6} />
+              <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-text-3" strokeWidth={1.8} />
             </Link>
           ))}
         </div>
@@ -128,9 +122,10 @@ export function ClientDetailContent({
       <Button
         render={<a href={`tel:${client.phone.replace(/\s+/g, "")}`} />}
         nativeButton={false}
-        className="min-h-12 gap-2"
+        size="lg"
+        className="w-full"
       >
-        <Phone className="h-4 w-4" strokeWidth={1.6} />
+        <Phone aria-hidden strokeWidth={1.8} />
         Llamar a {firstName}
       </Button>
     </div>

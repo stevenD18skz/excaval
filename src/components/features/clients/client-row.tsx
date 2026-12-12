@@ -30,20 +30,19 @@ export function ClientRow({
     <Link
       href={href}
       className={cn(
-        "flex items-center gap-2.5 border border-l-4 p-2.5",
-        active
-          ? "border-ink border-l-accent-500 bg-accent-100"
-          : "border-divider border-l-transparent bg-paper"
+        "flex min-h-16 items-center gap-3 border-2 p-3",
+        active ? "border-ink bg-accent-100" : "border-divider bg-paper hover:bg-surface"
       )}
+      aria-current={active ? "true" : undefined}
     >
-      <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center bg-ink font-heading text-[13px] font-semibold text-accent-500">
+      <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center bg-ink text-body font-semibold text-accent-500">
         {initials(client.name)}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-heading text-[15px] font-semibold text-ink">
+        <span className="block truncate text-body font-semibold text-ink">
           {client.name}
         </span>
-        <span className="tabular block truncate text-[11.5px] text-text-3">
+        <span className="tabular block truncate text-meta text-text-3">
           {servicesCount} servicios · {formatMoneyShort(facturado)}
         </span>
       </span>

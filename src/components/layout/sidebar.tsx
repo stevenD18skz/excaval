@@ -28,7 +28,7 @@ export function Sidebar({ className }: { className?: string }) {
   return (
     <aside
       className={cn(
-        "flex w-[216px] shrink-0 flex-col bg-ink py-[18px] pb-4",
+        "flex w-[232px] shrink-0 flex-col bg-ink py-[18px] pb-4",
         className
       )}
     >
@@ -36,26 +36,25 @@ export function Sidebar({ className }: { className?: string }) {
         <div className="font-heading text-[22px] font-semibold tracking-[.14em] text-accent-500">
           EXCAVAL
         </div>
-        <div className="mt-1 font-heading text-[11px] font-semibold tracking-[.14em] text-text-4 uppercase">
-          Gerencia · Rionegro
-        </div>
+        <div className="mt-1 text-label font-semibold text-text-on-dark">Gerencia · Rionegro</div>
       </div>
 
-      <nav className="flex flex-col py-2">
+      <nav aria-label="Menú principal" className="flex flex-col py-2">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = isActive(pathname, href);
           return (
             <Link
               key={href}
               href={href}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-2.5 border-l-[3px] px-4 py-[11px] font-heading text-sm font-semibold tracking-[.08em] uppercase hover:text-paper",
+                "flex min-h-12 items-center gap-3 border-l-[3px] px-4 py-2 text-body font-semibold hover:text-paper",
                 active
                   ? "border-accent-500 bg-ink-soft text-paper"
                   : "border-transparent text-nav-inactive"
               )}
             >
-              <Icon className="h-4 w-4" strokeWidth={1.6} />
+              <Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden />
               {label}
             </Link>
           );
@@ -64,18 +63,18 @@ export function Sidebar({ className }: { className?: string }) {
 
       <div className="mt-auto border-t border-ink-line">
         <HazardTape />
-        <p className="px-[18px] pt-3 text-[11px] text-text-4">
+        <p className="px-[18px] pt-3 text-label text-text-on-dark">
           Datos de ejemplo · hoy {formatLongDate(today())}
         </p>
         <button
           type="button"
           onClick={handleReset}
-          className="mt-2 flex items-center gap-1.5 px-[18px] pb-1 font-heading text-[10.5px] font-semibold tracking-[.06em] text-nav-inactive uppercase hover:text-accent-500"
+          className="mt-1 flex min-h-12 w-full items-center gap-2 px-[18px] text-label font-semibold text-nav-inactive hover:text-accent-500"
         >
-          <RotateCcw className="h-3 w-3" strokeWidth={1.8} />
+          <RotateCcw className="h-4 w-4" strokeWidth={1.8} aria-hidden />
           Reiniciar simulación
         </button>
-        <LogoutButton className="mt-1.5" />
+        <LogoutButton />
       </div>
     </aside>
   );

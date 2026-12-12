@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { BarChart3, Home, MapPin } from "lucide-react";
 import type { Machine, MachineStatus } from "@/lib/excaval/types";
-import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
 import { TrafficLight } from "@/components/shared/traffic-light";
 import { MachineStatusControl } from "./machine-status-control";
 import { MachinePhotoUpload } from "./machine-photo-upload";
 import {
   StatusBadge,
+  machineStatusIcon,
   machineStatusLabel,
   machineStatusTone,
 } from "@/components/shared/status-badge";
@@ -37,7 +37,7 @@ export function MachineCardDesktop({
 }: MachineCardDesktopProps) {
   return (
     <div
-      className="flex gap-3.5 border-t-4 p-3.5"
+      className="flex gap-4 border border-divider border-t-4 p-4"
       style={{ borderTopColor: BORDER_VAR[machine.status] }}
     >
       <MachinePhotoUpload
@@ -49,34 +49,27 @@ export function MachineCardDesktop({
         className="h-24 w-24"
       />
 
-      <Blueprint tone="dark" className="shrink-0 self-start">
-        <TrafficLight status={machine.status} dotSize={19} variant="dark" />
-      </Blueprint>
+      <TrafficLight status={machine.status} dotSize={16} variant="dark" className="shrink-0 self-start" />
 
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Plate variant="dark" className="h-6 px-1.5 text-[11px]">
-            {machine.code}
-          </Plate>
-          <StatusBadge tone={machineStatusTone(machine.status)}>
+        <div className="text-section font-semibold text-ink">{machine.name}</div>
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <Plate variant="dark">{machine.code}</Plate>
+          <StatusBadge tone={machineStatusTone(machine.status)} icon={machineStatusIcon(machine.status)}>
             {machineStatusLabel(machine.status)}
           </StatusBadge>
-          <span className="text-[11px] text-text-3">
+          <span className="text-meta text-text-3">
             {machine.since} · {machine.hours}
           </span>
         </div>
+        <div className="text-meta text-text-3">{machine.type}</div>
 
-        <div className="mt-1.5 truncate font-heading text-[19px] font-semibold text-ink">
-          {machine.name}
-        </div>
-        <div className="truncate text-[12px] text-text-3">{machine.type}</div>
-
-        <div className="mt-1.5 flex items-center gap-1.5 text-[12px] text-text-3">
-          <MapPin className="h-3.5 w-3.5 shrink-0 text-accent-700" strokeWidth={1.6} />
+        <div className="mt-1.5 flex items-center gap-1.5 text-meta text-text-2">
+          <MapPin aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.8} />
           <span className="truncate">{machine.location}</span>
         </div>
-        <div className="mt-1 flex items-center gap-1.5 text-[12px] text-text-3">
-          <Home className="h-3.5 w-3.5 shrink-0 text-accent-700" strokeWidth={1.6} />
+        <div className="mt-0.5 flex items-center gap-1.5 text-meta text-text-2">
+          <Home aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.8} />
           <span className="truncate">{machine.client}</span>
         </div>
 
@@ -88,13 +81,13 @@ export function MachineCardDesktop({
         />
 
         <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="text-[11px] text-text-4">{machine.updated}</p>
+          <p className="text-meta text-text-3">{machine.updated}</p>
           <Link
             href={href}
-            className="flex shrink-0 items-center gap-1 font-heading text-[11px] font-semibold tracking-[.06em] text-accent-700 uppercase hover:underline"
+            className="inline-flex min-h-12 shrink-0 items-center gap-1.5 text-meta font-semibold text-ink underline underline-offset-4"
           >
-            <BarChart3 className="h-3 w-3" strokeWidth={1.8} />
-            Rendimiento
+            <BarChart3 aria-hidden className="h-4 w-4" strokeWidth={1.8} />
+            Ver rendimiento
           </Link>
         </div>
       </div>
