@@ -271,7 +271,7 @@ export const expenses: Expense[] = [
   },
   {
     id: "GAS-0427",
-    cat: "PUNTO",
+    cat: "OTRO",
     desc: "Papelería y viáticos de gerencia",
     amount: 620_000,
     date: esteMes(10),
@@ -298,7 +298,7 @@ export const expenses: Expense[] = [
   },
   {
     id: "GAS-0423",
-    cat: "PUNTO",
+    cat: "OTRO",
     desc: "Alimentación cuadrilla obra Rionegro",
     amount: 480_000,
     date: esteMes(20),
@@ -325,7 +325,7 @@ export const expenses: Expense[] = [
   },
   {
     id: "GAS-0405",
-    cat: "PUNTO",
+    cat: "OTRO",
     desc: "Dotación y elementos de seguridad",
     amount: 540_000,
     date: mesAnterior(20),

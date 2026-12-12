@@ -197,7 +197,7 @@ const BREAKDOWN_ORDER: ExpenseCat[] = [
   "GASOLINA",
   "REPUESTO",
   "REPARACION",
-  "PUNTO",
+  "OTRO",
 ];
 
 const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
@@ -205,7 +205,7 @@ const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
   GASOLINA: "var(--accent-500)",
   REPUESTO: "var(--text-3)",
   REPARACION: "var(--accent-700)",
-  PUNTO: "#c9c9c4",
+  OTRO: "#c9c9c4",
 };
 
 /** "A dónde se fue el dinero": desglose de egresos por categoría, en orden fijo. */

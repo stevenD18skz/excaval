@@ -39,7 +39,7 @@ Objetivo: pasar la [lista de chequeo de DISENO.md](./DISENO.md#9-lista-de-cheque
 - [ ] **Prueba con el cliente:** un dueño, celular propio, al aire libre. Tareas: "¿cuánto te deben?", "¿cómo va el mes?". Cronometrar y anotar dudas.
 
 ## Fase 2 · Datos reales (Supabase + modelo nuevo)
-Ver [DATOS.md](./DATOS.md). Antes de empezar: responder D-019 (Android/iPhone) no bloquea; D-013 sí conviene tenerla.
+Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador (D-021).
 
 - [ ] Supabase Auth + `memberships` + roles; retirar el usuario fijo. · D-002
 - [ ] Migraciones versionadas en `supabase/migrations/`; tipos generados.
@@ -55,7 +55,8 @@ Ver [DATOS.md](./DATOS.md). Antes de empezar: responder D-019 (Android/iPhone) n
 - [ ] Nav nueva: Inicio · Cobros · ＋ Anotar · Pagos · Máquinas; escritorio con barra lateral. · D-009
 - [ ] Inicio nuevo: Para atender → 3 vencimientos → balance del mes → máquinas → alertas. · D-005, [DISENO.md §10](./DISENO.md#10-pantallas-clave)
 - [ ] **Anotar factura** (cliente, concepto, máquina, monto, fecha, vence, foto).
-- [ ] **Anotar algo por pagar** (tercero, monto, fecha, categoría, máquina, "se repite"); cuotas generadas por calendario. · D-008
+- [ ] **Anotar algo por pagar** (tercero, monto, fecha, categoría, máquina, "se repite cada quincena / mes / año"); cuotas generadas por calendario. Probar con los ejemplos de D-022 (parqueadero por máquina, nómina, leasing, SOAT). · D-008, D-022
+- [ ] **Aprobación de pagos**: lo que anota la secretaria queda "Pendiente de aprobar" (previsto) o "Por revisar" (ya hecho) hasta que un socio lo apruebe; bandeja de aprobación para los socios. · D-014, D-021
 - [ ] **"Ya pagué"** sobre algo por pagar: monto (total o parcial) + comprobante → movimiento.
 - [ ] **Anotar gasto de contado** en una pantalla, foto primero. · D-010
 - [ ] **Me pagaron**: "Abonaron" (atajos mitad / saldo) y "Ya pagó todo" en la tarjeta.
@@ -71,11 +72,10 @@ Ver [DATOS.md](./DATOS.md). Antes de empezar: responder D-019 (Android/iPhone) n
 
 ## Fase 4 · Avisos y contador
 - [ ] Trabajo diario 6:00 a.m. (America/Bogota): genera recordatorios y cuotas recurrentes. · D-006, D-008
-- [ ] PWA instalable + notificaciones push **y** resumen diario por correo desde el inicio. · D-006 etapa B, D-019
+- [ ] PWA instalable + notificaciones push (todos usan Android). · D-006 etapa B, D-019
 - [ ] Resumen mensual para el contador.
 - [ ] Exportar mes a Excel/CSV + ZIP de soportes.
 - [ ] Cierre de mes.
-- [ ] Aprobación por tope (desactivada por defecto) y "Por revisar" para pagos ya hechos. · D-014
 - [ ] Buscador global (cliente, máquina, factura).
 
 ## Fase 5 · Después de validar
@@ -83,6 +83,7 @@ Ver [DATOS.md](./DATOS.md). Antes de empezar: responder D-019 (Android/iPhone) n
 - [ ] Rentabilidad por máquina con horas trabajadas (horómetro).
 - [ ] Acceso para operarios (reportar horas, novedades, combustible).
 - [ ] Vencimientos de documentos de máquina (SOAT, técnico-mecánica, pólizas) con aviso.
+- [ ] **Si llegan usuarios con iPhone:** resumen diario por correo e instrucciones para instalar la app desde Safari. · D-019
 
 ---
 
@@ -98,8 +99,6 @@ Ver [DATOS.md](./DATOS.md). Antes de empezar: responder D-019 (Android/iPhone) n
 | Desacuerdo | Los tres exponen · Claude resuelve con base en PRODUCTO.md | Si toca el negocio → pregunta al cliente (❓) |
 
 ## Preguntas abiertas para el cliente
-- **D-013:** ¿Qué son exactamente los "gastos de punto"?
-- **D-019:** ¿Los dueños y la secretaria usan Android o iPhone?
-- ¿Cuántos socios hay y quiénes tendrán usuario?
-- ¿Desde qué monto quieren aprobar pagos (D-014), o prefieren no usar aprobación?
-- ¿Qué pagos recurrentes tienen hoy? (cuotas, leasing, arriendo, seguros, SOAT): para la carga inicial.
+- **D-014:** ¿Lo que anota un socio también necesita la aprobación de otro socio? (Supuesto actual: no.)
+- **D-022:** Lista real de pagos recurrentes, para la carga inicial (hoy se usan ejemplos).
+- Nombres y correos de los 5 usuarios iniciales (3 socios, secretaria, contador): para la Fase 2.

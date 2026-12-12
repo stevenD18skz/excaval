@@ -14,7 +14,7 @@ A diferencia de un ERP complejo, Excaval está diseñado para que un dueño cons
 |---|---|
 | **Dashboard** | Página de inicio con resumen de dinero (ingresos, egresos, ganancia neta del mes) y visualización gráfica de balances. |
 | **Libro de Cuentas Digital** | Registro de ingresos con estado ("Pagado" / "Por Cobrar") y seguimiento automático de facturas pendientes. |
-| **Control de Salidas (Egresos y Sueldos)** | Gastos categorizados (repuestos, reparaciones, gasolina, "gastos de punto") y pagos a operarios, en modo transaccional para evitar descuadres. |
+| **Control de Salidas (Egresos y Sueldos)** | Gastos categorizados (repuestos, reparaciones, combustible, otros) y pagos a operarios, en modo transaccional para evitar descuadres. |
 | **Semáforo de la Máquina** | Estado operativo del activo: Trabajando / Disponible / Mantenimiento, ubicación actual y cliente/proyecto asignado. |
 | **Gestión Documental y CRM** | Archivo de papeles (fotos de facturas/recibos por transacción) y archivo de clientes, con buscador global. |
 

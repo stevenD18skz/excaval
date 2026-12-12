@@ -49,7 +49,7 @@ Barlow se carga en 400/500/600/700 (hoy solo 400; el resto es negrita simulada, 
 | | Codex | Antigravity | **Decisión** |
 |---|---|---|---|
 | Primer canal | Bandeja en la app + correo | Campana + WhatsApp para cobrar | **Etapa A (ROADMAP Fase 3):** campana y "Para atender" en el Inicio, y el botón **"Cobrar por WhatsApp"** con `wa.me` y el mensaje prellenado (gratis, sin API) |
-| Alertas con la app cerrada | Correo | Push, con cuidado en iPhone | **Etapa B (ROADMAP Fase 4):** notificaciones push (PWA) **y** resumen diario por correo, **los dos desde el primer día** (rev. ronda 2, ver D-019) |
+| Alertas con la app cerrada | Correo | Push, con cuidado en iPhone | **Etapa B (ROADMAP Fase 4):** notificaciones push (PWA). Todos usan Android (D-019); el correo diario solo llegará si después usan iPhone |
 | WhatsApp automático | Podría | Recomendado | **Etapa C (ROADMAP Fase 5):** WhatsApp Business API. Tiene costo por mensaje y requiere verificación de Meta, así que va después de validar que los avisos sirven |
 
 **Por qué push antes que correo como canal principal:** este público abre WhatsApp y las notificaciones del celular, rara vez el correo.
@@ -100,12 +100,17 @@ Sin foto se puede guardar, pero queda marcado **"Sin soporte"**, y aparece en "P
 Acordado: Cobros / Pagos / Me deben / Debo pagar / Entró / Salió / "entró más (o salió más) de lo que…" / En taller / nombres en vez de códigos (REP, PTO, FAC-0182).
 Antigravity propuso "ACPM" en lugar de "Combustible". **Decisión:** el botón dice **"Combustible (ACPM)"**, porque "ACPM" solo no lo reconoce la secretaria nueva.
 
-### D-013 · "Gastos de punto" ❓
-Antigravity propone renombrarlo a "Gastos de obra y oficina". El término viene del cliente (README), así que **se conserva hasta que el cliente confirme qué significa exactamente**. Si es un término interno suyo, se queda.
+### D-013 · "Gastos de punto": se elimina ✅ (respuesta del cliente, dic 2026)
+Antigravity propuso renombrarlo y se dejó abierto hasta preguntar. **Respuesta:** serían gastos de una sucursal o "punto" físico, y **la empresa no tiene**. Se quita la categoría. Lo que estaba ahí (papelería, alimentación de cuadrilla, dotación) pasa a **"Otros gastos"** (`OTRO`). Ya aplicado en el prototipo.
 
-### D-014 · Aprobación de pagos por el dueño ✅
+### D-014 · Aprobación de pagos por el dueño ✅ (rev. con el cliente, dic 2026)
 Codex propone que el dueño apruebe los desembolsos que anota la secretaria. **Claude:** en una empresa pequeña, aprobarlo todo genera fricción y se abandona. **Decisión:** está desactivado por defecto. Se activa por un tope configurable (ej. pagos > $ 2.000.000), y las anulaciones siempre requieren al dueño.
 **Ajuste (Codex, ronda 2):** el tope aplica a los **pagos previstos** (algo por pagar que la secretaria va a desembolsar). Un pago **ya hecho** se anota de inmediato, porque la plata ya salió, y queda marcado "Por revisar" para el dueño. Nunca se bloquea el registro de algo que ya pasó.
+**Decisión del cliente:** aprobación **para todos los montos**, es decir, tope = $ 0. Esto reemplaza "desactivado por defecto" y la sube a **Debe**. Queda así:
+- Todo pago previsto que anota la **secretaria** necesita la aprobación de **uno de los tres socios** antes de marcarse como pagado.
+- Todo pago ya hecho que anota la secretaria entra de inmediato con la marca **"Por revisar"**, hasta que un socio lo revise.
+- Lo que anota un **socio** no necesita aprobación de otro socio. Es una suposición de Claude, pendiente de confirmar con el cliente: si quieren aprobación cruzada entre socios, es un cambio de configuración, no de diseño.
+- El tope sigue siendo configurable (`approval_threshold_cop`) por si más adelante quieren subirlo.
 
 ### D-015 · Métrica principal de éxito ✅
 Codex: "medir por aperturas" está mal, porque la alerta debe servir aunque el dueño casi no entre. **Aceptado.** La métrica principal pasa a ser **cero obligaciones vencidas sin gestión** y **el tiempo desde el aviso hasta la acción**.
@@ -121,10 +126,10 @@ Orden acordado por los tres. Primero las cifras falsas, los controles falsos y l
 Codex: el "Deshacer" de 8 s contradice que la secretaria no pueda anular.
 **Decisión:** "Deshacer" dentro de la ventana de 8 s crea un **reverso automático hecho por el mismo autor**, sin aprobación, y queda en el historial. Pasada la ventana, corregir es una anulación con motivo: la secretaria la solicita y el dueño la aprueba.
 
-### D-019 · Android o iPhone ❓
+### D-019 · Android o iPhone ✅ (respuesta del cliente, dic 2026)
 Antigravity: en iPhone las notificaciones push exigen instalar la app desde Safari en la pantalla de inicio, y muchos usuarios no lo harán.
-**Decisión provisional:** el correo va en paralelo con push desde la Etapa B.
-**Pregunta al cliente:** ¿qué celulares usan los dueños y la secretaria? Si todos usan Android, push es suficiente.
+**Respuesta:** **todos usan Android.** Las notificaciones push (PWA) son el canal de la Etapa B. El resumen por correo queda solo como mensual para el contador.
+**iPhone:** podría llegar después. Queda anotado como **mejora futura** (ROADMAP Fase 5: correo diario o instrucciones de instalación en iOS) y no se trabaja más por ahora.
 
 ### D-020 · Criterios para empezar la Fase 0 ✅ (ronda 2)
 Pedidos por Codex y Antigravity:
@@ -133,3 +138,23 @@ Pedidos por Codex y Antigravity:
 - **"Ya pagó todo"** crea un `Payment` por el saldo, y "Deshacer" lo elimina.
 - **Nómina:** pagar a un operario crea un `Expense` `SUELDO`. Sin esto, "Salió" seguiría mintiendo.
 - **`persist` versionado** (`version` + `migrate`) cada vez que cambien los tipos, para no romper la demo de quien ya la abrió.
+
+### D-021 · Tres socios ✅ (respuesta del cliente, dic 2026)
+Hoy hay **3 socios**. Los tres entran con rol `owner` (dueño): ven todo, aprueban pagos (D-014), anulan y cierran el mes. Además entran la secretaria (`secretary`) y el contador (`accountant`). Son 5 usuarios iniciales. Cualquiera de los tres socios puede aprobar; no hace falta que aprueben todos.
+
+### D-022 · Pagos recurrentes de ejemplo ✅ (provisional)
+El cliente no tiene la lista todavía. Mientras tanto, la Fase 3 usa estos **ejemplos** para diseñar y probar, y se confirman en la carga inicial con la secretaria:
+
+| Ejemplo | Cada cuánto | Por máquina |
+|---|---|---|
+| Parqueadero de cada máquina | Mensual | Sí, uno por máquina |
+| Nómina de operarios | Quincenal | No (por operario) |
+| Cuota de crédito o leasing de una máquina | Mensual | Sí |
+| SOAT de volquetas | Anual | Sí |
+| Revisión técnico-mecánica de volquetas | Anual | Sí |
+| Póliza todo riesgo de la maquinaria | Anual | Sí |
+| Arriendo del patio de máquinas | Mensual | No |
+| Servicios públicos e internet del patio u oficina | Mensual | No |
+| Planes de celular de los operarios | Mensual | No |
+
+**Consecuencia en el modelo:** la regla de repetición necesita **quincenal**, además de mensual y anual (ver [DATOS.md](./DATOS.md)).

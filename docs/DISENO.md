@@ -135,7 +135,7 @@ Acordado en D-012.
 | Abono | **Abono** (sí se usa en Colombia) |
 | Marcar cobrada | **Ya pagó todo** |
 | Registrar transacción / salida | **Anotar gasto** / **Anotar pago** |
-| REP / REPÁ / CMB / PTO / SUE | Repuestos / Reparación / Combustible (ACPM) / Gastos de punto (❓ D-013) / Sueldos, siempre con icono |
+| REP / REPÁ / CMB / PTO / SUE | Repuestos / Reparación / Combustible (ACPM) / Otros gastos / Sueldos, siempre con icono ("gastos de punto" se eliminó, D-013) |
 | Ver papel | **Ver factura** / **Ver recibo** |
 | Semáforo de flota · 8 ACTIVOS | **Máquinas · 8 equipos** |
 | FAC-0182 como título | Nombre del cliente como título; número de factura como dato secundario |

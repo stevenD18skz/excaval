@@ -29,7 +29,7 @@ Esto se traduce en pérdidas reales y concretas:
 
 ## 3. Para quién es
 
-### 3.1 Dueño / socio — usuario principal
+### 3.1 Dueño / socio — usuario principal (hoy son 3, D-021)
 - **Edad:** 30 a 50 años.
 - **Tecnología:** maneja WhatsApp, fotos, banca en el celular. No usa Excel con soltura ni software contable.
 - **Contexto de uso:** en la obra, de pie, con sol, a veces con guantes o manos sucias, con señal intermitente. En la noche, en la casa, revisa cómo va el mes.
@@ -112,7 +112,7 @@ Los operarios **no** usan la app por ahora. Sus datos (horas, novedades, ubicaci
 | Función | Prioridad | Estado | Nota |
 |---|---|---|---|
 | **Anotar algo por pagar** (proveedor, cuota, SOAT, impuesto, con fecha) | Debe | ⬜ | El dolor nº 1 del cliente |
-| **Se repite cada mes / cada año** (cuotas generadas por fecha) | Debe | ⬜ | D-008 |
+| **Se repite cada quincena / mes / año** (cuotas generadas por fecha; ej. parqueadero por máquina, nómina, leasing, SOAT) | Debe | ⬜ | D-008, D-022 |
 | "Ya pagué" (con comprobante) → crea el gasto | Debe | ⬜ | |
 | Anotar gasto de contado con **foto real** | Debe | 🟡 | El botón de foto es falso (solo un booleano) |
 | Gastos por categoría y por máquina | Debe | ✅ | |
@@ -140,11 +140,11 @@ Los operarios **no** usan la app por ahora. Sus datos (horas, novedades, ubicaci
 | Anular / corregir con motivo (nunca borrar) | Debe | ⬜ | |
 | Botón **＋ Anotar** global | Debe | ⬜ | D-009 |
 | Avisos en la app (campana, Para atender) | Debe | ⬜ | D-006 etapa A |
-| Notificaciones push (PWA) + resumen por correo | Debería | ⬜ | D-006 etapa B |
+| Notificaciones push (PWA); todos usan Android | Debería | ⬜ | D-006 etapa B, D-019 |
 | Buscador global (cliente, máquina, factura) | Debería | 🟡 | Hoy el botón existe pero no hace nada |
 | Exportar mes para el contador (Excel + soportes) | Debería | ⬜ | |
 | Cierre de mes | Debería | ⬜ | |
-| Aprobación por tope | Podría | ⬜ | D-014, desactivada por defecto |
+| Aprobación de los pagos de la secretaria por un socio (todos los montos) | Debe | ⬜ | D-014: decisión del cliente |
 | WhatsApp automático | Podría | ⬜ | D-006 etapa C |
 | Página pública / catálogo | ✅ ya existe | ✅ | Fuera del foco de esta etapa |
 

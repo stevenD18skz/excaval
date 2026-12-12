@@ -13,7 +13,7 @@ import { Plate } from "@/components/shared/plate";
 
 // Los sueldos se pagan desde Salidas → Sueldos → "Pagar", para que quede ligado
 // al operario y a la quincena (si no, se podía contar dos veces).
-const CATEGORY_ORDER: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "PUNTO"];
+const CATEGORY_ORDER: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "OTRO"];
 
 function digitsToAmount(digits: string): number {
   return digits ? parseInt(digits, 10) : 0;

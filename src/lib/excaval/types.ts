@@ -6,7 +6,7 @@ export type ExpenseCat =
   | "REPUESTO"
   | "REPARACION"
   | "GASOLINA"
-  | "PUNTO"
+  | "OTRO"
   | "SUELDO";
 
 /**
@@ -137,6 +137,6 @@ export const EXPENSE_CAT_META: Record<
   REPUESTO: { code: "REP", label: "Repuestos" },
   REPARACION: { code: "REPÁ", label: "Reparaciones" },
   GASOLINA: { code: "CMB", label: "Combustible" },
-  PUNTO: { code: "PTO", label: "Gastos de punto" },
+  OTRO: { code: "OTR", label: "Otros gastos" },
   SUELDO: { code: "SUE", label: "Sueldos" },
 };

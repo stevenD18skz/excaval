@@ -28,7 +28,7 @@ import type {
  * los tipos persistidos: lo guardado con una versión anterior se descarta y la
  * demo vuelve a los datos de ejemplo, en vez de romperse (D-020).
  */
-const STORE_VERSION = 3;
+const STORE_VERSION = 4;
 
 /** Id único aunque se borren registros o se use la demo en dos pestañas. */
 function newId(prefix: string): string {

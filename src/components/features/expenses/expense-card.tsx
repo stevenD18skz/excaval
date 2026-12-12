@@ -10,7 +10,7 @@ const CAT_PLATE_VARIANT: Record<Expense["cat"], PlateVariant> = {
   GASOLINA: "accent",
   REPUESTO: "surface",
   REPARACION: "tint",
-  PUNTO: "paper",
+  OTRO: "paper",
   SUELDO: "dark",
 };
 

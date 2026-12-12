@@ -47,7 +47,7 @@ monto total, vence el, tercero             monto, fecha, quién lo anotó
 
 | Tabla | Para qué | Columnas clave |
 |---|---|---|
-| `organizations` | La empresa | `name`, `opening_cash_cop`, `opening_cash_on` (saldo inicial opcional, D-007), `approval_threshold_cop` (null = aprobación desactivada, D-014) |
+| `organizations` | La empresa | `name`, `opening_cash_cop`, `opening_cash_on` (saldo inicial opcional, D-007), `approval_threshold_cop` (default **0** = todo pago de la secretaria requiere aprobación de un socio, D-014; null = desactivada) |
 | `memberships` | Quién entra y con qué rol | PK `(org_id, user_id)`, `role app_role`, `display_name`, `active` |
 | `parties` | Clientes, proveedores, operarios, otros | `kind party_kind`, `name`, `tax_id`, `phone`, `contact_name` |
 | `machines` | Flota | `code` (placa, único por org), `name`, `type`, `status`, `assigned_party_id`, `location`, `meter_reading`, `meter_unit` (h/km), `specs jsonb`, `photo_key`, `suggested_rate_cop`, `public_description` |
@@ -55,7 +55,7 @@ monto total, vence el, tercero             monto, fecha, quién lo anotó
 | `obligations` | Lo que se debe, en ambos sentidos | `direction`, `party_id`, `machine_id?`, `category?`, `concept`, `reference?`, `amount_cop`, `issued_on`, `due_on`, `payroll_period daterange?`, `recurrence_id?`, `requires_approval`, `approved_by?`, `approved_at?`, `voided_at?`, `void_reason?`, `created_by` |
 | `settlements` | Plata que se movió | `obligation_id`, `amount_cop > 0`, `occurred_on`, `method` (efectivo/transferencia/otro), `note`, `recorded_by`, `request_id` único (idempotencia), `reverses_id?` (FK al movimiento original de la **misma** obligación; un original solo se reversa una vez), `needs_review` (pago ya hecho por encima del tope, D-014) |
 | `void_requests` | Solicitudes de anulación de la secretaria | `entity` (obligation/settlement), `entity_id`, `reason`, `requested_by`, `requested_at`, `decided_by?`, `decided_at?`, `decision` (approved/rejected) |
-| `recurrences` | Pagos que se repiten (cuota leasing, arriendo, SOAT) | `direction`, `party_id`, `concept`, `amount_cop`, `category`, `machine_id?`, `rule` (mensual día N / anual fecha), `active`. Las cuotas se generan **por calendario** con horizonte de 45 días, sin depender del pago anterior; único `(org_id, recurrence_id, due_on)` en `obligations` (D-008) |
+| `recurrences` | Pagos que se repiten (cuota leasing, arriendo, SOAT) | `direction`, `party_id`, `concept`, `amount_cop`, `category`, `machine_id?`, `rule` (quincenal / mensual día N / anual fecha, D-022), `active`. Las cuotas se generan **por calendario** con horizonte de 45 días, sin depender del pago anterior; único `(org_id, recurrence_id, due_on)` en `obligations` (D-008) |
 | `attachments` | Fotos/PDF de soportes | `obligation_id?` xor `settlement_id?`, `object_key`, `mime_type`, `size_bytes`, `uploaded_by` |
 | `reminders` | Avisos programados | `obligation_id`, `recipient_id`, `channel`, `scheduled_at`, `state`, `attempts`, `sent_at?` · único `(obligation, recipient, channel, scheduled_at)` |
 | `maintenance_records` | Paradas de taller | `machine_id`, `obligation_id?`, `reason`, `started_on`, `estimated_days`, `finished_on?` |
@@ -67,12 +67,12 @@ monto total, vence el, tercero             monto, fecha, quién lo anotó
 `app_role` = `owner | secretary | accountant` ·
 `obligation_direction` = `receivable | payable` ·
 `party_kind` = `client | supplier | worker | other` ·
-`expense_category` = `REPUESTO | REPARACION | COMBUSTIBLE | PUNTO | SUELDO | CUOTA_CREDITO | SEGURO_SOAT | IMPUESTO | OTRO` ·
+`expense_category` = `REPUESTO | REPARACION | COMBUSTIBLE | SUELDO | PARQUEADERO | CUOTA_CREDITO | SEGURO_SOAT | ARRIENDO | SERVICIOS | IMPUESTO | OTRO` ·
 `machine_status` = `WORKING | AVAILABLE | MAINTENANCE` ·
 `reminder_channel` = `in_app | push | email | whatsapp` ·
 `reminder_state` = `pending | sent | failed | cancelled`
 
-> `GASOLINA` del prototipo pasa a `COMBUSTIBLE` (las máquinas usan ACPM). Se agregan `CUOTA_CREDITO`, `SEGURO_SOAT`, `IMPUESTO` y `OTRO` porque son justo los pagos que hoy se olvidan.
+> `GASOLINA` del prototipo pasa a `COMBUSTIBLE` (las máquinas usan ACPM). Se elimina `PUNTO` (D-013): la empresa no tiene sucursales. Se agregan `PARQUEADERO`, `CUOTA_CREDITO`, `SEGURO_SOAT`, `ARRIENDO`, `SERVICIOS` e `IMPUESTO` porque son justo los pagos recurrentes que hoy se olvidan (D-022).
 
 ## 5. Permisos (RLS)
 
@@ -80,7 +80,7 @@ monto total, vence el, tercero             monto, fecha, quién lo anotó
 |---|---|---|---|
 | Ver todo de su empresa | ✅ | ✅ | ✅ |
 | Anotar obligaciones, movimientos, soportes, estado de máquina | ✅ | ✅ | ❌ |
-| Aprobar pagos marcados `requires_approval` (por encima de un tope configurable) | ✅ | ❌ | ❌ |
+| Aprobar pagos de la secretaria (hoy: **todos**, D-014; cualquiera de los 3 socios, D-021) | ✅ | ❌ | ❌ |
 | Anular / reversar | ✅ | Solicita (`void_requests`); "Deshacer" propio dentro de 8 s sí (D-018) | ❌ |
 | Cerrar / reabrir mes | ✅ | ❌ | ❌ |
 | Exportar | ✅ | ✅ | ✅ |

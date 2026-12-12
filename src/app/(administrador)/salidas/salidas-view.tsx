@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
 type SalidasTab = "gastos" | "sueldos";
 type CatFilter = "todas" | ExpenseCat;
 
-const CATEGORY_CHIPS: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "PUNTO"];
+const CATEGORY_CHIPS: ExpenseCat[] = ["REPUESTO", "REPARACION", "GASOLINA", "OTRO"];
 
 function buildHref(base: string, params: URLSearchParams) {
   const qs = params.toString();
@@ -273,7 +273,7 @@ export function SalidasView() {
                   <Money value={gastosOpTotal} />
                 </div>
                 <div className="mt-1 text-[11px] text-text-3">
-                  Repuestos, reparaciones, combustible y punto
+                  Repuestos, reparaciones, combustible y otros
                 </div>
               </div>
             </div>
