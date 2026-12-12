@@ -118,9 +118,10 @@ export function SalidasView() {
     .reduce((acc, p) => acc + p.amount, 0);
 
   function handlePay(payrollId: string) {
-    // La quincena se calcula al pagar, no al pintar: una pestaña abierta desde
-    // el día 15 que paga el 16 debe liquidar la 2da quincena.
-    const expense = payPayroll(payrollId, payrollPeriodOf(today()));
+    // Se paga la quincena que el usuario está viendo en pantalla. Si la pestaña
+    // quedó abierta del 15 al 16, pagar la 1ra quincena atrasada es legítimo;
+    // al recargar, la 2da aparece pendiente, que es la verdad.
+    const expense = payPayroll(payrollId, quincena);
     if (!expense) return;
     const entry = payroll.find((p) => p.id === payrollId);
     showActionToast(
