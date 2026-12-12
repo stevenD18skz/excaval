@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Camera } from "lucide-react";
+import { FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -126,10 +126,10 @@ function MaintenanceFormBody({
           )}
         >
           <span className="doc-hatch flex h-[52px] w-[46px] shrink-0 items-center justify-center border border-ink">
-            <Camera className="h-5 w-5 text-ink" strokeWidth={1.6} />
+            <FileText className="h-5 w-5 text-ink" strokeWidth={1.6} />
           </span>
           <span className="font-heading text-sm font-semibold text-ink">
-            {hasInvoice ? "Factura de mantenimiento adjunta" : "Tiene factura del mantenimiento"}
+            {hasInvoice ? "Sí hay factura en papel" : "¿Hay factura en papel? Toca si sí"}
           </span>
         </button>
       </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import type { Invoice } from "@/lib/excaval/types";
+import type { InvoiceView } from "@/lib/excaval/types";
 import { Button } from "@/components/ui/button";
 import { Plate } from "@/components/shared/plate";
 import { Money } from "@/components/shared/money";
@@ -13,12 +13,10 @@ import {
 } from "@/components/shared/status-badge";
 
 interface InvoiceRowProps {
-  invoice: Invoice;
+  invoice: InvoiceView;
   clientName: string;
   detailHref: string;
   onMarkPaid: (id: string) => void;
-  /** Suma de abonos ya registrados — solo se muestra si es > 0. */
-  paidAmount?: number;
 }
 
 /** Fila de factura de escritorio: acciones inline (cobrar y ver papel). */
@@ -27,8 +25,9 @@ export function InvoiceRow({
   clientName,
   detailHref,
   onMarkPaid,
-  paidAmount = 0,
 }: InvoiceRowProps) {
+  const { paidAmount } = invoice;
+  const pending = invoice.status !== "PAID";
   return (
     <div
       className="flex items-center gap-4 border-b border-divider p-[13px_15px] last:border-b-0"
@@ -44,9 +43,9 @@ export function InvoiceRow({
         <span className="block truncate text-[12.5px] text-text-2">
           {invoice.concept}
         </span>
-        {paidAmount > 0 ? (
+        {pending && paidAmount > 0 ? (
           <span className="block text-[11px] text-accent-ink">
-            Abonado {formatMoney(paidAmount)} de {formatMoney(invoice.amount)}
+            Abonó {formatMoney(paidAmount)} de {formatMoney(invoice.amount)}
           </span>
         ) : null}
       </span>
@@ -59,17 +58,17 @@ export function InvoiceRow({
           invoice.overdue ? "text-status-maintenance" : "text-text-3"
         )}
       >
-        {invoice.due}
+        {invoice.dueLabel}
       </span>
       <span className="tabular font-heading w-[145px] shrink-0 text-right text-xl font-semibold text-ink">
-        <Money value={invoice.amount} />
+        <Money value={pending ? invoice.remaining : invoice.amount} />
+        {pending ? (
+          <span className="block font-sans text-[11px] font-normal text-text-3">falta por cobrar</span>
+        ) : null}
       </span>
-      <span className="flex w-[190px] shrink-0 items-center justify-end gap-2">
-
-        
-        {invoice.status === "PENDING" ? (
+      <span className="flex w-[190px] shrink-0 items-center justify-end gap-2">        {pending ? (
           <Button type="button" className="min-h-10" onClick={() => onMarkPaid(invoice.id)}>
-            Marcar cobrada
+            Ya pagó todo
           </Button>
         ) : null}
 
@@ -79,7 +78,7 @@ export function InvoiceRow({
           nativeButton={false}
           className="min-h-10"
         >
-          Ver papel
+          Ver factura
         </Button>
       </span>
     </div>

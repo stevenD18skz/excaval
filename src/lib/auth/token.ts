@@ -21,12 +21,24 @@ export interface SessionPayload {
 export const SESSION_COOKIE = "excaval_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 8; // 8 horas de jornada
 
+const DEV_SECRET = "excaval-desarrollo-local-no-usar-en-produccion";
+
 /**
- * Clave de firma. En producción se define `AUTH_SECRET`; el valor de respaldo
- * solo sirve para desarrollo local y no protege nada.
+ * Clave de firma. En producción `AUTH_SECRET` es obligatoria: sin ella
+ * cualquiera podría firmar una sesión con el valor de respaldo, que está en el
+ * código. Se lee al firmar/verificar (no al importar) para que `next build`
+ * no falle en una máquina sin la variable.
  */
-const SECRET =
-  process.env.AUTH_SECRET ?? "excaval-desarrollo-local-no-usar-en-produccion";
+function getSecret(): string {
+  const secret = process.env.AUTH_SECRET;
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "Falta la variable de entorno AUTH_SECRET. Defínela en Vercel (Settings → Environment Variables) antes de desplegar."
+    );
+  }
+  return DEV_SECRET;
+}
 
 function base64url(input: Buffer | string): string {
   return Buffer.from(input)
@@ -37,7 +49,7 @@ function base64url(input: Buffer | string): string {
 }
 
 function sign(data: string): string {
-  return base64url(createHmac("sha256", SECRET).update(data).digest());
+  return base64url(createHmac("sha256", getSecret()).update(data).digest());
 }
 
 /** Serializa el payload en un token `<datos>.<firma>`. */

@@ -7,8 +7,11 @@ import {
   machines as seedMachines,
   maintenanceRecords as seedMaintenanceRecords,
   payments as seedPayments,
+  payroll as seedPayroll,
   quotes as seedQuotes,
 } from "./seed-data";
+import { invoicePaidAmount } from "./aggregates";
+import { payrollPeriodLabel, today, type PayrollPeriod } from "./dates";
 import type {
   Expense,
   ExpenseCat,
@@ -20,13 +23,24 @@ import type {
   Quote,
 } from "./types";
 
-/** Fecha de referencia del sistema (ver AGENTS.md / contexto de sesión). */
-const TODAY_SHORT = "26 jul";
+/**
+ * Versión del formato guardado en sessionStorage. Súbela cada vez que cambien
+ * los tipos persistidos: lo guardado con una versión anterior se descarta y la
+ * demo vuelve a los datos de ejemplo, en vez de romperse (D-020).
+ */
+const STORE_VERSION = 2;
 
-interface UndoSnapshot {
-  status: Invoice["status"];
-  due: string;
-  overdue: boolean;
+/** Id único aunque se borren registros o se use la demo en dos pestañas. */
+function newId(prefix: string): string {
+  const random =
+    typeof crypto !== "undefined" && "randomUUID" in crypto
+      ? crypto.randomUUID().replace(/-/g, "")
+      : Math.random().toString(36).slice(2) + Date.now().toString(36);
+  return `${prefix}-${random.slice(0, 8).toUpperCase()}`;
+}
+
+function isValidAmount(amount: number): boolean {
+  return Number.isSafeInteger(amount) && amount > 0;
 }
 
 export interface NewExpenseInput {
@@ -52,7 +66,7 @@ export interface NewQuoteInput {
   ratePerHour: number;
 }
 
-interface ExcavalState {
+interface ExcavalData {
   invoices: Invoice[];
   expenses: Expense[];
   machines: Machine[];
@@ -60,11 +74,21 @@ interface ExcavalState {
   payments: Payment[];
   maintenanceRecords: MaintenanceRecord[];
   quotes: Quote[];
-  undoStack: Record<string, UndoSnapshot>;
-  markInvoicePaid: (id: string) => void;
+  /** Factura → id del pago creado por "Ya pagó todo", para poder deshacerlo. */
+  undoStack: Record<string, string>;
+}
+
+interface ExcavalState extends ExcavalData {
+  /** Registra un pago por todo el saldo pendiente. Devuelve el pago, o null si no había saldo. */
+  markInvoicePaid: (id: string) => Payment | null;
   undoInvoicePaid: (id: string) => void;
-  addAbono: (invoiceId: string, amount: number, note?: string) => Payment;
-  addExpense: (input: NewExpenseInput) => Expense;
+  /** Registra un abono. Devuelve null si el monto no es válido o supera el saldo. */
+  addAbono: (invoiceId: string, amount: number, note?: string) => Payment | null;
+  addExpense: (input: NewExpenseInput) => Expense | null;
+  /** Paga la quincena de un operario: crea el gasto SUELDO. Null si ya estaba pagada. */
+  payPayroll: (payrollId: string, period: PayrollPeriod) => Expense | null;
+  /** Elimina un gasto recién creado (solo para "Deshacer"). */
+  undoExpense: (id: string) => void;
   setMachineStatus: (code: string, status: MachineStatus) => void;
   setMachinePhoto: (code: string, photo: string) => void;
   addMaintenanceRecord: (input: NewMaintenanceInput) => MaintenanceRecord;
@@ -72,109 +96,121 @@ interface ExcavalState {
   resetDemo: () => void;
 }
 
+function seedData(): ExcavalData {
+  return {
+    invoices: seedInvoices,
+    expenses: seedExpenses,
+    machines: seedMachines,
+    clients: seedClients,
+    payments: seedPayments,
+    maintenanceRecords: seedMaintenanceRecords,
+    quotes: seedQuotes,
+    undoStack: {},
+  };
+}
+
 /**
- * Estado de la simulación: compartido entre Dashboard y los demás módulos
- * ("un cambio en uno se refleja en el otro", README §State Management), y
- * persistido en `sessionStorage` — los cambios de una visita sobreviven a
- * la navegación y al refresh, pero se reinician en cada sesión nueva del
- * navegador. Cobrar y cambiar estado son optimistas, sin llamada a red: en
- * producción esto se reemplaza por mutaciones al backend con el mismo
- * patrón, y `sessionStorage` por la fuente de verdad real.
+ * Estado de la demostración: compartido entre Inicio y los demás módulos, y
+ * guardado en `sessionStorage`. Los cambios sobreviven a la navegación y a
+ * recargar la página, pero se pierden al cerrar la pestaña (por eso se muestra
+ * el aviso "Modo demostración"). En la Fase 2 esto se reemplaza por Supabase.
  */
 export const useExcavalStore = create<ExcavalState>()(
   persist(
     (set, get) => ({
-      invoices: seedInvoices,
-      expenses: seedExpenses,
-      machines: seedMachines,
-      clients: seedClients,
-      payments: seedPayments,
-      maintenanceRecords: seedMaintenanceRecords,
-      quotes: seedQuotes,
-      undoStack: {},
+      ...seedData(),
 
-      markInvoicePaid: (id) =>
-        set((state) => {
-          const invoice = state.invoices.find((i) => i.id === id);
-          if (!invoice || invoice.status === "PAID") return state;
+      markInvoicePaid: (id) => {
+        const state = get();
+        const invoice = state.invoices.find((i) => i.id === id);
+        if (!invoice) return null;
+        const remaining = invoice.amount - invoicePaidAmount(id, state.payments);
+        if (remaining <= 0) return null;
 
-          const snapshot: UndoSnapshot = {
-            status: invoice.status,
-            due: invoice.due,
-            overdue: invoice.overdue,
-          };
-
-          return {
-            invoices: state.invoices.map((i) =>
-              i.id === id
-                ? { ...i, status: "PAID", due: `Pagada ${TODAY_SHORT}`, overdue: false }
-                : i
-            ),
-            undoStack: { ...state.undoStack, [id]: snapshot },
-          };
-        }),
+        const payment: Payment = {
+          id: newId("ABO"),
+          invoiceId: id,
+          amount: remaining,
+          date: today(),
+          note: "Pago del saldo completo",
+        };
+        set((s) => ({
+          payments: [payment, ...s.payments],
+          undoStack: { ...s.undoStack, [id]: payment.id },
+        }));
+        return payment;
+      },
 
       undoInvoicePaid: (id) =>
         set((state) => {
-          const snapshot = state.undoStack[id];
-          if (!snapshot) return state;
-
+          const paymentId = state.undoStack[id];
+          if (!paymentId) return state;
           const nextUndoStack = { ...state.undoStack };
           delete nextUndoStack[id];
-
           return {
-            invoices: state.invoices.map((i) => (i.id === id ? { ...i, ...snapshot } : i)),
+            payments: state.payments.filter((p) => p.id !== paymentId),
             undoStack: nextUndoStack,
           };
         }),
 
       addAbono: (invoiceId, amount, note) => {
+        const state = get();
+        const invoice = state.invoices.find((i) => i.id === invoiceId);
+        if (!invoice || !isValidAmount(amount)) return null;
+        const remaining = invoice.amount - invoicePaidAmount(invoiceId, state.payments);
+        if (amount > remaining) return null;
+
         const payment: Payment = {
-          id: `ABO-${1000 + get().payments.length}`,
+          id: newId("ABO"),
           invoiceId,
           amount,
-          date: TODAY_SHORT,
+          date: today(),
           note,
         };
-
-        set((state) => {
-          const invoice = state.invoices.find((i) => i.id === invoiceId);
-          if (!invoice) return state;
-
-          const paidSoFar =
-            state.payments
-              .filter((p) => p.invoiceId === invoiceId)
-              .reduce((acc, p) => acc + p.amount, 0) + amount;
-          const fullyPaid = paidSoFar >= invoice.amount;
-
-          return {
-            payments: [payment, ...state.payments],
-            invoices: state.invoices.map((i) =>
-              i.id === invoiceId
-                ? fullyPaid
-                  ? { ...i, status: "PAID", due: `Pagada ${TODAY_SHORT}`, overdue: false }
-                  : { ...i, status: "PARTIAL" }
-                : i
-            ),
-          };
-        });
-
+        set((s) => ({ payments: [payment, ...s.payments] }));
         return payment;
       },
 
       addExpense: (input) => {
+        if (!isValidAmount(input.amount) || !input.desc.trim()) return null;
         const expense: Expense = {
-          id: `GAS-${1000 + get().expenses.length}`,
+          id: newId("GAS"),
           cat: input.cat,
-          desc: input.desc,
+          desc: input.desc.trim(),
           amount: input.amount,
-          date: TODAY_SHORT,
+          date: today(),
           machine: input.machine,
           photo: input.photo,
         };
         set((state) => ({ expenses: [expense, ...state.expenses] }));
         return expense;
       },
+
+      payPayroll: (payrollId, period) => {
+        const entry = seedPayroll.find((p) => p.id === payrollId);
+        if (!entry) return null;
+        const alreadyPaid = get().expenses.some(
+          (e) => e.payrollId === payrollId && e.payrollPeriod === period
+        );
+        if (alreadyPaid) return null;
+
+        const expense: Expense = {
+          id: newId("GAS"),
+          cat: "SUELDO",
+          desc: `Sueldo ${payrollPeriodLabel(period)} · ${entry.name}`,
+          amount: entry.amount,
+          date: today(),
+          machine: "—",
+          photo: false,
+          payrollId,
+          payrollPeriod: period,
+        };
+        set((state) => ({ expenses: [expense, ...state.expenses] }));
+        return expense;
+      },
+
+      undoExpense: (id) =>
+        set((state) => ({ expenses: state.expenses.filter((e) => e.id !== id) })),
 
       setMachineStatus: (code, status) =>
         set((state) => ({
@@ -206,14 +242,14 @@ export const useExcavalStore = create<ExcavalState>()(
             machine: input.machineCode,
             photo: input.hasInvoice,
           });
-          expenseId = expense.id;
+          expenseId = expense?.id;
         }
 
         const record: MaintenanceRecord = {
-          id: `MNT-${1000 + get().maintenanceRecords.length}`,
+          id: newId("MNT"),
           machineCode: input.machineCode,
           reason: input.reason,
-          startDate: TODAY_SHORT,
+          startDate: today(),
           estimatedDays: input.estimatedDays,
           cost: input.cost,
           hasInvoice: input.hasInvoice,
@@ -241,32 +277,26 @@ export const useExcavalStore = create<ExcavalState>()(
 
       addQuote: (input) => {
         const quote: Quote = {
-          id: `COT-${1000 + get().quotes.length}`,
+          id: newId("COT"),
           machineCode: input.machineCode,
           clientName: input.clientName,
           hours: input.hours,
           ratePerHour: input.ratePerHour,
           total: input.hours * input.ratePerHour,
-          date: TODAY_SHORT,
+          date: today(),
         };
         set((state) => ({ quotes: [quote, ...state.quotes] }));
         return quote;
       },
 
-      resetDemo: () =>
-        set({
-          invoices: seedInvoices,
-          expenses: seedExpenses,
-          machines: seedMachines,
-          clients: seedClients,
-          payments: seedPayments,
-          maintenanceRecords: seedMaintenanceRecords,
-          quotes: seedQuotes,
-          undoStack: {},
-        }),
+      resetDemo: () => set(seedData()),
     }),
     {
       name: "excaval-demo",
+      version: STORE_VERSION,
+      // Lo guardado con un formato anterior (fechas como "26 jul", facturas con
+      // estado guardado) no se puede convertir con confianza: se descarta.
+      migrate: () => seedData(),
       storage: createJSONStorage(() => sessionStorage),
       // Evita el desajuste de hidratación en Next: el primer render del
       // cliente usa el seed (igual que el servidor) y StoreHydrator

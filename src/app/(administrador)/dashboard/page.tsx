@@ -28,12 +28,23 @@ import {
 } from "@/components/shared/status-badge";
 import { useExcavalStore } from "@/lib/excaval/store";
 import {
-  computeAggregates,
+  computeMonth,
   expenseBreakdown,
   fleetCounts,
-  invoicePaidAmount,
   machineFinancials,
+  monthHistory,
+  porCobrar,
+  vencidas,
 } from "@/lib/excaval/aggregates";
+import {
+  capitalize,
+  formatShortDate,
+  monthKey,
+  monthName,
+  monthYearLabel,
+  today,
+} from "@/lib/excaval/dates";
+import { useInvoiceViews } from "@/lib/excaval/use-views";
 import { EXPENSE_CAT_META } from "@/lib/excaval/types";
 import type { MachineStatus } from "@/lib/excaval/types";
 import { formatMoney } from "@/lib/excaval/money";
@@ -53,12 +64,9 @@ const STATUS_TINT_VAR: Record<MachineStatus, string> = {
 
 const FLEET_STATUS_ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
 
-function dayOf(dateStr: string): number {
-  return parseInt(dateStr, 10) || 0;
-}
-
 export default function DashboardPage() {
-  const invoices = useExcavalStore((s) => s.invoices);
+  const rawInvoices = useExcavalStore((s) => s.invoices);
+  const invoices = useInvoiceViews();
   const expenses = useExcavalStore((s) => s.expenses);
   const machines = useExcavalStore((s) => s.machines);
   const clients = useExcavalStore((s) => s.clients);
@@ -71,80 +79,83 @@ export default function DashboardPage() {
   }
 
   function handleMarkPaid(id: string) {
-    markInvoicePaid(id);
+    const payment = markInvoicePaid(id);
+    if (!payment) return;
+    const inv = invoices.find((i) => i.id === id);
     showActionToast(
-      `Factura ${id} marcada como cobrada. Ingreso confirmado en el libro.`,
+      `Pago de ${formatMoney(payment.amount)} anotado${inv ? ` · ${clientName(inv.clientId)} quedó al día` : ""}.`,
       () => undoInvoicePaid(id)
     );
   }
 
-  const agg = computeAggregates(invoices, expenses, payments);
-  const breakdown = expenseBreakdown(expenses);
+  const hoy = today();
+  const mesKey = monthKey(hoy);
+  const mesNombre = monthName(mesKey);
+  // Base caja: lo que entró (abonos y pagos recibidos) menos lo que salió (gastos), solo este mes (D-005).
+  const mes = computeMonth(mesKey, rawInvoices, payments, expenses);
+  const history = monthHistory(hoy, 6, payments, expenses);
+  const breakdown = expenseBreakdown(mes.expenses);
   const fleet = fleetCounts(machines);
-  const machineFin = machineFinancials(machines, invoices, expenses);
+  const machineFin = machineFinancials(machines, rawInvoices, expenses);
 
-  const pendingInvoices = invoices.filter((i) => i.status !== "PAID");
+  const pendingInvoices = invoices
+    .filter((i) => i.status !== "PAID")
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
   const pendingCount = pendingInvoices.length;
+  const pendienteTotal = porCobrar(invoices);
+  const vencidasCount = vencidas(invoices);
 
-  const currentMonth = agg.chart[agg.chart.length - 1];
-  const prevMonth = agg.chart[agg.chart.length - 2];
-  const currentNetaM = currentMonth.ingresos - currentMonth.egresos;
-  const prevNetaM = prevMonth.ingresos - prevMonth.egresos;
-  const deltaPct = prevNetaM !== 0 ? ((currentNetaM - prevNetaM) / Math.abs(prevNetaM)) * 100 : 0;
-  const deltaLabel = `${deltaPct >= 0 ? "+" : "−"}${Math.abs(deltaPct)
-    .toFixed(1)
-    .replace(".", ",")}% vs junio`;
+  const balanceLabel =
+    mes.balance >= 0
+      ? `${capitalize(mesNombre)}: entró más de lo que salió`
+      : `${capitalize(mesNombre)}: salió más de lo que entró`;
+  const balanceSign = mes.balance >= 0 ? "+" : "−";
 
+  const invoiceById = new Map(invoices.map((i) => [i.id, i]));
   const movements = [
-    ...invoices.map((inv) => ({
-      kind: "income" as const,
-      id: inv.id,
-      title: clientName(inv.clientId),
-      sub: `Ingreso · ${inv.date.replace(" 2026", "")}`,
-      amount: inv.amount,
-      day: dayOf(inv.date),
-      href: `/cuentas?factura=${inv.id}`,
-    })),
+    ...payments.map((p) => {
+      const inv = invoiceById.get(p.invoiceId);
+      return {
+        kind: "income" as const,
+        id: p.id,
+        title: inv ? clientName(inv.clientId) : p.invoiceId,
+        sub: `Pago recibido · ${formatShortDate(p.date)}`,
+        amount: p.amount,
+        date: p.date,
+        href: `/cuentas?factura=${p.invoiceId}`,
+      };
+    }),
     ...expenses.map((exp) => ({
       kind: "expense" as const,
       id: exp.id,
       title: exp.desc,
-      sub: `${EXPENSE_CAT_META[exp.cat].label} · ${exp.date}`,
+      sub: `${EXPENSE_CAT_META[exp.cat].label} · ${formatShortDate(exp.date)}`,
       amount: exp.amount,
-      day: dayOf(exp.date),
+      date: exp.date,
       cat: exp.cat,
       href: `/salidas?cat=${exp.cat}`,
     })),
   ]
-    .sort((a, b) => b.day - a.day)
+    .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 4);
 
   return (
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Resumen" meta="JULIO 2026" />
+        <MobileHeader title="Resumen" meta={monthYearLabel(mesKey).toUpperCase()} />
 
         <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[110px]">
-          {/* Hero: Ganancia neta */}
+          {/* Hero: balance del mes (D-005) */}
           <Blueprint tone="dark" className="bg-ink p-4 pb-3.5 text-paper">
-            <div className="flex items-center gap-2">
-              <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
-                Ganancia neta · Libre
-              </span>
-              <span className="h-px flex-1 bg-ink-line" />
+            <p className="text-[15px] font-semibold text-accent-500">{balanceLabel}</p>
+            <div className="tabular font-heading mt-1 text-[46px] leading-[1.02] font-semibold text-paper">
+              {balanceSign}
+              <Money value={Math.abs(mes.balance)} className="text-paper" />
             </div>
-            <div className="tabular font-heading mt-1 text-[46px] leading-[1.02] font-semibold">
-              <Money value={agg.neta} className="text-paper" />
-            </div>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="bg-accent-500 px-[7px] py-[2px] font-heading text-xs font-semibold text-ink">
-                {deltaLabel}
-              </span>
-              <span className="text-xs text-text-on-dark">
-                margen {agg.margen}% · vs junio
-              </span>
-            </div>
+            <p className="mt-2 text-[13px] leading-snug text-text-on-dark">
+              Es lo que entró menos lo que salió en {mesNombre}. No es la plata que hay en el banco.
+            </p>
           </Blueprint>
 
           {/* KPIs ingresos / egresos */}
@@ -152,25 +163,25 @@ export default function DashboardPage() {
             <div className="border border-divider p-[11px_12px]">
               <div className="flex items-center gap-1.5 font-heading text-[10px] font-semibold tracking-[.14em] text-status-working uppercase">
                 <TrendingUp className="h-[13px] w-[13px]" strokeWidth={1.6} />
-                Ingresos
+                Entró
               </div>
               <div className="tabular font-heading mt-1.5 text-2xl font-semibold text-ink">
-                <Money value={agg.ingresos} />
+                <Money value={mes.entro} />
               </div>
               <div className="mt-1 text-[11px] text-text-3">
-                {invoices.length} facturas emitidas
+                {mes.pagosRecibidos} pagos recibidos
               </div>
             </div>
             <div className="border border-divider p-[11px_12px]">
               <div className="flex items-center gap-1.5 font-heading text-[10px] font-semibold tracking-[.14em] text-status-maintenance uppercase">
                 <TrendingDown className="h-[13px] w-[13px]" strokeWidth={1.6} />
-                Egresos
+                Salió
               </div>
               <div className="tabular font-heading mt-1.5 text-2xl font-semibold text-ink">
-                <Money value={agg.egresos} />
+                <Money value={mes.salio} />
               </div>
               <div className="mt-1 text-[11px] text-text-3">
-                {expenses.length} salidas registradas
+                {mes.gastos} gastos y sueldos
               </div>
             </div>
           </div>
@@ -189,8 +200,8 @@ export default function DashboardPage() {
                   {pendingCount} facturas por cobrar
                 </span>
                 <span className="tabular mt-0.5 block text-xs text-accent-ink">
-                  {formatMoney(agg.porCobrar)} · {agg.vencidas} vencida
-                  {agg.vencidas === 1 ? "" : "s"}
+                  Te deben {formatMoney(pendienteTotal)} · {vencidasCount} vencida
+                  {vencidasCount === 1 ? "" : "s"}
                 </span>
               </span>
               <ChevronRight className="h-[18px] w-[18px] shrink-0 text-ink" strokeWidth={1.6} />
@@ -199,7 +210,7 @@ export default function DashboardPage() {
 
           {/* Gráfico de balance */}
           <Blueprint className="border border-divider p-[14px_12px_12px]">
-            <BalanceChart months={agg.chart} height={126} gap={9} />
+            <BalanceChart months={history} height={126} gap={9} />
           </Blueprint>
 
           {/* Desglose de egresos */}
@@ -264,7 +275,7 @@ export default function DashboardPage() {
                   className="flex items-center gap-3 border border-divider p-2.5"
                 >
                   <Plate variant={m.kind === "income" ? "accent" : "dark"} className="h-8 w-[38px]">
-                    {m.kind === "income" ? "FAC" : EXPENSE_CAT_META[m.cat].code}
+                    {m.kind === "income" ? "PAG" : EXPENSE_CAT_META[m.cat].code}
                   </Plate>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-heading text-[15.5px] font-semibold text-ink">
@@ -289,50 +300,41 @@ export default function DashboardPage() {
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Dashboard · julio 2026" />
+        <DesktopTopbar title={`Resumen · ${monthYearLabel(mesKey)}`} />
 
         <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
           <div className="flex flex-col gap-4">
             {/* Fila de KPIs */}
             <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-3.5">
               <Blueprint tone="dark" className="bg-ink p-4 text-paper">
-                <div className="flex items-center gap-2">
-                  <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
-                    Ganancia neta · Libre
-                  </span>
-                  <span className="h-px flex-1 bg-ink-line" />
+                <p className="text-[15px] font-semibold text-accent-500">{balanceLabel}</p>
+                <div className="tabular font-heading mt-1 text-[44px] leading-[1.05] font-semibold text-paper">
+                  {balanceSign}
+                  <Money value={Math.abs(mes.balance)} className="text-paper" />
                 </div>
-                <div className="tabular font-heading mt-1 text-[44px] leading-[1.05] font-semibold">
-                  <Money value={agg.neta} className="text-paper" />
-                </div>
-                <div className="mt-2 flex items-center gap-2">
-                  <span className="bg-accent-500 px-[7px] py-[2px] font-heading text-xs font-semibold text-ink">
-                    {deltaLabel}
-                  </span>
-                  <span className="text-xs text-text-on-dark">
-                    margen {agg.margen}% · vs junio
-                  </span>
-                </div>
+                <p className="mt-2 text-[13px] leading-snug text-text-on-dark">
+                  Entró menos salió en {mesNombre}. No es la plata en el banco.
+                </p>
               </Blueprint>
 
               <StatCard
-                label="Ingresos del mes"
+                label={`Entró en ${mesNombre}`}
                 labelClassName="text-status-working"
-                value={<Money value={agg.ingresos} />}
-                sub={`${invoices.length} facturas · ${pendingCount} por cobrar`}
+                value={<Money value={mes.entro} />}
+                sub={`${mes.pagosRecibidos} pagos recibidos · facturado ${formatMoney(mes.facturado)}`}
               />
               <StatCard
-                label="Egresos del mes"
+                label={`Salió en ${mesNombre}`}
                 labelClassName="text-status-maintenance"
-                value={<Money value={agg.egresos} />}
-                sub={`Nómina ${formatMoney(agg.nomina)} · ${expenses.length} salidas`}
+                value={<Money value={mes.salio} />}
+                sub={`Nómina ${formatMoney(mes.nomina)} · ${mes.gastos} gastos y sueldos`}
               />
             </div>
 
             {/* Fila de gráficos */}
             <div className="grid grid-cols-[1.6fr_1fr] gap-3.5">
               <Blueprint className="border border-divider p-4">
-                <BalanceChart months={agg.chart} height={186} gap={16} showNetDelta />
+                <BalanceChart months={history} height={186} gap={16} showNetDelta />
               </Blueprint>
               <div className="border border-divider p-4">
                 <SectionLabel>A dónde se fue el dinero</SectionLabel>
@@ -392,7 +394,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between border-b border-divider p-3.5">
                 <SectionLabel className="flex-1">Facturas por cobrar</SectionLabel>
                 <span className="tabular ml-3 shrink-0 font-heading text-sm font-semibold text-ink">
-                  {formatMoney(agg.porCobrar)} en la calle
+                  Te deben {formatMoney(pendienteTotal)}
                 </span>
               </div>
               {pendingInvoices.length > 0 ? (
@@ -421,7 +423,7 @@ export default function DashboardPage() {
                         </span>
                         {inv.status === "PARTIAL" ? (
                           <span className="block text-[11px] text-accent-ink">
-                            Abonado {formatMoney(invoicePaidAmount(inv.id, payments))}
+                            Abonó {formatMoney(inv.paidAmount)} de {formatMoney(inv.amount)}
                           </span>
                         ) : null}
                       </span>
@@ -431,17 +433,17 @@ export default function DashboardPage() {
                           inv.overdue ? "text-status-maintenance" : "text-text-3"
                         )}
                       >
-                        {inv.due}
+                        {inv.dueLabel}
                       </span>
                       <span className="tabular font-heading w-[140px] shrink-0 text-right text-xl font-semibold text-ink">
-                        <Money value={inv.amount} />
+                        <Money value={inv.remaining} />
                       </span>
                       <Button
                         type="button"
                         className="min-h-10 shrink-0"
                         onClick={() => handleMarkPaid(inv.id)}
                       >
-                        Marcar cobrada
+                        Ya pagó todo
                       </Button>
                     </div>
                   ))}
@@ -450,7 +452,7 @@ export default function DashboardPage() {
                 <div className="m-3.5 border border-dashed border-[rgba(20,20,20,.3)] p-6 text-center">
                   <p className="font-heading text-sm font-semibold text-ink">Todo cobrado</p>
                   <p className="mt-1 text-[12.5px] text-text-3">
-                    No hay facturas pendientes este mes.
+                    Ningún cliente tiene saldo pendiente.
                   </p>
                 </div>
               )}

@@ -9,18 +9,20 @@
 ## Fase 0 · Arreglar lo que miente (prototipo, sin backend)
 Objetivo: que ninguna cifra ni botón engañe al dueño en una demo. Criterios de entrada en D-020.
 
-- [ ] **Reloj de prueba**: `today()` en `America/Bogota`, que se puede fijar en desarrollo. Retirar `TODAY_SHORT = "26 jul"`. `store.ts:23` · D-020
-- [ ] **Semilla coherente**: cada factura `PAID` con su `Payment`; ejemplos de abono parcial, liquidación, cambio de mes y quincena. `seed-data.ts` · D-020
-- [ ] **Cifra héroe = balance del mes** ("Diciembre: entró más de lo que salió" + diferencia), calculada con **cobros reales** (payments), no con lo facturado. Retirar "Ganancia neta · Libre". `aggregates.ts:76`, `dashboard/page.tsx` · D-005
-- [ ] **"Ya pagó todo" crea un `Payment` por el saldo**; "Deshacer" lo elimina. `store.ts:96` · D-004, D-020
-- [ ] **Nómina**: pagar a un operario crea un `Expense` `SUELDO` y lo marca pagado. `payroll-row.tsx`, `store.ts` · D-020
-- [ ] **Clientes con facturas PARTIAL no aparecen "Al día"**. `clientes-view.tsx:33`, `client-detail-content.tsx:31`
-- [ ] **Tarjeta de factura muestra el saldo que falta**, no el total original. `invoice-card.tsx:65`
-- [ ] **Meses ficticios feb–jun**: retirarlos del gráfico o marcarlos "datos de ejemplo". `aggregates.ts:63`
-- [ ] **Quitar controles sin función**: lupa y buscador de escritorio. El botón de foto se marca "Próximamente" en vez de fingir que guarda (la foto real va en la Fase 2, D-017).
-- [ ] **Aviso visible "Modo demostración: los datos no se guardan"** mientras se use `sessionStorage`.
-- [ ] **`persist` versionado** (`version` + `migrate`). · D-020
-- [ ] `AUTH_SECRET` obligatorio en producción: fallar al arrancar si falta. `auth/token.ts:29`
+**Estado:** terminada en la rama `fase-0/arreglar-lo-que-miente` (dic 2026). Revisión: Codex.
+
+- [x] **Reloj de prueba**: `today()` en `America/Bogota`, que se puede fijar en desarrollo. Retirar `TODAY_SHORT = "26 jul"`. `store.ts:23` · D-020
+- [x] **Semilla coherente**: cada factura `PAID` con su `Payment`; ejemplos de abono parcial, liquidación, cambio de mes y quincena. `seed-data.ts` · D-020
+- [x] **Cifra héroe = balance del mes** ("Diciembre: entró más de lo que salió" + diferencia), calculada con **cobros reales** (payments), no con lo facturado. Retirar "Ganancia neta · Libre". `aggregates.ts:76`, `dashboard/page.tsx` · D-005
+- [x] **"Ya pagó todo" crea un `Payment` por el saldo**; "Deshacer" lo elimina. `store.ts:96` · D-004, D-020
+- [x] **Nómina**: pagar a un operario crea un `Expense` `SUELDO` y lo marca pagado. `payroll-row.tsx`, `store.ts` · D-020
+- [x] **Clientes con facturas PARTIAL no aparecen "Al día"**. `clientes-view.tsx:33`, `client-detail-content.tsx:31`
+- [x] **Tarjeta de factura muestra el saldo que falta**, no el total original. `invoice-card.tsx:65`
+- [x] **Meses ficticios feb–jun**: retirarlos del gráfico o marcarlos "datos de ejemplo". `aggregates.ts:63`
+- [x] **Quitar controles sin función**: lupa y buscador de escritorio. El botón de foto se marca "Próximamente" en vez de fingir que guarda (la foto real va en la Fase 2, D-017).
+- [x] **Aviso visible "Modo demostración: los datos no se guardan"** mientras se use `sessionStorage`.
+- [x] **`persist` versionado** (`version` + `migrate`). · D-020
+- [x] `AUTH_SECRET` obligatorio en producción: fallar al arrancar si falta. `auth/token.ts:29`
 
 ## Fase 1 · Legibilidad (identidad intacta)
 Objetivo: pasar la [lista de chequeo de DISENO.md](./DISENO.md#9-lista-de-chequeo-por-pantalla) en todas las pantallas existentes.

@@ -7,8 +7,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import type { Client, Invoice, Payment } from "@/lib/excaval/types";
-import { invoicePaidAmount, invoiceRemaining } from "@/lib/excaval/aggregates";
+import type { Client, InvoiceView, Payment } from "@/lib/excaval/types";
+import { formatShortDate } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
@@ -20,7 +20,7 @@ import {
   invoiceStatusTone,
 } from "@/components/shared/status-badge";
 
-function DetailHeader({ invoice }: { invoice: Invoice }) {
+function DetailHeader({ invoice }: { invoice: InvoiceView }) {
   return (
     <div className="flex items-center gap-2.5 border-b border-divider p-3.5">
       <Plate variant="dark" className="h-7 px-1.5">
@@ -40,7 +40,7 @@ function DetailBody({
   onMarkPaid,
   onAddAbono,
 }: {
-  invoice: Invoice;
+  invoice: InvoiceView;
   client: Client;
   payments: Payment[];
   onMarkPaid: (id: string) => void;
@@ -50,8 +50,7 @@ function DetailBody({
 
   const pending = invoice.status !== "PAID";
   const invoicePayments = payments.filter((p) => p.invoiceId === invoice.id);
-  const paidAmount = invoicePaidAmount(invoice.id, payments);
-  const remaining = invoiceRemaining(invoice, payments);
+  const { paidAmount, remaining } = invoice;
   const paidPct = invoice.amount > 0 ? Math.min(100, Math.round((paidAmount / invoice.amount) * 100)) : 0;
 
   function handleAbonoSubmit(amount: number, note?: string) {
@@ -77,30 +76,32 @@ function DetailBody({
       >
         <div className="flex items-center justify-between">
           <span className="font-heading text-[11px] font-semibold tracking-[.14em] text-text-3 uppercase">
-            Monto
+            {pending ? "Falta por cobrar" : "Monto"}
           </span>
           <StatusBadge tone={invoiceStatusTone(invoice)}>
             {invoiceStatusLabel(invoice)}
           </StatusBadge>
         </div>
         <div className="tabular font-heading mt-1 text-[34px] font-semibold text-ink">
-          <Money value={invoice.amount} />
+          <Money value={pending ? remaining : invoice.amount} />
         </div>
+        {pending ? (
+          <p className="text-[12px] text-text-3">
+            Total de la factura: <Money value={invoice.amount} className="text-[12px]" />
+          </p>
+        ) : null}
 
-        {paidAmount > 0 ? (
+        {pending && paidAmount > 0 ? (
           <div className="mt-3 border-t border-dashed border-divider-dash pt-3">
             <div className="flex items-center justify-between text-[12px] text-accent-ink">
               <span>
-                Abonado <Money value={paidAmount} className="text-[12px]" /> de{" "}
+                Abonó <Money value={paidAmount} className="text-[12px]" /> de{" "}
                 <Money value={invoice.amount} className="text-[12px]" />
               </span>
               <span className="tabular">{paidPct}%</span>
             </div>
             <div className="mt-1.5 h-2 border border-ink bg-paper">
               <div className="h-full bg-ink" style={{ width: `${paidPct}%` }} />
-            </div>
-            <div className="mt-1.5 text-[12px] text-accent-ink">
-              Saldo pendiente: <Money value={remaining} className="text-[12px]" />
             </div>
           </div>
         ) : null}
@@ -111,7 +112,7 @@ function DetailBody({
           <span className="font-heading text-[10.5px] font-semibold tracking-[.1em] text-text-3 uppercase">
             Emitida
           </span>
-          <p className="mt-0.5 text-[14.5px] text-ink">{invoice.date}</p>
+          <p className="mt-0.5 text-[14.5px] text-ink">{invoice.dateLabel}</p>
         </div>
         <div>
           <span className="font-heading text-[10.5px] font-semibold tracking-[.1em] text-text-3 uppercase">
@@ -123,7 +124,7 @@ function DetailBody({
               invoice.overdue ? "text-status-maintenance" : "text-ink"
             )}
           >
-            {invoice.due}
+            {invoice.dueLabel}
           </p>
         </div>
       </div>
@@ -140,7 +141,7 @@ function DetailBody({
                 className="flex items-center justify-between border border-divider p-2 text-[12.5px]"
               >
                 <span className="text-text-2">
-                  {p.date}
+                  {formatShortDate(p.date)}
                   {p.note ? ` · ${p.note}` : ""}
                 </span>
                 <span className="tabular font-heading font-semibold text-ink">
@@ -160,8 +161,8 @@ function DetailBody({
           <p className="font-heading text-sm font-semibold text-ink">Foto de la factura</p>
           <p className="mt-0.5 text-[12px] text-text-3">
             {invoice.photo
-              ? `Adjunta · tomada el ${invoice.date}`
-              : "Sin adjuntar — tócala para subirla"}
+              ? "Hay foto de la factura"
+              : "Sin foto. Subir fotos: próximamente"}
           </p>
         </div>
       </Blueprint>
@@ -171,11 +172,11 @@ function DetailBody({
       ) : pending ? (
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="outline" onClick={() => setShowAbonoForm(true)}>
-            Registrar abono
+            Anotar abono
           </Button>
           <Button type="button" className="gap-2" onClick={() => onMarkPaid(invoice.id)}>
             <Check className="h-4 w-4" strokeWidth={2.4} />
-            Marcar cobrada
+            Ya pagó todo
           </Button>
         </div>
       ) : null}
@@ -203,7 +204,7 @@ function DetailBody({
 }
 
 interface InvoiceDetailOverlayProps {
-  invoice: Invoice | null;
+  invoice: InvoiceView | null;
   client: Client | null;
   payments: Payment[];
   open: boolean;

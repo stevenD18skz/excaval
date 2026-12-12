@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import type { Client, Invoice } from "@/lib/excaval/types";
+import type { Client, InvoiceView } from "@/lib/excaval/types";
 import { initials } from "@/lib/excaval/format";
 import { Money } from "@/components/shared/money";
 import { SectionLabel } from "@/components/shared/section-label";
@@ -14,7 +14,7 @@ import {
 
 interface ClientDetailContentProps {
   client: Client;
-  invoices: Invoice[];
+  invoices: InvoiceView[];
   /** "sm": ficha en Sheet móvil · "lg": panel fijo del maestro/detalle de escritorio. */
   size?: "sm" | "lg";
   className?: string;
@@ -28,9 +28,7 @@ export function ClientDetailContent({
   className,
 }: ClientDetailContentProps) {
   const facturado = invoices.reduce((acc, i) => acc + i.amount, 0);
-  const pendiente = invoices
-    .filter((i) => i.status === "PENDING")
-    .reduce((acc, i) => acc + i.amount, 0);
+  const pendiente = invoices.reduce((acc, i) => acc + i.remaining, 0);
   const debe = pendiente > 0;
   const firstName = client.contact.split(" ")[0];
 
@@ -115,7 +113,7 @@ export function ClientDetailContent({
                   {inv.concept}
                 </span>
                 <span className="block text-[11px] text-text-3">
-                  {inv.date} · {invoiceStatusLabel(inv)}
+                  {inv.dateLabel} · {invoiceStatusLabel(inv)}
                 </span>
               </span>
               <span className="tabular font-heading shrink-0 text-[15px] font-semibold text-ink">

@@ -8,6 +8,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import type { Expense, Invoice, Machine, MachineStatus, MaintenanceRecord } from "@/lib/excaval/types";
 import { machineFinancialsFor, machineMovements } from "@/lib/excaval/aggregates";
 import { formatMoney } from "@/lib/excaval/money";
+import { formatShortDate } from "@/lib/excaval/dates";
 import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
 import { Money } from "@/components/shared/money";
@@ -172,7 +173,7 @@ function RendimientoTab({
                   </StatusBadge>
                 </div>
                 <div className="mt-1 text-[11.5px] text-text-3">
-                  Desde {r.startDate} · {r.estimatedDays} días est.
+                  Desde el {formatShortDate(r.startDate)} · {r.estimatedDays} días estimados
                   {r.cost > 0 ? ` · ${formatMoney(r.cost)}` : ""}
                   {r.hasInvoice ? " · con factura" : ""}
                 </div>

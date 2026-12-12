@@ -1,13 +1,27 @@
-import type { Expense, ExpenseCat, Invoice, Machine, MachineStatus, Payment } from "./types";
+import type {
+  Expense,
+  ExpenseCat,
+  Invoice,
+  InvoiceView,
+  Machine,
+  MachineStatus,
+  Payment,
+  PayrollEntry,
+} from "./types";
 import { EXPENSE_CAT_META } from "./types";
+import {
+  dueLabel,
+  formatLongDate,
+  formatShortDate,
+  lastMonths,
+  monthKey,
+  monthShortName,
+  type ISODate,
+  type MonthKey,
+  type PayrollPeriod,
+} from "./dates";
 
-export function sumInvoices(invoices: Invoice[]): number {
-  return invoices.reduce((acc, i) => acc + i.amount, 0);
-}
-
-export function sumExpenses(expenses: Expense[]): number {
-  return expenses.reduce((acc, e) => acc + e.amount, 0);
-}
+// ---------- Facturas: estado derivado de los abonos (D-004) ----------
 
 /** Suma de abonos ya registrados contra una factura puntual. */
 export function invoicePaidAmount(invoiceId: string, payments: Payment[]): number {
@@ -16,37 +30,148 @@ export function invoicePaidAmount(invoiceId: string, payments: Payment[]): numbe
     .reduce((acc, p) => acc + p.amount, 0);
 }
 
-/** Lo que falta por cobrar de una factura — 0 si ya está PAID. */
-export function invoiceRemaining(invoice: Invoice, payments: Payment[]): number {
-  if (invoice.status === "PAID") return 0;
-  return invoice.amount - invoicePaidAmount(invoice.id, payments);
+/** Calcula estado, saldo, mora y etiquetas de una factura a partir de sus abonos. */
+export function buildInvoiceView(
+  invoice: Invoice,
+  payments: Payment[],
+  todayIso: ISODate
+): InvoiceView {
+  const own = payments.filter((p) => p.invoiceId === invoice.id);
+  const paidAmount = own.reduce((acc, p) => acc + p.amount, 0);
+  const remaining = Math.max(0, invoice.amount - paidAmount);
+  const status = remaining === 0 ? "PAID" : paidAmount > 0 ? "PARTIAL" : "PENDING";
+  const paidOn =
+    status === "PAID" ? own.map((p) => p.date).sort().pop() : undefined;
+  const overdue = status !== "PAID" && invoice.dueOn < todayIso;
+
+  return {
+    ...invoice,
+    status,
+    paidAmount,
+    remaining,
+    overdue,
+    paidOn,
+    dateLabel: formatLongDate(invoice.issuedOn),
+    dueLabel: paidOn ? `Pagada el ${formatShortDate(paidOn)}` : dueLabel(invoice.dueOn, todayIso),
+  };
 }
 
-/** Por cobrar real: saldo pendiente de las facturas PENDING y PARTIAL (no el monto bruto). */
-export function porCobrar(invoices: Invoice[], payments: Payment[]): number {
+/** Vistas de todas las facturas, la más reciente primero. */
+export function buildInvoiceViews(
+  invoices: Invoice[],
+  payments: Payment[],
+  todayIso: ISODate
+): InvoiceView[] {
   return invoices
-    .filter((i) => i.status !== "PAID")
-    .reduce((acc, i) => acc + invoiceRemaining(i, payments), 0);
+    .map((i) => buildInvoiceView(i, payments, todayIso))
+    .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn));
 }
 
-export function nomina(expenses: Expense[]): number {
-  return expenses
-    .filter((e) => e.cat === "SUELDO")
-    .reduce((acc, e) => acc + e.amount, 0);
+/** Lo que falta por cobrar en total (saldo real, descontando abonos). */
+export function porCobrar(views: InvoiceView[]): number {
+  return views.reduce((acc, v) => acc + v.remaining, 0);
 }
 
-export function vencidas(invoices: Invoice[]): number {
-  return invoices.filter((i) => i.status !== "PAID" && i.overdue).length;
+export function vencidas(views: InvoiceView[]): number {
+  return views.filter((v) => v.overdue).length;
 }
 
-/** Orden por fecha corta tipo '22 jul' — mismo criterio en todas las listas de movimientos. */
-export function dayOf(dateStr: string): number {
-  return parseInt(dateStr, 10) || 0;
+// ---------- Periodos ----------
+
+function inMonth<T extends { date: ISODate }>(items: T[], key: MonthKey): T[] {
+  return items.filter((i) => monthKey(i.date) === key);
 }
 
-export function fleetCounts(
-  machines: Machine[]
-): Record<MachineStatus, number> {
+export function sumAmounts(items: { amount: number }[]): number {
+  return items.reduce((acc, i) => acc + i.amount, 0);
+}
+
+export interface MonthSummary {
+  key: MonthKey;
+  /** `dic` */
+  label: string;
+  /** Plata que entró: abonos y pagos recibidos en el mes. COP. */
+  entro: number;
+  /** Plata que salió: gastos y sueldos pagados en el mes. COP. */
+  salio: number;
+}
+
+export function monthSummary(
+  key: MonthKey,
+  payments: Payment[],
+  expenses: Expense[]
+): MonthSummary {
+  return {
+    key,
+    label: monthShortName(key),
+    entro: sumAmounts(inMonth(payments, key)),
+    salio: sumAmounts(inMonth(expenses, key)),
+  };
+}
+
+/** Resumen de un mes: base caja, solo movimientos reales (D-005). */
+export function computeMonth(
+  key: MonthKey,
+  invoices: Invoice[],
+  payments: Payment[],
+  expenses: Expense[]
+) {
+  const monthPayments = inMonth(payments, key);
+  const monthExpenses = inMonth(expenses, key);
+  const entro = sumAmounts(monthPayments);
+  const salio = sumAmounts(monthExpenses);
+  const nominaMes = sumAmounts(monthExpenses.filter((e) => e.cat === "SUELDO"));
+
+  return {
+    key,
+    entro,
+    salio,
+    /** Entró − salió. No es la plata en el banco (D-005, D-007). */
+    balance: entro - salio,
+    pagosRecibidos: monthPayments.length,
+    gastos: monthExpenses.length,
+    nomina: nominaMes,
+    gastosOp: salio - nominaMes,
+    facturado: sumAmounts(invoices.filter((i) => monthKey(i.issuedOn) === key)),
+    expenses: monthExpenses,
+  };
+}
+
+/** Los últimos `n` meses (el actual incluido), del más antiguo al más reciente. */
+export function monthHistory(
+  todayIso: ISODate,
+  n: number,
+  payments: Payment[],
+  expenses: Expense[]
+): MonthSummary[] {
+  return lastMonths(todayIso, n).map((key) => monthSummary(key, payments, expenses));
+}
+
+// ---------- Nómina ----------
+
+export interface PayrollStatus extends PayrollEntry {
+  paid: boolean;
+  /** Gasto que registró el pago, si ya se pagó. */
+  expenseId?: string;
+}
+
+/** Quién ya cobró la quincena: se deduce de los gastos SUELDO de ese periodo. */
+export function payrollStatus(
+  payroll: PayrollEntry[],
+  expenses: Expense[],
+  period: PayrollPeriod
+): PayrollStatus[] {
+  return payroll.map((entry) => {
+    const expense = expenses.find(
+      (e) => e.payrollId === entry.id && e.payrollPeriod === period
+    );
+    return { ...entry, paid: !!expense, expenseId: expense?.id };
+  });
+}
+
+// ---------- Flota ----------
+
+export function fleetCounts(machines: Machine[]): Record<MachineStatus, number> {
   return {
     WORKING: machines.filter((m) => m.status === "WORKING").length,
     AVAILABLE: machines.filter((m) => m.status === "AVAILABLE").length,
@@ -54,57 +179,7 @@ export function fleetCounts(
   };
 }
 
-export interface MonthSummary {
-  month: string; // 'feb', 'mar', ...
-  ingresos: number; // millones COP
-  egresos: number; // millones COP
-}
-
-/** feb–jun 2026 hardcodeados; en producción vendrían del backend. */
-export const HISTORICAL_MONTHS: MonthSummary[] = [
-  { month: "feb", ingresos: 98, egresos: 71 },
-  { month: "mar", ingresos: 112, egresos: 80 },
-  { month: "abr", ingresos: 104, egresos: 76 },
-  { month: "may", ingresos: 127, egresos: 89 },
-  { month: "jun", ingresos: 118, egresos: 82 },
-];
-
-export function currentMonthLabel(): string {
-  return "jul";
-}
-
-export function computeAggregates(invoices: Invoice[], expenses: Expense[], payments: Payment[]) {
-  const ingresos = sumInvoices(invoices);
-  const egresos = sumExpenses(expenses);
-  const neta = ingresos - egresos;
-  const pendiente = porCobrar(invoices, payments);
-  const cobrado = ingresos - pendiente;
-  const nominaTotal = nomina(expenses);
-  const gastosOp = egresos - nominaTotal;
-  const margen = ingresos > 0 ? Math.round((neta / ingresos) * 100) : 0;
-
-  const chart: MonthSummary[] = [
-    ...HISTORICAL_MONTHS,
-    {
-      month: currentMonthLabel(),
-      ingresos: Math.round(ingresos / 1e6),
-      egresos: Math.round(egresos / 1e6),
-    },
-  ];
-
-  return {
-    ingresos,
-    egresos,
-    neta,
-    porCobrar: pendiente,
-    cobrado,
-    nomina: nominaTotal,
-    gastosOp,
-    margen,
-    vencidas: vencidas(invoices),
-    chart,
-  };
-}
+// ---------- Desglose de gastos ----------
 
 export interface BreakdownItem {
   cat: ExpenseCat;
@@ -135,12 +210,10 @@ const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
 
 /** "A dónde se fue el dinero": desglose de egresos por categoría, en orden fijo. */
 export function expenseBreakdown(expenses: Expense[]): BreakdownItem[] {
-  const total = sumExpenses(expenses);
+  const total = sumAmounts(expenses);
   const byCat = BREAKDOWN_ORDER.map((cat) => ({
     cat,
-    amount: expenses
-      .filter((e) => e.cat === cat)
-      .reduce((acc, e) => acc + e.amount, 0),
+    amount: sumAmounts(expenses.filter((e) => e.cat === cat)),
   }));
   const max = Math.max(...byCat.map((c) => c.amount), 1);
 
@@ -154,10 +227,14 @@ export function expenseBreakdown(expenses: Expense[]): BreakdownItem[] {
   }));
 }
 
+// ---------- Rentabilidad por máquina ----------
+
 export interface MachineFinancials {
   code: string;
   name: string;
+  /** Lo facturado por la máquina (cobrado o no). */
   ingresos: number;
+  /** Gastos atribuidos a la máquina. */
   egresos: number;
   neta: number;
   margen: number;
@@ -168,12 +245,8 @@ function financialsForCode(
   invoices: Invoice[],
   expenses: Expense[]
 ): Omit<MachineFinancials, "code" | "name"> {
-  const ingresos = invoices
-    .filter((i) => i.machineCode === code)
-    .reduce((acc, i) => acc + i.amount, 0);
-  const egresos = expenses
-    .filter((e) => e.machine === code)
-    .reduce((acc, e) => acc + e.amount, 0);
+  const ingresos = sumAmounts(invoices.filter((i) => i.machineCode === code));
+  const egresos = sumAmounts(expenses.filter((e) => e.machine === code));
   const neta = ingresos - egresos;
   return {
     ingresos,
@@ -183,7 +256,7 @@ function financialsForCode(
   };
 }
 
-/** Cuánto ha generado y gastado cada máquina — atribución por Invoice.machineCode / Expense.machine. */
+/** Cuánto ha facturado y gastado cada máquina — atribución por Invoice.machineCode / Expense.machine. */
 export function machineFinancials(
   machines: Machine[],
   invoices: Invoice[],
@@ -213,7 +286,7 @@ export interface MachineMovement {
   title: string;
   sub: string;
   amount: number;
-  day: number;
+  date: ISODate;
   href: string;
 }
 
@@ -230,9 +303,9 @@ export function machineMovements(
       id: i.id,
       code: "FAC",
       title: i.concept,
-      sub: `Ingreso · ${i.date.replace(" 2026", "")}`,
+      sub: `Facturado · ${formatShortDate(i.issuedOn)}`,
       amount: i.amount,
-      day: dayOf(i.date),
+      date: i.issuedOn,
       href: `/cuentas?factura=${i.id}`,
     }));
 
@@ -243,11 +316,11 @@ export function machineMovements(
       id: e.id,
       code: EXPENSE_CAT_META[e.cat].code,
       title: e.desc,
-      sub: `${EXPENSE_CAT_META[e.cat].label} · ${e.date}`,
+      sub: `${EXPENSE_CAT_META[e.cat].label} · ${formatShortDate(e.date)}`,
       amount: e.amount,
-      day: dayOf(e.date),
+      date: e.date,
       href: `/salidas?cat=${e.cat}`,
     }));
 
-  return [...income, ...expense].sort((a, b) => b.day - a.day);
+  return [...income, ...expense].sort((a, b) => b.date.localeCompare(a.date));
 }

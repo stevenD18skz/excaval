@@ -10,7 +10,8 @@ import { ClientDetailContent } from "@/components/features/clients/client-detail
 import { Blueprint } from "@/components/shared/blueprint";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useExcavalStore } from "@/lib/excaval/store";
-import type { Client, Invoice } from "@/lib/excaval/types";
+import type { Client, InvoiceView } from "@/lib/excaval/types";
+import { useInvoiceViews } from "@/lib/excaval/use-views";
 
 function buildHref(base: string, params: URLSearchParams) {
   const qs = params.toString();
@@ -27,12 +28,11 @@ function matchesQuery(client: Client, query: string): boolean {
   );
 }
 
-function statsFor(clientId: string, invoices: Invoice[]) {
+function statsFor(clientId: string, invoices: InvoiceView[]) {
   const clientInvoices = invoices.filter((i) => i.clientId === clientId);
   const facturado = clientInvoices.reduce((acc, i) => acc + i.amount, 0);
-  const porCobrar = clientInvoices
-    .filter((i) => i.status === "PENDING")
-    .reduce((acc, i) => acc + i.amount, 0);
+  // Saldo real: incluye facturas con abono parcial (antes se ignoraban y el cliente salía "Al día").
+  const porCobrar = clientInvoices.reduce((acc, i) => acc + i.remaining, 0);
   return { facturado, porCobrar, servicesCount: clientInvoices.length };
 }
 
@@ -44,7 +44,7 @@ export function ClientesView() {
   const selectedId = searchParams.get("cliente");
 
   const clients = useExcavalStore((s) => s.clients);
-  const invoices = useExcavalStore((s) => s.invoices);
+  const invoices = useInvoiceViews();
 
   function setParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());

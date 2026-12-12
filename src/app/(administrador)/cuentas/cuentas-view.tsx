@@ -12,7 +12,10 @@ import { InvoiceRow } from "@/components/features/invoices/invoice-row";
 import { InvoiceDetailOverlay } from "@/components/features/invoices/invoice-detail-overlay";
 import { showActionToast } from "@/components/layout/action-toast";
 import { useExcavalStore } from "@/lib/excaval/store";
-import { invoicePaidAmount, porCobrar, sumInvoices, vencidas } from "@/lib/excaval/aggregates";
+import { computeMonth, porCobrar, vencidas } from "@/lib/excaval/aggregates";
+import { monthKey, monthName, monthYearLabel, today } from "@/lib/excaval/dates";
+import { formatMoney } from "@/lib/excaval/money";
+import { useInvoiceViews } from "@/lib/excaval/use-views";
 
 type Filter = "todas" | "pagadas" | "pendientes";
 
@@ -28,7 +31,9 @@ export function CuentasView() {
   const filter = ((searchParams.get("filter") as Filter) || "todas") as Filter;
   const facturaId = searchParams.get("factura");
 
-  const invoices = useExcavalStore((s) => s.invoices);
+  const rawInvoices = useExcavalStore((s) => s.invoices);
+  const expenses = useExcavalStore((s) => s.expenses);
+  const invoices = useInvoiceViews();
   const clients = useExcavalStore((s) => s.clients);
   const payments = useExcavalStore((s) => s.payments);
   const markInvoicePaid = useExcavalStore((s) => s.markInvoicePaid);
@@ -59,9 +64,11 @@ export function CuentasView() {
   }
 
   function handleMarkPaid(id: string) {
-    markInvoicePaid(id);
+    const payment = markInvoicePaid(id);
+    if (!payment) return;
+    const inv = invoices.find((i) => i.id === id);
     showActionToast(
-      `Factura ${id} marcada como cobrada. Ingreso confirmado en el libro.`,
+      `Pago de ${formatMoney(payment.amount)} anotado${inv ? ` · ${clientName(inv.clientId)} quedó al día` : ""}.`,
       () => undoInvoicePaid(id)
     );
     if (facturaId === id) closeDetail();
@@ -79,14 +86,19 @@ export function CuentasView() {
     return true;
   });
 
-  const facturado = sumInvoices(invoices);
-  const pendienteTotal = porCobrar(invoices, payments);
-  const cobrado = facturado - pendienteTotal;
+  const hoy = today();
+  const mes = computeMonth(monthKey(hoy), rawInvoices, payments, expenses);
+  const mesNombre = monthName(monthKey(hoy));
+  const pendienteTotal = porCobrar(invoices);
   const vencidasCount = vencidas(invoices);
 
   function handleAddAbono(id: string, amount: number, note?: string) {
-    addAbono(id, amount, note);
-    showActionToast(`Abono registrado en ${id}. Saldo actualizado en el libro de cuentas.`);
+    const payment = addAbono(id, amount, note);
+    if (!payment) {
+      showActionToast("No se pudo anotar el abono: revisa que el monto no supere lo que falta.");
+      return;
+    }
+    showActionToast(`Abono de ${formatMoney(payment.amount)} anotado. Saldo actualizado.`);
   }
 
   const segmentedOptions = [
@@ -113,10 +125,10 @@ export function CuentasView() {
 
           <div className="grid grid-cols-2 gap-2.5">
             <StatCard
-              label="Cobrado en julio"
+              label={`Cobrado en ${mesNombre}`}
               value={
                 <span className="text-status-working-text">
-                  <Money value={cobrado} />
+                  <Money value={mes.entro} />
                 </span>
               }
             />
@@ -141,7 +153,6 @@ export function CuentasView() {
                 invoice={inv}
                 clientName={clientName(inv.clientId)}
                 href={invoiceHref(inv.id)}
-                paidAmount={invoicePaidAmount(inv.id, payments)}
               />
             ))}
           </div>
@@ -150,18 +161,18 @@ export function CuentasView() {
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Libro de cuentas digital · julio 2026" />
+        <DesktopTopbar title={`Libro de cuentas · ${monthYearLabel(monthKey(hoy))}`} />
 
         <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
           <div className="flex flex-col gap-4">
             <div className="grid grid-cols-3 gap-3.5">
-              <StatCard label="Facturado en julio" value={<Money value={facturado} />} />
+              <StatCard label={`Facturado en ${mesNombre}`} value={<Money value={mes.facturado} />} />
               <StatCard
-                label="Cobrado"
+                label={`Cobrado en ${mesNombre}`}
                 labelClassName="text-status-working"
                 value={
                   <span className="text-status-working-text">
-                    <Money value={cobrado} />
+                    <Money value={mes.entro} />
                   </span>
                 }
               />
@@ -189,7 +200,7 @@ export function CuentasView() {
               />
               <span className="h-px flex-1 bg-divider" />
               <span className="shrink-0 text-[12px] text-text-3">
-                Seguimiento automatizado · toca una fila para ver el papel
+                Toca una fila para ver el detalle
               </span>
             </div>
 
@@ -201,7 +212,6 @@ export function CuentasView() {
                   clientName={clientName(inv.clientId)}
                   detailHref={invoiceHref(inv.id)}
                   onMarkPaid={handleMarkPaid}
-                  paidAmount={invoicePaidAmount(inv.id, payments)}
                 />
               ))}
             </div>

@@ -1,3 +1,17 @@
+import {
+  addDays,
+  daysBetween,
+  firstDayOfMonth,
+  lastDayOfMonth,
+  monthKey,
+  payrollPeriodEnd,
+  payrollPeriodLabel,
+  payrollPeriodOf,
+  previousPayrollPeriod,
+  shiftMonth,
+  today,
+  type ISODate,
+} from "./dates";
 import type {
   Client,
   Expense,
@@ -47,6 +61,36 @@ export const clients: Client[] = [
   },
 ];
 
+// ---------- Fechas de los datos de ejemplo ----------
+//
+// Los ejemplos se arman alrededor de "hoy" (dates.ts) para que siempre haya
+// movimientos en el mes actual y en el anterior, una factura vencida, una por
+// vencer esta semana, un abono parcial y una quincena con un operario pendiente.
+// Ver DECISIONES D-020.
+
+const HOY = today();
+const INICIO_MES = firstDayOfMonth(HOY);
+const MES_ANTERIOR = `${shiftMonth(monthKey(HOY), -1)}-01`;
+
+/**
+ * Un día de este mes, `n` días antes de hoy en una escala de 30. Si el mes va
+ * corto (hoy es día 5), se reparten proporcionalmente entre el día 1 y hoy en
+ * vez de amontonarse todos en el día 1.
+ */
+function esteMes(n: number): ISODate {
+  const transcurridos = daysBetween(INICIO_MES, HOY);
+  return addDays(HOY, -Math.round((Math.min(n, 30) * transcurridos) / 30));
+}
+
+/** Día `day` del mes anterior. */
+function mesAnterior(day: number): ISODate {
+  const last = Number(lastDayOfMonth(MES_ANTERIOR).slice(8, 10));
+  return `${MES_ANTERIOR.slice(0, 8)}${String(Math.min(day, last)).padStart(2, "0")}`;
+}
+
+const haceDias = (n: number) => addDays(HOY, -n);
+const enDias = (n: number) => addDays(HOY, n);
+
 export const invoices: Invoice[] = [
   {
     id: "FAC-0182",
@@ -54,10 +98,8 @@ export const invoices: Invoice[] = [
     machineCode: "EX-01",
     concept: "Alquiler excavadora EX-01 · 240 h · Vía Rionegro–La Ceja",
     amount: 28_400_000,
-    status: "PARTIAL",
-    date: "12 jul 2026",
-    due: "Vencida 12 días",
-    overdue: true,
+    issuedOn: haceDias(30),
+    dueOn: haceDias(12),
     photo: true,
   },
   {
@@ -66,10 +108,8 @@ export const invoices: Invoice[] = [
     machineCode: "MN-01",
     concept: "Nivelación de vía · motoniveladora MN-01 · 96 h",
     amount: 14_680_000,
-    status: "PENDING",
-    date: "18 jul 2026",
-    due: "Vence 28 jul",
-    overdue: false,
+    issuedOn: haceDias(8),
+    dueOn: enDias(2),
     photo: false,
   },
   {
@@ -78,10 +118,8 @@ export const invoices: Invoice[] = [
     machineCode: "VQ-02",
     concept: "Transporte de material · volqueta VQ-02 · 38 viajes",
     amount: 11_000_000,
-    status: "PARTIAL",
-    date: "20 jul 2026",
-    due: "Vence 30 jul",
-    overdue: false,
+    issuedOn: haceDias(6),
+    dueOn: enDias(4),
     photo: false,
   },
   {
@@ -90,10 +128,8 @@ export const invoices: Invoice[] = [
     machineCode: "RD-01",
     concept: "Compactación con rodillo RD-01 · 60 h",
     amount: 9_200_000,
-    status: "PAID",
-    date: "8 jul 2026",
-    due: "Pagada 15 jul",
-    overdue: false,
+    issuedOn: haceDias(18),
+    dueOn: haceDias(4),
     photo: true,
   },
   {
@@ -102,10 +138,8 @@ export const invoices: Invoice[] = [
     machineCode: "RX-01",
     concept: "Alquiler retroexcavadora RX-01 · 180 h",
     amount: 21_500_000,
-    status: "PAID",
-    date: "3 jul 2026",
-    due: "Pagada 10 jul",
-    overdue: false,
+    issuedOn: haceDias(23),
+    dueOn: haceDias(9),
     photo: true,
   },
   {
@@ -114,57 +148,107 @@ export const invoices: Invoice[] = [
     machineCode: "CG-01",
     concept: "Cargador CG-01 · descapote 500 m³",
     amount: 7_620_000,
-    status: "PAID",
-    date: "1 jul 2026",
-    due: "Pagada 6 jul",
-    overdue: false,
+    issuedOn: haceDias(25),
+    dueOn: haceDias(11),
+    photo: true,
+  },
+  {
+    id: "FAC-0158",
+    clientId: "ceja",
+    machineCode: "RX-01",
+    concept: "Retroexcavadora RX-01 · redes de acueducto · 150 h",
+    amount: 18_900_000,
+    issuedOn: mesAnterior(2),
+    dueOn: mesAnterior(17),
+    photo: true,
+  },
+  {
+    id: "FAC-0151",
+    clientId: "rionegro",
+    machineCode: "MN-01",
+    concept: "Motoniveladora MN-01 · mantenimiento de vías veredales · 90 h",
+    amount: 12_400_000,
+    issuedOn: mesAnterior(1),
+    dueOn: mesAnterior(20),
     photo: true,
   },
 ];
 
-/** Abonos parciales ya registrados contra facturas PARTIAL del seed. */
+/**
+ * Abonos y pagos recibidos. Toda factura pagada tiene aquí el movimiento que la
+ * respalda: la plata que "entró" sale de esta lista, no de lo facturado (D-005).
+ */
 export const payments: Payment[] = [
-  {
-    id: "ABO-0001",
-    invoiceId: "FAC-0182",
-    amount: 10_000_000,
-    date: "20 jul",
-    note: "Anticipo a 30 días",
-  },
-  {
-    id: "ABO-0002",
-    invoiceId: "FAC-0191",
-    amount: 5_000_000,
-    date: "24 jul",
-    note: "Primer abono",
-  },
+  { id: "ABO-0001", invoiceId: "FAC-0182", amount: 10_000_000, date: esteMes(20), note: "Anticipo a 30 días" },
+  { id: "ABO-0002", invoiceId: "FAC-0191", amount: 5_000_000, date: esteMes(2), note: "Primer abono" },
+  { id: "ABO-0003", invoiceId: "FAC-0176", amount: 9_200_000, date: esteMes(11), note: "Pago total · transferencia" },
+  { id: "ABO-0004", invoiceId: "FAC-0170", amount: 21_500_000, date: esteMes(16), note: "Pago total · transferencia" },
+  { id: "ABO-0005", invoiceId: "FAC-0164", amount: 7_620_000, date: esteMes(20), note: "Pago total · efectivo" },
+  { id: "ABO-0006", invoiceId: "FAC-0158", amount: 18_900_000, date: mesAnterior(16), note: "Pago total · transferencia" },
+  { id: "ABO-0007", invoiceId: "FAC-0151", amount: 12_400_000, date: mesAnterior(25), note: "Pago total · transferencia" },
 ];
 
 export const payroll: PayrollEntry[] = [
-  { name: "Jhon Muñoz", role: "Operario excavadora EX-01", amount: 2_600_000, paid: true },
-  { name: "Andrés Ceballos", role: "Operario retroexcavadora RX-01", amount: 2_450_000, paid: true },
-  { name: "Wilmer Ospina", role: "Operario volqueta VQ-02", amount: 1_980_000, paid: true },
-  { name: "Sebastián Ríos", role: "Operario rodillo RD-01", amount: 1_850_000, paid: false },
-  { name: "Camilo Vélez", role: "Operario motoniveladora MN-01", amount: 2_120_000, paid: true },
+  { id: "op-munoz", name: "Jhon Muñoz", role: "Operario excavadora EX-01", amount: 2_600_000 },
+  { id: "op-ceballos", name: "Andrés Ceballos", role: "Operario retroexcavadora RX-01", amount: 2_450_000 },
+  { id: "op-ospina", name: "Wilmer Ospina", role: "Operario volqueta VQ-02", amount: 1_980_000 },
+  { id: "op-rios", name: "Sebastián Ríos", role: "Operario rodillo RD-01", amount: 1_850_000 },
+  { id: "op-velez", name: "Camilo Vélez", role: "Operario motoniveladora MN-01", amount: 2_120_000 },
 ];
 
-export const expenses: Expense[] = [
-  {
-    id: "GAS-0431",
+// ---------- Nómina de ejemplo ----------
+// Quincena actual: todos pagados menos Sebastián Ríos (queda pendiente para probar "Pagar").
+// Quincena anterior: los cinco pagados.
+
+const QUINCENA_ACTUAL = payrollPeriodOf(HOY);
+const QUINCENA_ANTERIOR = previousPayrollPeriod(QUINCENA_ACTUAL);
+
+function sueldo(
+  entry: PayrollEntry,
+  period: string,
+  date: ISODate,
+  id: string
+): Expense {
+  return {
+    id,
     cat: "SUELDO",
-    desc: "Nómina de operarios · 2da quincena",
-    amount: 11_000_000,
-    date: "25 jul",
+    desc: `Sueldo ${payrollPeriodLabel(period)} · ${entry.name}`,
+    amount: entry.amount,
+    date,
     machine: "—",
     photo: false,
-  },
+    payrollId: entry.id,
+    payrollPeriod: period,
+  };
+}
+
+const sueldosActuales = payroll
+  .filter((p) => p.id !== "op-rios")
+  .map((p, i) => sueldo(p, QUINCENA_ACTUAL, esteMes(1), `GAS-05${10 + i}`));
+
+const sueldosAnteriores = payroll.map((p, i) =>
+  sueldo(p, QUINCENA_ANTERIOR, payrollPeriodEnd(QUINCENA_ANTERIOR), `GAS-05${20 + i}`)
+);
+
+export const expenses: Expense[] = [
+  ...sueldosActuales,
+  ...sueldosAnteriores,
   {
     id: "GAS-0430",
     cat: "GASOLINA",
     desc: "Combustible flota · surtido semanal",
     amount: 4_600_000,
-    date: "22 jul",
+    date: esteMes(3),
     machine: "EX-01",
+    photo: true,
+  },
+  {
+    id: "GAS-0432",
+    cat: "REPARACION",
+    desc: "Cambio de bomba hidráulica · mantenimiento preventivo 18.000 h",
+    amount: 4_200_000,
+    date: esteMes(4),
+    machine: "EX-02",
     photo: true,
   },
   {
@@ -172,7 +256,7 @@ export const expenses: Expense[] = [
     cat: "REPUESTO",
     desc: "Cambio de filtros hidráulicos",
     amount: 2_450_000,
-    date: "20 jul",
+    date: esteMes(5),
     machine: "EX-01",
     photo: true,
   },
@@ -181,7 +265,7 @@ export const expenses: Expense[] = [
     cat: "REPARACION",
     desc: "Reparación sistema de frenos",
     amount: 3_100_000,
-    date: "18 jul",
+    date: esteMes(8),
     machine: "VQ-02",
     photo: true,
   },
@@ -190,7 +274,7 @@ export const expenses: Expense[] = [
     cat: "PUNTO",
     desc: "Papelería y viáticos de gerencia",
     amount: 620_000,
-    date: "16 jul",
+    date: esteMes(10),
     machine: "—",
     photo: false,
   },
@@ -199,7 +283,7 @@ export const expenses: Expense[] = [
     cat: "GASOLINA",
     desc: "Combustible motoniveladora",
     amount: 1_980_000,
-    date: "14 jul",
+    date: esteMes(12),
     machine: "MN-01",
     photo: true,
   },
@@ -208,17 +292,8 @@ export const expenses: Expense[] = [
     cat: "REPUESTO",
     desc: "Llantas rodillo RD-01",
     amount: 3_800_000,
-    date: "11 jul",
+    date: esteMes(15),
     machine: "RD-01",
-    photo: false,
-  },
-  {
-    id: "GAS-0424",
-    cat: "SUELDO",
-    desc: "Nómina de operarios · 1ra quincena",
-    amount: 11_000_000,
-    date: "10 jul",
-    machine: "—",
     photo: false,
   },
   {
@@ -226,19 +301,59 @@ export const expenses: Expense[] = [
     cat: "PUNTO",
     desc: "Alimentación cuadrilla obra Rionegro",
     amount: 480_000,
-    date: "6 jul",
+    date: esteMes(20),
     machine: "—",
     photo: false,
   },
   {
-    id: "GAS-0432",
-    cat: "REPARACION",
-    desc: "Cambio de bomba hidráulica · mantenimiento preventivo 18.000 h",
-    amount: 4_200_000,
-    date: "22 jul",
-    machine: "EX-02",
+    id: "GAS-0412",
+    cat: "GASOLINA",
+    desc: "Combustible flota · mes anterior",
+    amount: 5_100_000,
+    date: mesAnterior(6),
+    machine: "—",
     photo: true,
   },
+  {
+    id: "GAS-0409",
+    cat: "REPUESTO",
+    desc: "Mangueras hidráulicas retroexcavadora",
+    amount: 2_200_000,
+    date: mesAnterior(14),
+    machine: "RX-01",
+    photo: true,
+  },
+  {
+    id: "GAS-0405",
+    cat: "PUNTO",
+    desc: "Dotación y elementos de seguridad",
+    amount: 540_000,
+    date: mesAnterior(20),
+    machine: "—",
+    photo: false,
+  },
+  // Quincenas del mes anterior que no están desglosadas arriba.
+  ...(QUINCENA_ANTERIOR.startsWith(monthKey(HOY))
+    ? ["Q1", "Q2"].map((q, i) => ({
+        id: `GAS-040${i}`,
+        cat: "SUELDO" as const,
+        desc: `Nómina de operarios · ${payrollPeriodLabel(`${monthKey(MES_ANTERIOR)}-${q}`)}`,
+        amount: 11_000_000,
+        date: payrollPeriodEnd(`${monthKey(MES_ANTERIOR)}-${q}`),
+        machine: "—",
+        photo: false,
+      }))
+    : [
+        {
+          id: "GAS-0400",
+          cat: "SUELDO" as const,
+          desc: `Nómina de operarios · ${payrollPeriodLabel(`${monthKey(MES_ANTERIOR)}-Q1`)}`,
+          amount: 11_000_000,
+          date: payrollPeriodEnd(`${monthKey(MES_ANTERIOR)}-Q1`),
+          machine: "—",
+          photo: false,
+        },
+      ]),
 ];
 
 /**
@@ -431,7 +546,7 @@ export const maintenanceRecords: MaintenanceRecord[] = [
     id: "MNT-0001",
     machineCode: "VQ-02",
     reason: "Reparación sistema de frenos",
-    startDate: "18 jul",
+    startDate: esteMes(8),
     estimatedDays: 8,
     cost: 3_100_000,
     hasInvoice: true,
@@ -442,7 +557,7 @@ export const maintenanceRecords: MaintenanceRecord[] = [
     id: "MNT-0002",
     machineCode: "EX-02",
     reason: "Cambio de bomba hidráulica · mantenimiento preventivo 18.000 h",
-    startDate: "22 jul",
+    startDate: esteMes(4),
     estimatedDays: 5,
     cost: 4_200_000,
     hasInvoice: true,
@@ -460,6 +575,6 @@ export const quotes: Quote[] = [
     hours: 120,
     ratePerHour: 120_000,
     total: 14_400_000,
-    date: "15 jul",
+    date: esteMes(11),
   },
 ];

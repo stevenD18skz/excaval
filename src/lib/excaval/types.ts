@@ -1,3 +1,5 @@
+import type { ISODate, PayrollPeriod } from "./dates";
+
 export type MachineStatus = "WORKING" | "AVAILABLE" | "MAINTENANCE";
 export type InvoiceStatus = "PAID" | "PENDING" | "PARTIAL";
 export type ExpenseCat =
@@ -7,17 +9,36 @@ export type ExpenseCat =
   | "PUNTO"
   | "SUELDO";
 
+/**
+ * Factura (lo que un cliente nos debe). Solo guarda datos de origen: el estado,
+ * el saldo y la mora se calculan a partir de los abonos (ver InvoiceView y
+ * DECISIONES D-004). Nunca se marca "pagada" sin un Payment que lo respalde.
+ */
 export interface Invoice {
-  id: string; // 'FAC-0182'
+  id: string; // 'FAC-0182' — número del papel
   clientId: string;
   machineCode: string; // código de la máquina que generó el servicio, o '—'
   concept: string; // 'Alquiler excavadora EX-01 · 240 h · Vía Rionegro–La Ceja'
   amount: number; // COP, entero
-  status: InvoiceStatus;
-  date: string; // '12 jul 2026'
-  due: string; // 'Vence 28 jul' | 'Pagada 22 jul' | 'Vencida 12 días'
-  overdue: boolean; // solo aplica si status !== 'PAID'
+  issuedOn: ISODate;
+  dueOn: ISODate;
   photo: boolean; // ¿tiene foto de factura adjunta?
+}
+
+/** Factura con todo lo derivado de sus abonos y de la fecha de hoy. */
+export interface InvoiceView extends Invoice {
+  status: InvoiceStatus;
+  paidAmount: number;
+  /** Lo que falta por cobrar (0 si está pagada). */
+  remaining: number;
+  /** Vencida: tiene saldo y la fecha de vencimiento ya pasó. */
+  overdue: boolean;
+  /** Fecha del último abono, si está pagada. */
+  paidOn?: ISODate;
+  /** `12 jul 2026` */
+  dateLabel: string;
+  /** "Venció hace 12 días" · "Vence el viernes 28 jul (en 3 días)" · "Pagada el 15 jul" */
+  dueLabel: string;
 }
 
 /** Un abono parcial contra una factura — a veces el cliente paga por partes. */
@@ -25,7 +46,7 @@ export interface Payment {
   id: string; // 'ABO-0001'
   invoiceId: string;
   amount: number;
-  date: string; // '22 jul'
+  date: ISODate;
   note?: string;
 }
 
@@ -34,9 +55,12 @@ export interface Expense {
   cat: ExpenseCat;
   desc: string;
   amount: number;
-  date: string; // '22 jul'
+  date: ISODate;
   machine: string; // código de máquina o '—'
   photo: boolean;
+  /** Si es el sueldo de un operario: a quién y de qué quincena. */
+  payrollId?: string;
+  payrollPeriod?: PayrollPeriod;
 }
 
 export interface MachineSpec {
@@ -70,7 +94,7 @@ export interface MaintenanceRecord {
   id: string; // 'MNT-0001'
   machineCode: string;
   reason: string; // 'Cambio de orugas'
-  startDate: string; // '22 jul'
+  startDate: ISODate;
   estimatedDays: number;
   cost: number;
   hasInvoice: boolean;
@@ -87,7 +111,7 @@ export interface Quote {
   hours: number;
   ratePerHour: number;
   total: number;
-  date: string; // '22 jul'
+  date: ISODate;
 }
 
 export interface Client {
@@ -98,11 +122,12 @@ export interface Client {
   services: number;
 }
 
+/** Operario en nómina. Si ya se le pagó la quincena se deduce de los Expense SUELDO. */
 export interface PayrollEntry {
+  id: string;
   name: string;
   role: string; // 'Operario excavadora EX-01'
-  amount: number;
-  paid: boolean;
+  amount: number; // sueldo por quincena
 }
 
 export const EXPENSE_CAT_META: Record<

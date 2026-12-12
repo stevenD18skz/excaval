@@ -4,6 +4,7 @@ import type { Expense } from "@/lib/excaval/types";
 import { EXPENSE_CAT_META } from "@/lib/excaval/types";
 import { Plate, type PlateVariant } from "@/components/shared/plate";
 import { Money } from "@/components/shared/money";
+import { formatShortDate } from "@/lib/excaval/dates";
 
 const CAT_PLATE_VARIANT: Record<Expense["cat"], PlateVariant> = {
   GASOLINA: "accent",
@@ -37,7 +38,7 @@ export function ExpenseCard({ expense, size = "sm", className }: ExpenseCardProp
         </span>
         <span className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-text-3">
           <span className="truncate">
-            {expense.date} · {meta.label}
+            {formatShortDate(expense.date)} · {meta.label}
             {expense.machine !== "—" ? ` · ${expense.machine}` : ""}
           </span>
           {expense.photo ? (

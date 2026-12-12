@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import type { Invoice, MachineStatus } from "@/lib/excaval/types";
+import type { InvoiceView, MachineStatus } from "@/lib/excaval/types";
+
+type InvoiceState = Pick<InvoiceView, "status" | "overdue">;
 
 export type StatusTone = "working" | "available" | "maintenance" | "off";
 
@@ -53,13 +55,13 @@ export function machineStatusTone(status: MachineStatus): StatusTone {
   return MACHINE_STATUS_TONE[status];
 }
 
-export function invoiceStatusLabel(invoice: Invoice): string {
+export function invoiceStatusLabel(invoice: InvoiceState): string {
   if (invoice.status === "PAID") return "Pagada";
   if (invoice.overdue) return invoice.status === "PARTIAL" ? "Vencida · abono" : "Vencida";
   return invoice.status === "PARTIAL" ? "Abono parcial" : "Por cobrar";
 }
 
-export function invoiceStatusTone(invoice: Invoice): StatusTone {
+export function invoiceStatusTone(invoice: InvoiceState): StatusTone {
   if (invoice.status === "PAID") return "working";
   return invoice.overdue ? "maintenance" : "available";
 }
@@ -72,6 +74,6 @@ const TONE_BORDER_VAR: Record<StatusTone, string> = {
 };
 
 /** Color de borde de énfasis (border-left) según el estado de la factura. */
-export function invoiceBorderColor(invoice: Invoice): string {
+export function invoiceBorderColor(invoice: InvoiceState): string {
   return TONE_BORDER_VAR[invoiceStatusTone(invoice)];
 }

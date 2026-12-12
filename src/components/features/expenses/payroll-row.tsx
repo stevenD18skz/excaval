@@ -1,17 +1,20 @@
 import { cn } from "@/lib/utils";
-import type { PayrollEntry } from "@/lib/excaval/types";
+import type { PayrollStatus } from "@/lib/excaval/aggregates";
+import { Button } from "@/components/ui/button";
 import { initials } from "@/lib/excaval/format";
 import { Money } from "@/components/shared/money";
 import { StatusBadge } from "@/components/shared/status-badge";
 
 interface PayrollRowProps {
-  entry: PayrollEntry;
+  entry: PayrollStatus;
+  /** Si se pasa, el operario pendiente muestra el botón "Pagar". */
+  onPay?: (id: string) => void;
   size?: "sm" | "lg";
   className?: string;
 }
 
-/** Fila de operario: avatar con iniciales + nombre/rol + monto + estado de pago. */
-export function PayrollRow({ entry, size = "sm", className }: PayrollRowProps) {
+/** Fila de operario: avatar con iniciales + nombre/rol + monto + estado de pago (o botón Pagar). */
+export function PayrollRow({ entry, onPay, size = "sm", className }: PayrollRowProps) {
   const avatarSize = size === "lg" ? "h-[46px] w-[46px] text-sm" : "h-10 w-10 text-[14px]";
   const amountSize = size === "lg" ? "text-lg" : "text-base";
 
@@ -35,9 +38,15 @@ export function PayrollRow({ entry, size = "sm", className }: PayrollRowProps) {
         <span className={cn("tabular font-heading font-semibold text-ink", amountSize)}>
           <Money value={entry.amount} />
         </span>
-        <StatusBadge tone={entry.paid ? "working" : "available"} className="text-[10px]">
-          {entry.paid ? "Pagado" : "Pendiente"}
-        </StatusBadge>
+        {!entry.paid && onPay ? (
+          <Button type="button" className="min-h-10 px-4" onClick={() => onPay(entry.id)}>
+            Pagar
+          </Button>
+        ) : (
+          <StatusBadge tone={entry.paid ? "working" : "available"} className="text-[10px]">
+            {entry.paid ? "Pagado" : "Pendiente"}
+          </StatusBadge>
+        )}
       </span>
     </div>
   );

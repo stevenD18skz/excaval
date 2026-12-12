@@ -42,7 +42,6 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
   const [amountDigits, setAmountDigits] = useState("");
   const [desc, setDesc] = useState("");
   const [machine, setMachine] = useState<string | null>(null);
-  const [photo, setPhoto] = useState(false);
 
   const amount = digitsToAmount(amountDigits);
   const step2Valid = amount > 0 && desc.trim().length > 2;
@@ -54,7 +53,7 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
 
   function handleSubmit() {
     if (!cat) return;
-    onSubmit({ cat, desc: desc.trim(), amount, machine: machine ?? "—", photo });
+    onSubmit({ cat, desc: desc.trim(), amount, machine: machine ?? "—", photo: false });
   }
 
   return (
@@ -189,21 +188,23 @@ function ExpenseFormBody({ machineCodes, onSubmit }: ExpenseFormBodyProps) {
             </p>
 
             <div className="mt-4 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
-              <button
-                type="button"
-                onClick={() => setPhoto((p) => !p)}
-                className={cn(
-                  "flex min-h-[76px] items-center gap-3 border border-ink p-3",
-                  photo ? "bg-accent-100" : "bg-paper"
-                )}
+              {/* La foto real llega con Supabase Storage (ROADMAP Fase 2, D-017). */}
+              <div
+                aria-disabled
+                className="flex min-h-[76px] items-center gap-3 border border-dashed border-divider-strong bg-surface p-3"
               >
                 <span className="doc-hatch flex h-[60px] w-[52px] shrink-0 items-center justify-center border border-ink">
                   <Camera className="h-6 w-6 text-ink" strokeWidth={1.6} />
                 </span>
-                <span className="font-heading text-sm font-semibold text-ink">
-                  {photo ? "Recibo adjunto" : "Tomar foto del recibo"}
+                <span>
+                  <span className="block font-heading text-sm font-semibold text-ink">
+                    Foto del recibo: próximamente
+                  </span>
+                  <span className="mt-0.5 block text-[12.5px] text-text-3">
+                    Por ahora guarda el papel. El gasto queda marcado sin foto.
+                  </span>
                 </span>
-              </button>
+              </div>
 
               <div className="border border-ink bg-surface p-3">
                 <dl className="flex flex-col gap-2 text-[12.5px]">

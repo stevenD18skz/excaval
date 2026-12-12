@@ -14,7 +14,15 @@ import { showActionToast } from "@/components/layout/action-toast";
 import { Button } from "@/components/ui/button";
 import { useExcavalStore, type NewExpenseInput } from "@/lib/excaval/store";
 import { payroll } from "@/lib/excaval/seed-data";
-import { nomina, sumExpenses } from "@/lib/excaval/aggregates";
+import { computeMonth, payrollStatus } from "@/lib/excaval/aggregates";
+import {
+  monthKey,
+  monthName,
+  monthYearLabel,
+  payrollPeriodLabel,
+  payrollPeriodOf,
+  today,
+} from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { EXPENSE_CAT_META, type ExpenseCat } from "@/lib/excaval/types";
 import { cn } from "@/lib/utils";
@@ -39,7 +47,11 @@ export function SalidasView() {
 
   const expenses = useExcavalStore((s) => s.expenses);
   const machines = useExcavalStore((s) => s.machines);
+  const invoices = useExcavalStore((s) => s.invoices);
+  const payments = useExcavalStore((s) => s.payments);
   const addExpense = useExcavalStore((s) => s.addExpense);
+  const payPayroll = useExcavalStore((s) => s.payPayroll);
+  const undoExpense = useExcavalStore((s) => s.undoExpense);
 
   function setParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -71,7 +83,11 @@ export function SalidasView() {
   }
 
   function handleSaveExpense(input: NewExpenseInput) {
-    addExpense(input);
+    const expense = addExpense(input);
+    if (!expense) {
+      showActionToast("No se pudo guardar: revisa el monto y la descripción.");
+      return;
+    }
     setParams((params) => {
       params.delete("sheet");
       if (input.cat === "SUELDO") params.set("salidas", "sueldos");
@@ -81,19 +97,43 @@ export function SalidasView() {
     showActionToast(
       `Salida registrada · ${EXPENSE_CAT_META[input.cat].label} ${formatMoney(
         input.amount
-      )}. Egresos del mes actualizados.`
+      )}. Egresos del mes actualizados.`,
+      () => undoExpense(expense.id)
     );
   }
 
-  const egresosTotal = sumExpenses(expenses);
-  const nominaTotal = nomina(expenses);
-  const gastosOpTotal = egresosTotal - nominaTotal;
+  const hoy = today();
+  const mesKey = monthKey(hoy);
+  const mesNombre = monthName(mesKey);
+  const mes = computeMonth(mesKey, invoices, payments, expenses);
+  const egresosTotal = mes.salio;
+  const gastosOpTotal = mes.gastosOp;
 
-  const gastoExpenses = expenses.filter((e) => e.cat !== "SUELDO");
+  const quincena = payrollPeriodOf(hoy);
+  const quincenaLabel = payrollPeriodLabel(quincena);
+  const nominaEstado = payrollStatus(payroll, expenses, quincena);
+  const pagados = nominaEstado.filter((p) => p.paid);
+  const nominaQuincena = pagados.reduce((acc, p) => acc + p.amount, 0);
+  const nominaPendiente = nominaEstado
+    .filter((p) => !p.paid)
+    .reduce((acc, p) => acc + p.amount, 0);
+
+  function handlePay(payrollId: string) {
+    const expense = payPayroll(payrollId, quincena);
+    if (!expense) return;
+    const entry = payroll.find((p) => p.id === payrollId);
+    showActionToast(
+      `Sueldo de ${entry?.name ?? "operario"} pagado: ${formatMoney(expense.amount)}. Quedó anotado en Salidas.`,
+      () => undoExpense(expense.id)
+    );
+  }
+
+  const gastoExpenses = expenses
+    .filter((e) => e.cat !== "SUELDO")
+    .sort((a, b) => b.date.localeCompare(a.date));
   const filteredExpenses =
     catFilter === "todas" ? gastoExpenses : gastoExpenses.filter((e) => e.cat === catFilter);
 
-  const quincenas = expenses.filter((e) => e.cat === "SUELDO").length;
   const machineCodes = machines.map((m) => m.code);
 
   const tabOptions = [
@@ -114,7 +154,7 @@ export function SalidasView() {
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
-        <MobileHeader title="Control de salidas" meta="JULIO 2026" />
+        <MobileHeader title="Control de salidas" meta={monthYearLabel(mesKey).toUpperCase()} />
 
         <main className="flex flex-col gap-4 px-3.5 pt-4 pb-[130px]">
           <Segmented value={tab} onChange={setTab} options={tabOptions} tone="accent" />
@@ -152,20 +192,20 @@ export function SalidasView() {
             <>
               <Blueprint tone="dark" className="bg-ink p-4 text-paper">
                 <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
-                  Nómina de julio · Pagada
+                  Nómina · {quincenaLabel}
                 </span>
                 <div className="tabular font-heading mt-1 text-[31px] font-semibold">
-                  <Money value={nominaTotal} className="text-paper" />
+                  <Money value={nominaQuincena} className="text-paper" />
                 </div>
                 <div className="mt-1 text-xs text-text-on-dark">
-                  {payroll.length} operarios · {quincenas} quincena{quincenas === 1 ? "" : "s"} asentada
-                  {quincenas === 1 ? "" : "s"}
+                  Pagados {pagados.length} de {payroll.length} operarios
+                  {nominaPendiente > 0 ? ` · faltan ${formatMoney(nominaPendiente)}` : " · todos al día"}
                 </div>
               </Blueprint>
 
               <div className="flex flex-col gap-2.5">
-                {payroll.map((entry) => (
-                  <PayrollRow key={entry.name} entry={entry} />
+                {nominaEstado.map((entry) => (
+                  <PayrollRow key={entry.id} entry={entry} onPay={handlePay} />
                 ))}
               </div>
             </>
@@ -182,7 +222,7 @@ export function SalidasView() {
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Control de salidas · julio 2026" />
+        <DesktopTopbar title={`Control de salidas · ${monthYearLabel(mesKey)}`} />
 
         <main className="flex-1 overflow-y-auto px-[22px] py-[18px] pb-[26px]">
           <div className="flex flex-col gap-4">
@@ -205,7 +245,7 @@ export function SalidasView() {
             <div className="grid grid-cols-3 gap-3.5">
               <Blueprint tone="dark" className="bg-ink p-4 text-paper">
                 <span className="font-heading text-[11px] font-semibold tracking-[.16em] text-accent-500 uppercase">
-                  Total salidas del mes
+                  Salió en {mesNombre}
                 </span>
                 <div className="tabular font-heading mt-1 text-[32px] font-semibold">
                   <Money value={egresosTotal} className="text-paper" />
@@ -213,21 +253,25 @@ export function SalidasView() {
               </Blueprint>
               <div className="border border-divider p-3">
                 <span className="font-heading text-[10px] font-semibold tracking-[.14em] text-text-3 uppercase">
-                  Nómina de operarios
+                  Nómina · {quincenaLabel}
                 </span>
                 <div className="tabular font-heading mt-1.5 text-[30px] font-semibold text-ink">
-                  <Money value={nominaTotal} />
+                  <Money value={nominaQuincena} />
+                </div>
+                <div className="mt-1 text-[11px] text-text-3">
+                  Pagados {pagados.length} de {payroll.length}
+                  {nominaPendiente > 0 ? ` · faltan ${formatMoney(nominaPendiente)}` : ""}
                 </div>
               </div>
               <div className="border border-divider p-3">
                 <span className="font-heading text-[10px] font-semibold tracking-[.14em] text-text-3 uppercase">
-                  Gastos operativos
+                  Gastos de {mesNombre} (sin sueldos)
                 </span>
                 <div className="tabular font-heading mt-1.5 text-[30px] font-semibold text-ink">
                   <Money value={gastosOpTotal} />
                 </div>
                 <div className="mt-1 text-[11px] text-text-3">
-                  {gastoExpenses.length} gastos · repuestos, combustible, punto
+                  Repuestos, reparaciones, combustible y punto
                 </div>
               </div>
             </div>
@@ -262,8 +306,8 @@ export function SalidasView() {
               </>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                {payroll.map((entry) => (
-                  <PayrollRow key={entry.name} entry={entry} size="lg" />
+                {nominaEstado.map((entry) => (
+                  <PayrollRow key={entry.id} entry={entry} onPay={handlePay} size="lg" />
                 ))}
               </div>
             )}

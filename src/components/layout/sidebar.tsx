@@ -9,6 +9,7 @@ import { showActionToast } from "./action-toast";
 import { NAV_ITEMS } from "./nav-items";
 import { LogoutButton } from "./logout-button";
 import { HazardTape } from "./hazard-tape";
+import { formatLongDate, today } from "@/lib/excaval/dates";
 
 function isActive(pathname: string, href: string) {
   return pathname.startsWith(href);
@@ -21,7 +22,7 @@ export function Sidebar({ className }: { className?: string }) {
 
   function handleReset() {
     resetDemo();
-    showActionToast("Simulación reiniciada. Los datos de la empresa ficticia volvieron a su punto de partida.");
+    showActionToast("Demostración reiniciada: volvieron los datos de ejemplo.");
   }
 
   return (
@@ -64,7 +65,7 @@ export function Sidebar({ className }: { className?: string }) {
       <div className="mt-auto border-t border-ink-line">
         <HazardTape />
         <p className="px-[18px] pt-3 text-[11px] text-text-4">
-          Datos al 25 de julio · COP
+          Datos de ejemplo · hoy {formatLongDate(today())}
         </p>
         <button
           type="button"

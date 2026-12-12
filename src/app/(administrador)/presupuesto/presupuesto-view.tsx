@@ -15,6 +15,7 @@ import { MachinePhoto } from "@/components/features/machines/machine-photo";
 import { showActionToast } from "@/components/layout/action-toast";
 import { useExcavalStore } from "@/lib/excaval/store";
 import { formatMoney } from "@/lib/excaval/money";
+import { formatShortDate } from "@/lib/excaval/dates";
 import type { Machine, Quote } from "@/lib/excaval/types";
 
 function buildHref(base: string, params: URLSearchParams) {
@@ -194,7 +195,7 @@ function QuoteHistory({ quotes, machines }: { quotes: Quote[]; machines: Machine
                 {q.clientName}
               </span>
               <span className="block truncate text-[11px] text-text-3">
-                {machineName(q.machineCode)} · {q.hours} h × {formatMoney(q.ratePerHour)} · {q.date}
+                {machineName(q.machineCode)} · {q.hours} h × {formatMoney(q.ratePerHour)} · {formatShortDate(q.date)}
               </span>
             </span>
             <span className="tabular font-heading shrink-0 text-[15px] font-semibold text-ink">
