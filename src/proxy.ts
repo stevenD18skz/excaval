@@ -13,6 +13,8 @@ import { updateSession } from "@/lib/supabase/proxy";
 /** Prefijos que exigen sesión. Todo lo demás es público. */
 const RUTAS_PROTEGIDAS = [
   "/dashboard",
+  "/cobros",
+  "/pagos",
   "/cuentas",
   "/salidas",
   "/maquinas",

@@ -1,4 +1,4 @@
--- EXCAVAL · Pruebas de permisos por rol (Fase 2).
+-- EXCAVAL · Pruebas de permisos por rol (Fases 2 y 3).
 -- Corre contra la base de desarrollo con los datos de supabase/seed.sql y los tres
 -- usuarios de prueba. Todo pasa dentro de una transacción que se deshace al final:
 -- no deja rastro. Si algo falla, se detiene con "FALLO: …".
@@ -134,9 +134,9 @@ begin
   end if;
 
   -- Nómina: una vez por quincena.
-  perform public.pay_payroll(v_rios, '2026-12-01', gen_random_uuid());
+  perform public.pay_payroll(v_rios, '2026-10-01', gen_random_uuid());
   begin
-    perform public.pay_payroll(v_rios, '2026-12-01', gen_random_uuid());
+    perform public.pay_payroll(v_rios, '2026-10-01', gen_random_uuid());
     raise exception 'FALLO: pagó dos veces la misma quincena';
   exception when others then
     if sqlerrm like 'FALLO:%' or sqlerrm not like '%ya se le pagó%' then raise; end if;
@@ -163,6 +163,70 @@ select pg_temp.expect_error(
   $q$select public.create_receivable((select id from public.parties where name = 'Vialpisos Ltda.'), 'Prueba', 1000, '2026-11-10', '2026-11-20')$q$,
   'mes ya está cerrado', 'escribir en mes cerrado');
 select pg_temp.expect_error($q$select public.close_month('2026-12-01')$q$, 'ya terminaron', 'cerrar el mes en curso');
+
+-- ── Fase 3: algo por pagar, aprobación (D-014) y repeticiones (D-008) ───
+select pg_temp.act_as('secretary');
+create temp table t_f3 (k text primary key, v uuid) on commit drop;
+grant all on t_f3 to authenticated;
+do $$
+declare
+  v_ob uuid;
+begin
+  -- La secretaria anota una cuota mensual: queda por aprobar, con cuotas a 45 días.
+  v_ob := public.create_payable('PARQUEADERO', 'Parqueadero prueba', 250000, current_date + 3,
+                                gen_random_uuid(), null, null, null, 'monthly');
+  insert into t_f3 values ('cuota', v_ob);
+  if not (select needs_approval and approved_at is null from public.obligations where id = v_ob) then
+    raise exception 'FALLO: la cuota de la secretaria no quedó por aprobar';
+  end if;
+  if (select count(*) from public.obligations o
+      where o.recurrence_id = (select recurrence_id from public.obligations where id = v_ob)) < 2 then
+    raise exception 'FALLO: no se generaron las cuotas de los próximos 45 días';
+  end if;
+end $$;
+select pg_temp.expect_error(
+  $q$select public.record_settlement((select v from t_f3 where k = 'cuota'), 1000, gen_random_uuid())$q$,
+  'debe aprobar', 'secretaria paga lo no aprobado');
+select pg_temp.expect_error($q$select public.approve_obligation((select v from t_f3 where k = 'cuota'))$q$, 'rol no permite', 'secretaria se aprueba sola');
+select pg_temp.act_as('accountant');
+select pg_temp.expect_error($q$select public.create_payable('OTRO', 'x', 1000, current_date, gen_random_uuid())$q$, 'rol no permite', 'contador anota por pagar');
+select pg_temp.act_as('owner');
+do $$
+declare
+  v_ob uuid := (select v from t_f3 where k = 'cuota');
+  v_other uuid;
+begin
+  perform public.approve_obligation(v_ob);
+  if exists (select 1 from public.obligations o
+             where o.recurrence_id = (select recurrence_id from public.obligations where id = v_ob)
+               and o.approved_at is null) then
+    raise exception 'FALLO: aprobar no aprobó toda la serie';
+  end if;
+  -- Rechazo: queda anulada con el motivo.
+  v_other := public.create_payable('SERVICIOS', 'Internet', 180000, current_date + 5, gen_random_uuid());
+  -- Lo anotó un socio: ya está aprobado y no se puede "rechazar".
+  begin
+    perform public.reject_obligation(v_other, 'no');
+    raise exception 'FALLO: se rechazó algo que no esperaba aprobación';
+  exception when others then
+    if sqlerrm like 'FALLO:%' or sqlerrm not like '%no está esperando%' then raise; end if;
+  end;
+end $$;
+select pg_temp.act_as('secretary');
+do $$
+declare
+  v_ob uuid := public.create_payable('SERVICIOS', 'Plan celular', 90000, current_date + 5, gen_random_uuid());
+begin
+  insert into t_f3 values ('rechazar', v_ob);
+end $$;
+select pg_temp.act_as('owner');
+select public.reject_obligation((select v from t_f3 where k = 'rechazar'), 'Ese plan ya se canceló');
+do $$ begin
+  if not (select rejected and voided_at is not null and void_reason = 'Ese plan ya se canceló'
+          from public.obligations where id = (select v from t_f3 where k = 'rechazar')) then
+    raise exception 'FALLO: el rechazo no anuló con el motivo';
+  end if;
+end $$;
 
 reset role;
 select 'todas las pruebas pasaron' as resultado;

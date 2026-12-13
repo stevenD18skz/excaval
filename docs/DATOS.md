@@ -1,6 +1,6 @@
 # EXCAVAL — Modelo de datos y plan Supabase
 
-> **Estado: ejecutado en la base de desarrollo (Fase 2, dic 2026).** El esquema vive en `supabase/migrations/`; las diferencias con este diseño están en [DECISIONES.md](./DECISIONES.md) D-024 a D-027. Recordatorios y recurrencias (§7) siguen sin tablas: llegan en las Fases 3–4.
+> **Estado: ejecutado en la base de desarrollo (Fase 2, dic 2026).** El esquema vive en `supabase/migrations/`; las diferencias con este diseño están en [DECISIONES.md](./DECISIONES.md) D-024 a D-027. Fase 3: se agregaron `recurrences` (pagos que se repiten), la aprobación de lo que anota la secretaria (`needs_approval`, `approved_by/at`, `rejected`) y la idempotencia de cuentas (`request_id`); ver D-030 a D-032. Los recordatorios con la app cerrada (§7) llegan en la Fase 4.
 > Propuesta base de Codex, revisada por Claude y por los dos agentes en la ronda 2. Decisiones en [DECISIONES.md](./DECISIONES.md) (D-004, D-007, D-008, D-014, D-018).
 
 ---

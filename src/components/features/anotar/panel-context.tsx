@@ -1,0 +1,112 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { FormOverlay } from "@/components/features/forms/form-kit";
+import { GastoForm } from "./gasto-form";
+import { PorPagarForm, type PorPagarPrefill } from "./por-pagar-form";
+import { MePagaronForm } from "./me-pagaron-form";
+import { FacturaForm } from "./factura-form";
+import { YaPagueForm } from "./ya-pague-form";
+import { AnotarMenu } from "./anotar-menu";
+import { AvisosPanel } from "./avisos-panel";
+import { AprobacionesPanel } from "./aprobaciones-panel";
+import { PerfilPanel } from "./perfil-panel";
+import { ReasonForm } from "./reason-form";
+import { TelefonoForm } from "./telefono-form";
+import { OperarioForm } from "./operario-form";
+import { EstadoForm } from "./estado-form";
+import type { MachineStatus } from "@/lib/excaval/types";
+
+/**
+ * Todas las hojas del panel en un solo lugar: "＋ Anotar" y sus 5 opciones,
+ * "Ya pagué", la campana, las aprobaciones y el perfil. Cualquier pantalla las
+ * abre con `usePanel().open(...)`; se monta una sola a la vez.
+ */
+export type Panel =
+  | { kind: "menu" }
+  | { kind: "gasto" }
+  | { kind: "por-pagar"; prefill?: PorPagarPrefill }
+  | { kind: "me-pagaron"; invoiceId?: string }
+  | { kind: "factura"; clientId?: string }
+  | { kind: "ya-pague"; payableId: string }
+  | { kind: "avisos" }
+  | { kind: "aprobaciones" }
+  | { kind: "perfil" }
+  | { kind: "rechazar"; payableId: string }
+  | { kind: "anular"; settlementId: string; amount: number }
+  | { kind: "telefono"; clientId: string }
+  | { kind: "operario" }
+  | { kind: "estado"; code: string; preset?: MachineStatus };
+
+interface PanelApi {
+  open: (panel: Panel) => void;
+  close: () => void;
+}
+
+const PanelContext = createContext<PanelApi | null>(null);
+
+export function usePanel(): PanelApi {
+  const api = useContext(PanelContext);
+  if (!api) throw new Error("usePanel debe usarse dentro del panel (PanelProvider).");
+  return api;
+}
+
+export function PanelProvider({ children }: { children: ReactNode }) {
+  const [panel, setPanel] = useState<Panel | null>(null);
+  // Cada apertura monta el formulario de cero (sin restos del anterior).
+  const [instance, setInstance] = useState(0);
+
+  const open = useCallback((next: Panel) => {
+    setInstance((n) => n + 1);
+    setPanel(next);
+  }, []);
+  const close = useCallback(() => setPanel(null), []);
+  const api = useMemo(() => ({ open, close }), [open, close]);
+
+  return (
+    <PanelContext.Provider value={api}>
+      {children}
+      <FormOverlay
+        open={panel !== null}
+        onOpenChange={(o) => (o ? null : close())}
+        wide={panel?.kind === "aprobaciones" || panel?.kind === "avisos"}
+      >
+        {panel ? <PanelBody key={instance} panel={panel} api={api} /> : null}
+      </FormOverlay>
+    </PanelContext.Provider>
+  );
+}
+
+function PanelBody({ panel, api }: { panel: Panel; api: PanelApi }) {
+  const { open, close } = api;
+  switch (panel.kind) {
+    case "menu":
+      return <AnotarMenu onPick={open} onClose={close} />;
+    case "gasto":
+      return <GastoForm onDone={close} />;
+    case "por-pagar":
+      return <PorPagarForm onDone={close} prefill={panel.prefill} />;
+    case "me-pagaron":
+      return <MePagaronForm onDone={close} invoiceId={panel.invoiceId} onNewInvoice={() => open({ kind: "factura" })} />;
+    case "factura":
+      return <FacturaForm onDone={close} clientId={panel.clientId} />;
+    case "ya-pague":
+      return <YaPagueForm onDone={close} payableId={panel.payableId} />;
+    case "avisos":
+      return <AvisosPanel />;
+    case "aprobaciones":
+      return <AprobacionesPanel />;
+    case "perfil":
+      return <PerfilPanel />;
+    case "rechazar":
+      return <ReasonForm mode="rechazar" id={panel.payableId} onDone={close} />;
+    case "anular":
+      return <ReasonForm mode="anular" id={panel.settlementId} amount={panel.amount} onDone={close} />;
+    case "telefono":
+      return <TelefonoForm clientId={panel.clientId} onDone={close} />;
+    case "operario":
+      return <OperarioForm onDone={close} />;
+    case "estado":
+      return <EstadoForm code={panel.code} preset={panel.preset} onDone={close} />;
+  }
+}

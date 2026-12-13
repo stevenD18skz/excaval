@@ -1,10 +1,6 @@
-import { Suspense } from "react";
-import { SalidasView } from "./salidas-view";
+import { redirect } from "next/navigation";
 
+/** "Salidas" pasó a llamarse "Pagos" (D-009). */
 export default function SalidasPage() {
-  return (
-    <Suspense>
-      <SalidasView />
-    </Suspense>
-  );
+  redirect("/pagos?tab=gastos");
 }

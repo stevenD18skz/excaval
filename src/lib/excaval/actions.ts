@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { getMember } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import type { ExpenseCat, MachineStatus } from "./types";
+import { EXPENSE_CAT_META, type ExpenseCat, type Frequency, type MachineStatus, type PaymentMethod } from "./types";
 
 /**
  * Escrituras del panel. Cada una valida la sesión, llama una función de la base
@@ -47,6 +47,66 @@ async function run<T>(fn: (supabase: Supabase) => Promise<T>): Promise<ActionRes
 }
 
 class ActionError extends Error {}
+
+/** Foto o PDF ya subido por el navegador al bucket `soportes`. */
+export interface UploadedSupport {
+  key: string;
+  mime: string;
+  size: number;
+}
+
+const SUPPORT_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"]);
+
+function assertSupport(file: UploadedSupport): UploadedSupport {
+  if (
+    !file ||
+    typeof file.key !== "string" ||
+    !/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpg|pdf|png|webp)$/i.test(file.key) ||
+    !SUPPORT_MIMES.has(file.mime) ||
+    !Number.isSafeInteger(file.size) ||
+    file.size <= 0 ||
+    file.size > 10 * 1024 * 1024
+  ) {
+    throw new ActionError("No se pudo guardar la foto. Vuelve a tomarla.");
+  }
+  return file;
+}
+
+const METHODS = new Set<PaymentMethod>(["transferencia", "efectivo", "otro"]);
+function assertMethod(method: PaymentMethod | undefined, fallback: PaymentMethod = "efectivo"): PaymentMethod {
+  if (method === undefined) return fallback;
+  if (!METHODS.has(method)) throw new ActionError(GENERICO);
+  return method;
+}
+
+function assertDate(value: unknown, label = "la fecha"): string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) {
+    throw new ActionError(`Revisa ${label}.`);
+  }
+  return value;
+}
+
+function cleanText(value: unknown, max = 300): string {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+/** Cuelga un soporte de una cuenta (y del pago, si se da). Idempotente por la ruta del archivo. */
+async function attach(
+  supabase: Supabase,
+  obligationId: string,
+  file: UploadedSupport,
+  settlementId?: string
+): Promise<void> {
+  checkId(
+    await supabase.rpc("add_attachment", {
+      p_obligation_id: obligationId,
+      p_object_key: file.key,
+      p_mime_type: file.mime,
+      p_size_bytes: file.size,
+      p_settlement_id: settlementId,
+    })
+  );
+}
 
 /** Lanza un error con mensaje para el usuario si la llamada a la base falló. */
 function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {
@@ -140,13 +200,16 @@ export async function undoPayment(paymentId: string): Promise<ActionResult> {
 
 export interface NewExpenseInput {
   cat: ExpenseCat; // SUELDO no: la nómina se paga con payPayroll
-  desc: string;
+  desc: string; // si queda vacío y hay foto, se usa el nombre de la categoría
   amount: number;
   machine: string; // código de máquina o "—"
   photo: boolean;
+  method?: PaymentMethod;
+  date?: string; // YYYY-MM-DD; por defecto hoy
+  support?: UploadedSupport | null;
 }
 
-const EXPENSE_CATS = new Set(["REPUESTO", "REPARACION", "COMBUSTIBLE", "OTRO"]);
+const EXPENSE_CATS = new Set<string>(Object.keys(EXPENSE_CAT_META).filter((c) => c !== "SUELDO"));
 
 export async function createExpense(
   input: NewExpenseInput,
@@ -154,8 +217,10 @@ export async function createExpense(
 ): Promise<ActionResult<{ expenseId: string; amount: number }>> {
   return run(async (supabase) => {
     if (!EXPENSE_CATS.has(input.cat)) throw new ActionError("Elige en qué se gastó.");
-    const desc = String(input.desc ?? "").trim().slice(0, 300);
-    if (!desc) throw new ActionError("Escribe qué se compró o se pagó.");
+    const support = input.support ? assertSupport(input.support) : null;
+    const desc =
+      String(input.desc ?? "").trim().slice(0, 300) || (support ? EXPENSE_CAT_META[input.cat].label : "");
+    if (!desc) throw new ActionError("Sube la foto del recibo o escribe qué se compró.");
     const machineId =
       input.machine && input.machine !== "—" ? await machineIdByCode(supabase, input.machine) : undefined;
     const expenseId = checkId(
@@ -165,9 +230,12 @@ export async function createExpense(
         p_amount_cop: assertAmount(input.amount),
         p_request_id: assertUuid(requestId),
         p_machine_id: machineId,
-        p_paper_support: Boolean(input.photo),
+        p_paper_support: Boolean(support) || Boolean(input.photo),
+        p_method: assertMethod(input.method),
+        p_occurred_on: input.date ? assertDate(input.date) : undefined,
       })
     );
+    if (support) await attach(supabase, expenseId, support);
     return { expenseId, amount: input.amount };
   });
 }
@@ -204,11 +272,27 @@ export async function undoExpense(expenseId: string): Promise<ActionResult> {
 
 const STATUSES = new Set<MachineStatus>(["WORKING", "AVAILABLE", "MAINTENANCE"]);
 
-export async function setMachineStatus(code: string, status: MachineStatus): Promise<ActionResult> {
+export async function setMachineStatus(
+  code: string,
+  status: MachineStatus,
+  work?: { clientId: string; location: string }
+): Promise<ActionResult> {
   return run(async (supabase) => {
     if (!STATUSES.has(status)) throw new ActionError(GENERICO);
     const machineId = await machineIdByCode(supabase, code);
-    check(await supabase.rpc("set_machine_status", { p_machine_id: machineId, p_status: status }));
+    const location = work ? cleanText(work.location, 200) : "";
+    if (status === "WORKING" && work && location.length < 3) {
+      throw new ActionError("Escribe dónde va a trabajar la máquina.");
+    }
+    check(
+      await supabase.rpc("set_machine_status", {
+        p_machine_id: machineId,
+        p_status: status,
+        p_party_id: status === "WORKING" && work ? assertUuid(work.clientId) : undefined,
+        // Disponible = vuelve al patio (agy: "cliente Sin asignar, ubicación Patio EXCAVAL").
+        p_location: status === "AVAILABLE" ? "Patio EXCAVAL" : location || undefined,
+      })
+    );
     return null;
   });
 }
@@ -234,6 +318,7 @@ export interface NewMaintenanceInput {
   estimatedDays: number;
   cost: number;
   hasInvoice: boolean;
+  support?: UploadedSupport | null;
 }
 
 export async function startMaintenance(
@@ -249,17 +334,26 @@ export async function startMaintenance(
     }
     const cost = Number(input.cost);
     if (!Number.isSafeInteger(cost) || cost < 0) throw new ActionError("Revisa el costo.");
+    const support = input.support ? assertSupport(input.support) : null;
     const machineId = await machineIdByCode(supabase, input.machineCode);
-    check(
+    const recordId = checkId(
       await supabase.rpc("start_maintenance", {
         p_machine_id: machineId,
         p_reason: reason,
         p_estimated_days: days,
         p_cost_cop: cost,
-        p_paper_support: Boolean(input.hasInvoice),
+        p_paper_support: Boolean(support) || Boolean(input.hasInvoice),
         p_request_id: assertUuid(requestId),
       })
     );
+    if (support && cost > 0) {
+      const { data } = await supabase
+        .from("maintenance_records")
+        .select("obligation_id")
+        .eq("id", recordId)
+        .maybeSingle();
+      if (data?.obligation_id) await attach(supabase, data.obligation_id, support);
+    }
     return null;
   });
 }
@@ -284,6 +378,307 @@ export async function createQuote(input: NewQuoteInput): Promise<ActionResult> {
         p_customer_name: String(input.clientName ?? "").trim().slice(0, 200),
         p_hours: Math.round(hours * 100) / 100,
         p_rate_cop: assertAmount(input.ratePerHour),
+      })
+    );
+    return null;
+  });
+}
+
+// ── Fase 3: cobros ────────────────────────────────────────────────────────
+
+export interface PaymentDetails {
+  date?: string; // YYYY-MM-DD; por defecto hoy
+  method?: PaymentMethod;
+  note?: string;
+  support?: UploadedSupport | null;
+}
+
+/** "Me pagaron": abono o pago completo de una factura, con fecha, medio y comprobante. */
+export async function recordInvoicePayment(
+  invoiceId: string,
+  amount: number,
+  details: PaymentDetails,
+  requestId: string
+): Promise<ActionResult<{ paymentId: string; amount: number }>> {
+  return run(async (supabase) => {
+    const support = details.support ? assertSupport(details.support) : null;
+    const obligationId = assertUuid(invoiceId);
+    const paymentId = checkId(
+      await supabase.rpc("record_settlement", {
+        p_obligation_id: obligationId,
+        p_amount_cop: assertAmount(amount),
+        p_request_id: assertUuid(requestId),
+        p_note: cleanText(details.note, 500) || undefined,
+        p_method: assertMethod(details.method, "transferencia"),
+        p_occurred_on: details.date ? assertDate(details.date) : undefined,
+      })
+    );
+    if (support) await attach(supabase, obligationId, support, paymentId);
+    return { paymentId, amount };
+  });
+}
+
+export interface NewInvoiceInput {
+  clientId: string;
+  concept: string;
+  machine: string; // código o "—"
+  amount: number;
+  issuedOn: string;
+  dueOn: string;
+  reference: string;
+  support?: UploadedSupport | null;
+}
+
+export async function createInvoice(
+  input: NewInvoiceInput,
+  requestId: string
+): Promise<ActionResult<{ invoiceId: string }>> {
+  return run(async (supabase) => {
+    const support = input.support ? assertSupport(input.support) : null;
+    const concept = cleanText(input.concept);
+    if (concept.length < 3) throw new ActionError("Escribe qué trabajo se hizo.");
+    const machineId =
+      input.machine && input.machine !== "—" ? await machineIdByCode(supabase, input.machine) : undefined;
+    const invoiceId = checkId(
+      await supabase.rpc("create_receivable", {
+        p_party_id: assertUuid(input.clientId),
+        p_concept: concept,
+        p_amount_cop: assertAmount(input.amount),
+        p_issued_on: assertDate(input.issuedOn, "la fecha de la factura"),
+        p_due_on: assertDate(input.dueOn, "cuándo vence"),
+        p_reference: cleanText(input.reference, 40) || undefined,
+        p_machine_id: machineId,
+        p_paper_support: Boolean(support),
+        p_request_id: assertUuid(requestId),
+      })
+    );
+    if (support) await attach(supabase, invoiceId, support);
+    return { invoiceId };
+  });
+}
+
+// ── Fase 3: pagos ─────────────────────────────────────────────────────────
+
+const FREQUENCIES = new Set<Frequency>(["biweekly", "monthly", "yearly"]);
+
+export interface NewPayableInput {
+  cat: ExpenseCat;
+  concept: string; // vacío: se usa la categoría (y la placa)
+  amount: number;
+  dueOn: string;
+  partyId: string | null;
+  machine: string; // código o "—"
+  reference: string;
+  frequency: Frequency | null;
+  support?: UploadedSupport | null;
+}
+
+/** "Algo por pagar": una vez o una serie que se repite (D-008). */
+export async function createPayable(
+  input: NewPayableInput,
+  requestId: string
+): Promise<ActionResult<{ obligationId: string }>> {
+  return run(async (supabase) => {
+    if (!EXPENSE_CATS.has(input.cat)) throw new ActionError("Elige una categoría.");
+    if (input.frequency !== null && !FREQUENCIES.has(input.frequency)) throw new ActionError(GENERICO);
+    const support = input.support ? assertSupport(input.support) : null;
+    const machine = input.machine && input.machine !== "—" ? input.machine : null;
+    const concept =
+      cleanText(input.concept) ||
+      (machine ? `${EXPENSE_CAT_META[input.cat].label} · ${machine}` : EXPENSE_CAT_META[input.cat].label);
+    const obligationId = checkId(
+      await supabase.rpc("create_payable", {
+        p_category: input.cat,
+        p_concept: concept,
+        p_amount_cop: assertAmount(input.amount),
+        p_due_on: assertDate(input.dueOn, "cuándo vence"),
+        p_request_id: assertUuid(requestId),
+        p_party_id: input.partyId ? assertUuid(input.partyId) : undefined,
+        p_machine_id: machine ? await machineIdByCode(supabase, machine) : undefined,
+        p_reference: cleanText(input.reference, 40) || undefined,
+        p_frequency: input.frequency ?? undefined,
+      })
+    );
+    if (support) await attach(supabase, obligationId, support);
+    return { obligationId };
+  });
+}
+
+/** "Ya pagué": pago total o parcial de algo por pagar, con comprobante. */
+export async function payPayable(
+  obligationId: string,
+  amount: number,
+  details: PaymentDetails,
+  requestId: string
+): Promise<ActionResult<{ paymentId: string; amount: number }>> {
+  return run(async (supabase) => {
+    const support = details.support ? assertSupport(details.support) : null;
+    const id = assertUuid(obligationId);
+    const paymentId = checkId(
+      await supabase.rpc("record_settlement", {
+        p_obligation_id: id,
+        p_amount_cop: assertAmount(amount),
+        p_request_id: assertUuid(requestId),
+        p_note: cleanText(details.note, 500) || undefined,
+        p_method: assertMethod(details.method, "transferencia"),
+        p_occurred_on: details.date ? assertDate(details.date) : undefined,
+      })
+    );
+    if (support) await attach(supabase, id, support, paymentId);
+    return { paymentId, amount };
+  });
+}
+
+/** Subir el soporte que faltaba ("Sin soporte" → con foto). */
+export async function attachSupport(obligationId: string, support: UploadedSupport): Promise<ActionResult> {
+  return run(async (supabase) => {
+    await attach(supabase, assertUuid(obligationId), assertSupport(support));
+    return null;
+  });
+}
+
+/** URL temporal (10 min) para ver un soporte. Solo la consigue quien puede leerlo (RLS). */
+export async function supportUrl(attachmentId: string): Promise<ActionResult<{ url: string }>> {
+  const member = await getMember();
+  if (member === null || member === "sin-empresa") return { ok: false, error: SIN_SESION };
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("attachments")
+    .select("object_key")
+    .eq("id", assertUuidSafe(attachmentId))
+    .maybeSingle();
+  if (!data) return { ok: false, error: "No encontramos ese soporte." };
+  const { data: signed } = await supabase.storage.from("soportes").createSignedUrl(data.object_key, 600);
+  if (!signed?.signedUrl) return { ok: false, error: "No se pudo abrir el soporte. Intenta de nuevo." };
+  return { ok: true, data: { url: signed.signedUrl } };
+}
+
+function assertUuidSafe(value: unknown): string {
+  return isUuid(value) ? value : "00000000-0000-0000-0000-000000000000";
+}
+
+// ── Fase 3: aprobaciones (D-014) ──────────────────────────────────────────
+
+export async function approveObligation(obligationId: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(await supabase.rpc("approve_obligation", { p_obligation_id: assertUuid(obligationId) }));
+    return null;
+  });
+}
+
+export async function rejectObligation(obligationId: string, reason: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    const why = cleanText(reason, 300);
+    if (!why) throw new ActionError("Escribe por qué no se aprueba.");
+    check(await supabase.rpc("reject_obligation", { p_obligation_id: assertUuid(obligationId), p_reason: why }));
+    return null;
+  });
+}
+
+export async function reviewSettlement(settlementId: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(await supabase.rpc("review_settlement", { p_settlement_id: assertUuid(settlementId) }));
+    return null;
+  });
+}
+
+/** Un socio anula un pago (queda un movimiento contrario con el motivo). */
+export async function voidPayment(settlementId: string, reason: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    const why = cleanText(reason, 300);
+    if (!why) throw new ActionError("Escribe por qué se anula.");
+    check(
+      await supabase.rpc("reverse_settlement", { p_settlement_id: assertUuid(settlementId), p_reason: why })
+    );
+    return null;
+  });
+}
+
+export async function stopRecurrence(recurrenceId: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(await supabase.rpc("stop_recurrence", { p_recurrence_id: assertUuid(recurrenceId) }));
+    return null;
+  });
+}
+
+/** "Pagar quincena": a todos los operarios que faltan. Devuelve cuántos se pagaron. */
+export async function payPayrollAll(
+  period: string,
+  requestId: string
+): Promise<ActionResult<{ count: number }>> {
+  return run(async (supabase) => {
+    const match = /^(\d{4}-\d{2})-Q([12])$/.exec(period);
+    if (!match) throw new ActionError("Quincena no válida.");
+    const { data, error } = await supabase.rpc("pay_payroll_period", {
+      p_period_start: `${match[1]}-${match[2] === "1" ? "01" : "16"}`,
+      p_request_id: assertUuid(requestId),
+    });
+    check({ data, error });
+    return { count: data ?? 0 };
+  });
+}
+
+// ── Fase 3: personas ──────────────────────────────────────────────────────
+
+export interface NewPartyInput {
+  kind: "client" | "supplier" | "worker";
+  name: string;
+  phone?: string;
+  contact?: string;
+  taxId?: string;
+  jobTitle?: string;
+  payroll?: number;
+}
+
+export async function createParty(input: NewPartyInput): Promise<ActionResult<{ id: string; name: string }>> {
+  return run(async (supabase) => {
+    if (!["client", "supplier", "worker"].includes(input.kind)) throw new ActionError(GENERICO);
+    const name = cleanText(input.name, 120);
+    if (!name) throw new ActionError("Escribe el nombre.");
+    const phone = cleanText(input.phone, 20).replace(/[^\d+ ]/g, "");
+    if (phone && phone.replace(/\D/g, "").length < 7) throw new ActionError("Revisa el teléfono.");
+    if (input.kind === "worker" && !(Number.isSafeInteger(input.payroll) && (input.payroll ?? 0) > 0)) {
+      throw new ActionError("Escribe el sueldo por quincena.");
+    }
+    // Evita duplicados obvios (mismo nombre, mismo tipo).
+    const { data: same } = await supabase
+      .from("parties")
+      .select("id")
+      .eq("kind", input.kind)
+      .eq("active", true)
+      .ilike("name", name.replace(/[%_]/g, ""))
+      .limit(1);
+    if (same && same.length > 0) throw new ActionError(`Ya existe ${name}. Búscalo en la lista.`);
+    const id = checkId(
+      await supabase.rpc("create_party", {
+        p_kind: input.kind,
+        p_name: name,
+        p_phone: phone || undefined,
+        p_contact_name: cleanText(input.contact, 120) || undefined,
+        p_tax_id: cleanText(input.taxId, 30) || undefined,
+        p_job_title: cleanText(input.jobTitle, 120) || undefined,
+        p_payroll_amount_cop: input.kind === "worker" ? input.payroll : undefined,
+      })
+    );
+    return { id, name };
+  });
+}
+
+export async function updatePartyContact(
+  partyId: string,
+  name: string,
+  phone: string,
+  contact: string
+): Promise<ActionResult> {
+  return run(async (supabase) => {
+    const clean = cleanText(phone, 20).replace(/[^\d+ ]/g, "");
+    if (clean && clean.replace(/\D/g, "").length < 7) throw new ActionError("Revisa el teléfono.");
+    check(
+      await supabase.rpc("update_party", {
+        p_party_id: assertUuid(partyId),
+        p_name: cleanText(name, 120),
+        p_phone: clean || undefined,
+        p_contact_name: cleanText(contact, 120) || undefined,
       })
     );
     return null;

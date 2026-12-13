@@ -4,27 +4,55 @@ import { useMemo } from "react";
 import { showActionToast, showErrorToast } from "@/components/layout/action-toast";
 import {
   addAbono,
+  approveObligation,
+  attachSupport,
   createExpense,
+  createInvoice,
+  createParty,
+  createPayable,
   createQuote,
+  payPayable,
   payPayroll,
+  payPayrollAll,
+  recordInvoicePayment,
+  rejectObligation,
+  reviewSettlement,
   setMachinePhoto,
   setMachineStatus,
   settleInvoiceInFull,
   startMaintenance,
+  stopRecurrence,
   undoExpense,
   undoPayment,
+  updatePartyContact,
+  voidPayment,
   type NewExpenseInput,
+  type NewInvoiceInput,
   type NewMaintenanceInput,
+  type NewPartyInput,
+  type NewPayableInput,
   type NewQuoteInput,
+  type PaymentDetails,
+  type UploadedSupport,
 } from "./actions";
 import { canWrite, ROLE_LABEL } from "./data";
 import { useExcavalData } from "./data-context";
 import { payrollPeriodLabel, type PayrollPeriod } from "./dates";
 import { formatMoney } from "./money";
-import { EXPENSE_CAT_META, type MachineStatus } from "./types";
+import { formatShortDate } from "./dates";
+import { FREQUENCY_LABEL, type MachineStatus, type Payable, type ReviewItem } from "./types";
 import { newRequestId, perform } from "./use-actions";
 
-export type { NewExpenseInput, NewMaintenanceInput, NewQuoteInput };
+export type {
+  NewExpenseInput,
+  NewInvoiceInput,
+  NewMaintenanceInput,
+  NewPartyInput,
+  NewPayableInput,
+  NewQuoteInput,
+  PaymentDetails,
+  UploadedSupport,
+};
 
 /** Deshacer usa el mismo aviso: "Deshaciendo…" y luego "Listo". */
 function undoPaymentNow(paymentId: string, toastId: string | number) {
@@ -37,11 +65,11 @@ function undoPaymentNow(paymentId: string, toastId: string | number) {
   });
 }
 
-function undoExpenseNow(expenseId: string, toastId: string | number) {
+function undoExpenseNow(expenseId: string, toastId: string | number, what = "el gasto") {
   void perform({
     key: `deshacer:${expenseId}`,
     call: () => undoExpense(expenseId),
-    onSuccess: (_, id) => showActionToast("Listo: se deshizo el gasto.", undefined, id),
+    onSuccess: (_, id) => showActionToast(`Listo: se deshizo ${what}.`, undefined, id),
     saving: "Deshaciendo…",
     toastId: String(toastId),
   });
@@ -110,8 +138,11 @@ export function useExcavalActions() {
           call: () => createExpense(input, requestId),
           onSuccess: ({ expenseId, amount }, id) => {
             onDone?.();
+            const hasPhoto = Boolean(input.support) || input.photo;
             showActionToast(
-              `Gasto anotado: ${EXPENSE_CAT_META[input.cat].label}, ${formatMoney(amount)}.`,
+              me.role === "secretary"
+                ? `Gasto de ${formatMoney(amount)} guardado. Quedó por revisar por un socio.`
+                : `Gasto de ${formatMoney(amount)} guardado${hasPhoto ? "" : " sin soporte"}.`,
               (t) => undoExpenseNow(expenseId, t),
               id
             );
@@ -135,12 +166,26 @@ export function useExcavalActions() {
         });
       },
 
-      setMachineStatus(code: string, status: MachineStatus, label: string) {
+      setMachineStatus(
+        code: string,
+        status: MachineStatus,
+        label: string,
+        work?: { clientId: string; clientName: string; location: string },
+        onDone?: () => void
+      ) {
         if (denied()) return;
         void perform({
           key: `estado:${code}`,
-          call: () => setMachineStatus(code, status),
-          onSuccess: (_, id) => showActionToast(`${code} ahora está: ${label}.`, undefined, id),
+          call: () =>
+            setMachineStatus(code, status, work ? { clientId: work.clientId, location: work.location } : undefined),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(
+              work ? `${code} quedó trabajando con ${work.clientName}.` : `${code} ahora está: ${label}.`,
+              undefined,
+              id
+            );
+          },
         });
       },
 
@@ -177,6 +222,209 @@ export function useExcavalActions() {
           key: `cotizacion:${input.machineCode}`,
           call: () => createQuote(input),
           onSuccess: (_, id) => showActionToast(message, undefined, id),
+        });
+      },
+
+      // ── Fase 3 ──────────────────────────────────────────────────────────
+
+      /** "Me pagaron": abono o pago completo con fecha, medio y comprobante. */
+      recordInvoicePayment(
+        invoiceId: string,
+        clientName: string,
+        remaining: number,
+        amount: number,
+        details: PaymentDetails,
+        onDone?: () => void
+      ) {
+        if (denied()) return;
+        const requestId = newRequestId();
+        void perform({
+          key: `cobro:${invoiceId}`,
+          call: () => recordInvoicePayment(invoiceId, amount, details, requestId),
+          onSuccess: ({ paymentId }, id) => {
+            onDone?.();
+            showActionToast(
+              amount >= remaining
+                ? `Listo: ${clientName} pagó ${formatMoney(amount)}. La factura quedó al día.`
+                : `Abono de ${formatMoney(amount)} anotado. A ${clientName} le faltan ${formatMoney(remaining - amount)}.`,
+              (t) => undoPaymentNow(paymentId, t),
+              id
+            );
+          },
+        });
+      },
+
+      createInvoice(input: NewInvoiceInput, clientName: string, onDone?: () => void) {
+        if (denied()) return;
+        const requestId = newRequestId();
+        void perform({
+          key: "factura",
+          call: () => createInvoice(input, requestId),
+          onSuccess: ({ invoiceId }, id) => {
+            onDone?.();
+            showActionToast(
+              `Factura por ${formatMoney(input.amount)} guardada para ${clientName}.`,
+              (t) => undoExpenseNow(invoiceId, t, "la factura"),
+              id
+            );
+          },
+        });
+      },
+
+      createPayable(input: NewPayableInput, onDone?: () => void) {
+        if (denied()) return;
+        const requestId = newRequestId();
+        void perform({
+          key: "por-pagar",
+          call: () => createPayable(input, requestId),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(
+              me.role === "secretary"
+                ? `Pago de ${formatMoney(input.amount)} enviado. Un socio debe aprobarlo antes de pagarlo.`
+                : input.frequency
+                  ? `Pago de ${formatMoney(input.amount)} anotado. Se repetirá ${FREQUENCY_LABEL[input.frequency].toLowerCase()}.`
+                  : `Pago de ${formatMoney(input.amount)} anotado para el ${formatShortDate(input.dueOn)}.`,
+              undefined,
+              id
+            );
+          },
+        });
+      },
+
+      /** "Ya pagué": total o parcial, con comprobante. */
+      payPayable(payable: Payable, amount: number, details: PaymentDetails, onDone?: () => void) {
+        if (denied()) return;
+        const requestId = newRequestId();
+        void perform({
+          key: `pagar-cuenta:${payable.id}`,
+          call: () => payPayable(payable.id, amount, details, requestId),
+          onSuccess: ({ paymentId }, id) => {
+            onDone?.();
+            const left = payable.remaining - amount;
+            showActionToast(
+              me.role === "secretary"
+                ? `Pago de ${formatMoney(amount)} registrado. Quedó por revisar por un socio.`
+                : left > 0
+                  ? `Pago parcial de ${formatMoney(amount)} registrado. Faltan ${formatMoney(left)}.`
+                  : `Pago de ${formatMoney(amount)} registrado. Cuenta al día.`,
+              (t) => undoPaymentNow(paymentId, t),
+              id
+            );
+          },
+        });
+      },
+
+      approve(payable: Payable) {
+        if (denied()) return;
+        void perform({
+          key: `aprobar:${payable.id}`,
+          call: () => approveObligation(payable.id),
+          onSuccess: (_, id) =>
+            showActionToast(`Pago de ${formatMoney(payable.amount)} aprobado. Ya se puede pagar.`, undefined, id),
+        });
+      },
+
+      reject(payable: Payable, reason: string, onDone?: () => void) {
+        if (denied()) return;
+        void perform({
+          key: `rechazar:${payable.id}`,
+          call: () => rejectObligation(payable.id, reason),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(`No se aprobó. ${payable.createdBy} verá el motivo.`, undefined, id);
+          },
+        });
+      },
+
+      review(item: ReviewItem) {
+        if (denied()) return;
+        void perform({
+          key: `revisar:${item.settlementId}`,
+          call: () => reviewSettlement(item.settlementId),
+          onSuccess: (_, id) =>
+            showActionToast(`Pago de ${formatMoney(item.amount)} marcado como revisado.`, undefined, id),
+        });
+      },
+
+      voidPayment(settlementId: string, amount: number, reason: string, onDone?: () => void) {
+        if (denied()) return;
+        void perform({
+          key: `anular:${settlementId}`,
+          call: () => voidPayment(settlementId, reason),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(`Pago de ${formatMoney(amount)} anulado.`, undefined, id);
+          },
+        });
+      },
+
+      stopRecurrence(recurrenceId: string, concept: string) {
+        if (denied()) return;
+        void perform({
+          key: `detener:${recurrenceId}`,
+          call: () => stopRecurrence(recurrenceId),
+          onSuccess: (_, id) =>
+            showActionToast(`"${concept}" ya no se repetirá. Las cuotas ya creadas siguen ahí.`, undefined, id),
+        });
+      },
+
+      payPayrollAll(period: PayrollPeriod, missing: number, total: number, onDone?: () => void) {
+        if (denied()) return;
+        const requestId = newRequestId();
+        void perform({
+          key: `nomina-todos:${period}`,
+          call: () => payPayrollAll(period, requestId),
+          onSuccess: ({ count }, id) => {
+            onDone?.();
+            showActionToast(
+              count === 0
+                ? "Esa quincena ya estaba pagada a todos."
+                : count === missing
+                  ? `Quincena pagada a ${count} operario${count === 1 ? "" : "s"}: ${formatMoney(total)}.`
+                  : `Quincena pagada a ${count} operario${count === 1 ? "" : "s"}.`,
+              undefined,
+              id
+            );
+          },
+        });
+      },
+
+      createParty(input: NewPartyInput, onCreated?: (party: { id: string; name: string }) => void) {
+        if (denied()) return;
+        const noun = { client: "Cliente", supplier: "Proveedor", worker: "Operario" }[input.kind];
+        void perform({
+          key: `persona:${input.kind}`,
+          call: () => createParty(input),
+          onSuccess: (party, id) => {
+            onCreated?.(party);
+            showActionToast(
+              input.kind === "worker" ? `Operario ${party.name} agregado a nómina.` : `${noun} ${party.name} guardado.`,
+              undefined,
+              id
+            );
+          },
+        });
+      },
+
+      updateContact(partyId: string, name: string, phone: string, contact: string, onDone?: () => void) {
+        if (denied()) return;
+        void perform({
+          key: `contacto:${partyId}`,
+          call: () => updatePartyContact(partyId, name, phone, contact),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(`Datos de ${name} guardados.`, undefined, id);
+          },
+        });
+      },
+
+      attachSupport(obligationId: string, support: UploadedSupport) {
+        if (denied()) return;
+        void perform({
+          key: `soporte:${obligationId}`,
+          call: () => attachSupport(obligationId, support),
+          onSuccess: (_, id) => showActionToast("Foto del soporte guardada.", undefined, id),
         });
       },
     };

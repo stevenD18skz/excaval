@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type React from "react";
 import { cn } from "@/lib/utils";
 import type { InvoiceView } from "@/lib/excaval/types";
 import { Button } from "@/components/ui/button";
@@ -15,10 +16,13 @@ interface InvoiceRowProps {
   clientName: string;
   detailHref: string;
   onMarkPaid: (id: string) => void;
+  /** Acciones extra (Abonaron, WhatsApp), solo si quien mira puede anotar. */
+  extra?: React.ReactNode;
+  canWrite?: boolean;
 }
 
 /** Fila de factura de escritorio: cliente como título, estado con icono y acciones a la vista. */
-export function InvoiceRow({ invoice, clientName, detailHref, onMarkPaid }: InvoiceRowProps) {
+export function InvoiceRow({ invoice, clientName, detailHref, onMarkPaid, extra, canWrite = true }: InvoiceRowProps) {
   const { paidAmount } = invoice;
   const pending = invoice.status !== "PAID";
   return (
@@ -53,8 +57,9 @@ export function InvoiceRow({ invoice, clientName, detailHref, onMarkPaid }: Invo
           {pending ? "falta por cobrar" : "total"}
         </span>
       </span>
-      <span className="flex w-[260px] shrink-0 items-center justify-end gap-2">
-        {pending ? (
+      <span className="flex w-[420px] shrink-0 flex-wrap items-center justify-end gap-2">
+        {pending && canWrite ? extra : null}
+        {pending && canWrite ? (
           <Button type="button" onClick={() => onMarkPaid(invoice.id)}>
             Ya pagó todo
           </Button>

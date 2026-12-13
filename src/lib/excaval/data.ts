@@ -1,12 +1,18 @@
 import type {
+  Attachment,
   Client,
   Expense,
   Invoice,
   Machine,
   MaintenanceRecord,
+  Member,
+  Payable,
   Payment,
   PayrollEntry,
   Quote,
+  Rejection,
+  ReviewItem,
+  Supplier,
 } from "./types";
 
 export type AppRole = "owner" | "secretary" | "accountant";
@@ -16,6 +22,7 @@ export interface CurrentUser {
   name: string;
   role: AppRole;
   orgId: string;
+  userId: string;
 }
 
 /**
@@ -33,6 +40,15 @@ export interface ExcavalData {
   payroll: PayrollEntry[];
   maintenanceRecords: MaintenanceRecord[];
   quotes: Quote[];
+  /** Algo por pagar con saldo (incluye lo que espera aprobación). */
+  payables: Payable[];
+  /** Pagos hechos por la secretaria sin revisar (solo los ve el socio en su bandeja). */
+  reviews: ReviewItem[];
+  /** Lo que un socio no aprobó en los últimos 30 días. */
+  rejections: Rejection[];
+  suppliers: Supplier[];
+  members: Member[];
+  attachments: Attachment[];
 }
 
 export const ROLE_LABEL: Record<AppRole, string> = {

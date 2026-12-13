@@ -6,6 +6,7 @@ import type { Tables } from "@/lib/supabase/database.types";
 import type { ExcavalData } from "./data";
 import { formatShortDate, today, type ISODate, type PayrollPeriod } from "./dates";
 import type {
+  Attachment,
   Client,
   Expense,
   ExpenseCat,
@@ -13,9 +14,13 @@ import type {
   Machine,
   MachineSpec,
   MaintenanceRecord,
+  Payable,
   Payment,
   PayrollEntry,
   Quote,
+  Rejection,
+  ReviewItem,
+  Supplier,
 } from "./types";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -34,11 +39,9 @@ async function fetchAll<T>(
   }
 }
 
-const UI_CATEGORIES: ReadonlySet<string> = new Set(["REPUESTO", "REPARACION", "COMBUSTIBLE", "OTRO", "SUELDO"]);
-
-/** Las categorías nuevas (parqueadero, SOAT, cuota…) se muestran como "Otros" hasta la Fase 3. */
-function uiCategory(category: string | null): ExpenseCat {
-  return category && UI_CATEGORIES.has(category) ? (category as ExpenseCat) : "OTRO";
+/** Las cuentas por cobrar no tienen categoría; las de pago siempre (regla de la tabla). */
+function uiCategory(category: ExpenseCat | null): ExpenseCat {
+  return category ?? "OTRO";
 }
 
 /** "[2026-12-01,2026-12-16)" → "2026-12-Q1" */
@@ -106,46 +109,81 @@ async function signedPhotoUrls(supabase: Supabase, keys: string[]): Promise<Map<
 export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> => {
   const supabase = await createClient();
 
-  const [parties, machineRows, obligations, settlements, maintenance, quoteRows, members] =
-    await Promise.all([
-      fetchAll<Tables<"parties">>((a, b) =>
-        supabase.from("parties").select("*").eq("active", true).order("name").range(a, b)
-      ),
-      fetchAll<Tables<"machines">>((a, b) =>
-        supabase.from("machines").select("*").order("sort_order").order("code").range(a, b)
-      ),
-      fetchAll<Tables<"obligations">>((a, b) =>
-        supabase
-          .from("obligations")
-          .select("*")
-          .is("voided_at", null)
-          .order("issued_on", { ascending: false })
-          .order("created_at", { ascending: false })
-          .range(a, b)
-      ),
-      fetchAll<Tables<"settlements">>((a, b) =>
-        supabase.from("settlements").select("*").order("occurred_on", { ascending: false }).range(a, b)
-      ),
-      fetchAll<Tables<"maintenance_records">>((a, b) =>
-        supabase.from("maintenance_records").select("*").order("started_on", { ascending: false }).range(a, b)
-      ),
-      fetchAll<Tables<"quotes">>((a, b) =>
-        supabase
-          .from("quotes")
-          .select("*")
-          .order("quoted_on", { ascending: false })
-          .order("created_at", { ascending: false })
-          .range(a, b)
-      ),
-      fetchAll<Pick<Tables<"memberships">, "user_id" | "display_name">>((a, b) =>
-        supabase.from("memberships").select("user_id, display_name").range(a, b)
-      ),
-    ]);
+  // Cuotas de lo que se repite (D-008): se generan antes de leer. Es idempotente;
+  // si falla, la pantalla igual carga con lo que ya existe.
+  const { error: genError } = await supabase.rpc("ensure_installments");
+  if (genError) console.error("[excaval] no se pudieron generar cuotas:", genError.message);
+
+  const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const [
+    parties,
+    machineRows,
+    obligations,
+    settlements,
+    maintenance,
+    quoteRows,
+    members,
+    recurrences,
+    attachmentRows,
+    rejectedRows,
+  ] = await Promise.all([
+    fetchAll<Tables<"parties">>((a, b) =>
+      supabase.from("parties").select("*").eq("active", true).order("name").range(a, b)
+    ),
+    fetchAll<Tables<"machines">>((a, b) =>
+      supabase.from("machines").select("*").order("sort_order").order("code").range(a, b)
+    ),
+    fetchAll<Tables<"obligations">>((a, b) =>
+      supabase
+        .from("obligations")
+        .select("*")
+        .is("voided_at", null)
+        .order("issued_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .range(a, b)
+    ),
+    fetchAll<Tables<"settlements">>((a, b) =>
+      supabase.from("settlements").select("*").order("occurred_on", { ascending: false }).range(a, b)
+    ),
+    fetchAll<Tables<"maintenance_records">>((a, b) =>
+      supabase.from("maintenance_records").select("*").order("started_on", { ascending: false }).range(a, b)
+    ),
+    fetchAll<Tables<"quotes">>((a, b) =>
+      supabase
+        .from("quotes")
+        .select("*")
+        .order("quoted_on", { ascending: false })
+        .order("created_at", { ascending: false })
+        .range(a, b)
+    ),
+    fetchAll<Pick<Tables<"memberships">, "user_id" | "display_name" | "role" | "active">>((a, b) =>
+      supabase.from("memberships").select("user_id, display_name, role, active").range(a, b)
+    ),
+    fetchAll<Pick<Tables<"recurrences">, "id" | "frequency" | "active">>((a, b) =>
+      supabase.from("recurrences").select("id, frequency, active").range(a, b)
+    ),
+    fetchAll<Pick<Tables<"attachments">, "id" | "obligation_id" | "settlement_id" | "mime_type">>((a, b) =>
+      supabase.from("attachments").select("id, obligation_id, settlement_id, mime_type").range(a, b)
+    ),
+    fetchAll<Tables<"obligations">>((a, b) =>
+      supabase
+        .from("obligations")
+        .select("*")
+        .eq("rejected", true)
+        .gte("voided_at", since30)
+        .order("voided_at", { ascending: false })
+        .range(a, b)
+    ),
+  ]);
 
   const memberName = new Map(members.map((m) => [m.user_id, m.display_name]));
+  const who = (id: string | null | undefined) => (id && memberName.get(id)) || "Alguien";
   const partyById = new Map(parties.map((p) => [p.id, p]));
   const machineCode = new Map(machineRows.map((m) => [m.id, m.code]));
   const obligationById = new Map(obligations.map((o) => [o.id, o]));
+  const frequencyOf = new Map(recurrences.map((r) => [r.id, r.frequency]));
+  const code = (id: string | null) => (id && machineCode.get(id)) || "—";
+  const partyName = (id: string | null) => (id && partyById.get(id)?.name) || "";
 
   // Movimientos vigentes: sin los reversos ni los movimientos que se reversaron.
   const reversed = new Set(settlements.flatMap((s) => (s.reverses_id ? [s.reverses_id] : [])));
@@ -161,7 +199,7 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
       id: o.id,
       reference: o.reference ?? "sin número",
       clientId: o.party_id ?? "",
-      machineCode: (o.machine_id && machineCode.get(o.machine_id)) || "—",
+      machineCode: code(o.machine_id),
       concept: o.concept,
       amount: o.amount_cop,
       issuedOn: o.issued_on,
@@ -179,19 +217,94 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
       note: s.note ?? undefined,
     }));
 
-  // Salidas: lo que de verdad se pagó (base caja). Un gasto deshecho no aparece.
-  const expenses: Expense[] = obligations
-    .filter((o) => o.direction === "payable" && (paidByObligation.get(o.id) ?? 0) > 0)
+  // Salidas: cada pago hecho, con la fecha del pago (base caja, D-005).
+  const expenses: Expense[] = live.flatMap((s) => {
+    const o = obligationById.get(s.obligation_id);
+    if (!o || o.direction !== "payable") return [];
+    return [
+      {
+        id: s.id,
+        obligationId: o.id,
+        cat: uiCategory(o.category),
+        desc: o.concept,
+        amount: s.amount_cop,
+        date: s.occurred_on,
+        machine: code(o.machine_id),
+        photo: o.paper_support,
+        payrollId: o.payroll_period && o.party_id ? o.party_id : undefined,
+        payrollPeriod: payrollPeriodOf(o.payroll_period),
+        needsReview: s.needs_review && !s.reviewed_at,
+        recordedBy: who(s.recorded_by),
+        partyName: partyName(o.party_id) || undefined,
+      },
+    ];
+  });
+
+  // Por pagar: cuentas de pago con saldo. Los gastos de contado nacen pagados.
+  const payables: Payable[] = obligations
+    .filter((o) => o.direction === "payable")
+    .map((o) => ({ o, paid: paidByObligation.get(o.id) ?? 0 }))
+    .filter(({ o, paid }) => o.amount_cop - paid > 0)
+    .map(({ o, paid }) => ({
+      id: o.id,
+      partyId: o.party_id,
+      partyName: partyName(o.party_id),
+      cat: uiCategory(o.category),
+      concept: o.concept,
+      machineCode: code(o.machine_id),
+      amount: o.amount_cop,
+      paid,
+      remaining: o.amount_cop - paid,
+      issuedOn: o.issued_on,
+      dueOn: o.due_on,
+      reference: o.reference,
+      photo: o.paper_support,
+      frequency: o.recurrence_id ? (frequencyOf.get(o.recurrence_id) ?? null) : null,
+      recurrenceId: o.recurrence_id,
+      awaitingApproval: o.needs_approval && !o.approved_at,
+      createdBy: who(o.created_by),
+      createdByMe: o.created_by === member.userId,
+      approvedBy: o.needs_approval && o.approved_by ? who(o.approved_by) : null,
+    }))
+    .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
+
+  const reviews: ReviewItem[] =
+    member.role === "owner"
+      ? live
+          .filter((s) => s.needs_review && !s.reviewed_at && obligationById.has(s.obligation_id))
+          .map((s) => {
+            const o = obligationById.get(s.obligation_id)!;
+            return {
+              settlementId: s.id,
+              obligationId: o.id,
+              cat: uiCategory(o.category),
+              concept: o.concept,
+              partyName: partyName(o.party_id),
+              amount: s.amount_cop,
+              date: s.occurred_on,
+              recordedBy: who(s.recorded_by),
+              photo: o.paper_support,
+            };
+          })
+      : [];
+
+  const rejections: Rejection[] = rejectedRows
+    .filter((o) => member.role === "owner" || o.created_by === member.userId)
+    // Una serie rechazada anula varias cuotas: se muestra una sola vez.
+    .filter((o, i, all) => !o.recurrence_id || all.findIndex((x) => x.recurrence_id === o.recurrence_id) === i)
     .map((o) => ({
       id: o.id,
       cat: uiCategory(o.category),
-      desc: o.concept,
-      amount: paidByObligation.get(o.id) ?? 0,
-      date: o.issued_on,
-      machine: (o.machine_id && machineCode.get(o.machine_id)) || "—",
-      photo: o.paper_support,
-      payrollId: o.payroll_period && o.party_id ? o.party_id : undefined,
-      payrollPeriod: payrollPeriodOf(o.payroll_period),
+      concept: o.concept,
+      partyId: o.party_id,
+      partyName: partyName(o.party_id),
+      machineCode: code(o.machine_id),
+      amount: o.amount_cop,
+      dueOn: o.due_on,
+      reason: o.void_reason ?? "",
+      rejectedBy: who(o.voided_by),
+      rejectedAt: o.voided_at ?? "",
+      frequency: o.recurrence_id ? (frequencyOf.get(o.recurrence_id) ?? null) : null,
     }));
 
   const photoKeys = machineRows.flatMap((m) => (m.photo_key ? [m.photo_key] : []));
@@ -227,6 +340,10 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
       services: receivableCount.get(p.id) ?? 0,
     }));
 
+  const suppliers: Supplier[] = parties
+    .filter((p) => p.kind === "supplier" || p.kind === "other")
+    .map((p) => ({ id: p.id, name: p.name, phone: p.phone ?? "" }));
+
   const payroll: PayrollEntry[] = parties
     .filter((p) => p.kind === "worker" && p.payroll_amount_cop !== null)
     .map((p) => ({
@@ -261,8 +378,15 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     date: q.quoted_on,
   }));
 
+  // Los soportes de un pago se cuelgan de su cuenta: así "Ver soporte" los encuentra.
+  const settlementObligation = new Map(settlements.map((s) => [s.id, s.obligation_id]));
+  const attachments: Attachment[] = attachmentRows.flatMap((a) => {
+    const obligationId = a.obligation_id ?? (a.settlement_id && settlementObligation.get(a.settlement_id));
+    return obligationId ? [{ id: a.id, obligationId, mime: a.mime_type }] : [];
+  });
+
   return {
-    me: { name: member.name, role: member.role, orgId: member.orgId },
+    me: { name: member.name, role: member.role, orgId: member.orgId, userId: member.userId },
     invoices,
     payments,
     expenses,
@@ -271,5 +395,14 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     payroll,
     maintenanceRecords,
     quotes,
+    payables,
+    reviews,
+    rejections,
+    suppliers,
+    members:
+      member.role === "owner"
+        ? members.map((m) => ({ name: m.display_name, role: m.role, active: m.active }))
+        : [],
+    attachments,
   };
 });

@@ -1,4 +1,4 @@
-// Generado desde la base (Supabase MCP `generate_typescript_types`) el 2026-12-12.
+// Generado desde la base (Supabase MCP `generate_typescript_types`) el 2026-12-13 (se quitaron Relationships y ComputedFields, que la app no usa).
 // No editar a mano: volver a generar después de cada migración.
 
 export type Json =
@@ -287,6 +287,8 @@ export type Database = {
       obligations: {
         Row: {
           amount_cop: number
+          approved_at: string | null
+          approved_by: string | null
           category: Database["public"]["Enums"]["expense_category"] | null
           concept: string
           created_at: string
@@ -296,16 +298,26 @@ export type Database = {
           id: string
           issued_on: string
           machine_id: string | null
+          needs_approval: boolean
           org_id: string
           paper_support: boolean
           party_id: string | null
           payroll_period: unknown
+          recurrence_id: string | null
           reference: string | null
+          rejected: boolean
+          request_id: string | null
           void_reason: string | null
           voided_at: string | null
           voided_by: string | null
         }
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          needs_approval?: boolean
+          recurrence_id?: string | null
+          rejected?: boolean
+          request_id?: string | null
           amount_cop: number
           category?: Database["public"]["Enums"]["expense_category"] | null
           concept: string
@@ -326,6 +338,12 @@ export type Database = {
           voided_by?: string | null
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          needs_approval?: boolean
+          recurrence_id?: string | null
+          rejected?: boolean
+          request_id?: string | null
           amount_cop?: number
           category?: Database["public"]["Enums"]["expense_category"] | null
           concept?: string
@@ -455,6 +473,40 @@ export type Database = {
         }
         Relationships: []
       }
+      recurrences: {
+        Row: {
+          active: boolean
+          amount_cop: number
+          anchor_on: string
+          approved_at: string | null
+          approved_by: string | null
+          category: Database["public"]["Enums"]["expense_category"]
+          concept: string
+          created_at: string
+          created_by: string
+          ends_on: string | null
+          frequency: Database["public"]["Enums"]["recurrence_frequency"]
+          id: string
+          machine_id: string | null
+          needs_approval: boolean
+          org_id: string
+          party_id: string | null
+        }
+        Insert: {
+          amount_cop: number
+          anchor_on: string
+          category: Database["public"]["Enums"]["expense_category"]
+          concept: string
+          created_by: string
+          frequency: Database["public"]["Enums"]["recurrence_frequency"]
+          org_id: string
+          [key: string]: unknown
+        }
+        Update: {
+          [key: string]: unknown
+        }
+        Relationships: []
+      }
       settlements: {
         Row: {
           amount_cop: number
@@ -560,6 +612,20 @@ export type Database = {
       }
     }
     Functions: {
+      add_attachment: {
+        Args: {
+          p_mime_type: string
+          p_object_key: string
+          p_obligation_id: string
+          p_settlement_id?: string
+          p_size_bytes: number
+        }
+        Returns: string
+      }
+      approve_obligation: {
+        Args: { p_obligation_id: string }
+        Returns: undefined
+      }
       close_month: { Args: { p_month_start: string }; Returns: undefined }
       create_expense: {
         Args: {
@@ -568,6 +634,7 @@ export type Database = {
           p_concept: string
           p_machine_id?: string
           p_method?: Database["public"]["Enums"]["payment_method"]
+          p_occurred_on?: string
           p_paper_support?: boolean
           p_party_id?: string
           p_request_id: string
@@ -596,6 +663,39 @@ export type Database = {
         }
         Returns: string
       }
+      create_payable: {
+        Args: {
+          p_amount_cop: number
+          p_category: Database["public"]["Enums"]["expense_category"]
+          p_concept: string
+          p_due_on: string
+          p_frequency?: Database["public"]["Enums"]["recurrence_frequency"]
+          p_machine_id?: string
+          p_party_id?: string
+          p_reference?: string
+          p_request_id: string
+        }
+        Returns: string
+      }
+      ensure_installments: { Args: Record<PropertyKey, never>; Returns: number }
+      pay_payroll_period: {
+        Args: { p_period_start: string; p_request_id: string }
+        Returns: number
+      }
+      reject_obligation: {
+        Args: { p_obligation_id: string; p_reason: string }
+        Returns: undefined
+      }
+      stop_recurrence: { Args: { p_recurrence_id: string }; Returns: undefined }
+      update_party: {
+        Args: {
+          p_contact_name?: string
+          p_name: string
+          p_party_id: string
+          p_phone?: string
+        }
+        Returns: undefined
+      }
       create_receivable: {
         Args: {
           p_amount_cop: number
@@ -606,6 +706,7 @@ export type Database = {
           p_paper_support?: boolean
           p_party_id: string
           p_reference?: string
+          p_request_id?: string
         }
         Returns: string
       }
@@ -699,6 +800,7 @@ export type Database = {
       obligation_direction: "receivable" | "payable"
       party_kind: "client" | "supplier" | "worker" | "other"
       payment_method: "efectivo" | "transferencia" | "otro"
+      recurrence_frequency: "biweekly" | "monthly" | "yearly"
     }
     CompositeTypes: {
       [_ in never]: never

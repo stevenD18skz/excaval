@@ -2,16 +2,41 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS } from "./nav-items";
+import { usePanel } from "@/components/features/anotar/panel-context";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { canWrite } from "@/lib/excaval/data";
+import { NAV_MAIN, isActive } from "./nav-items";
 
-function isActive(pathname: string, href: string) {
-  return pathname.startsWith(href);
-}
-
-/** Nav inferior fijo, 5 botones — chrome compartido de las pantallas móviles. */
+/**
+ * Nav inferior (D-009): Inicio · Cobros · [＋ Anotar] · Pagos · Máquinas.
+ * El contador solo consulta: sin "＋ Anotar", quedan 4 pestañas.
+ */
 export function BottomNav({ className }: { className?: string }) {
   const pathname = usePathname();
+  const { open } = usePanel();
+  const role = useExcavalData((d) => d.me.role);
+  const writer = canWrite(role);
+
+  const tab = ({ href, label, icon: Icon, also }: (typeof NAV_MAIN)[number]) => {
+    const active = [href, ...also].some((h) => isActive(pathname, h));
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 py-2",
+          active ? "bg-ink-soft text-accent-500" : "text-nav-inactive"
+        )}
+      >
+        <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden />
+        {/* Única excepción de 13px (DISENO §3): 5 pestañas a 375px. */}
+        <span className="text-nav font-semibold">{label}</span>
+      </Link>
+    );
+  };
 
   return (
     <nav
@@ -21,26 +46,18 @@ export function BottomNav({ className }: { className?: string }) {
         className
       )}
     >
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-        const active = isActive(pathname, href);
-        return (
-          <Link
-            key={href}
-            href={href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 py-2",
-              active ? "bg-ink-soft text-accent-500" : "text-nav-inactive"
-            )}
-          >
-            <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden />
-            {/* Única excepción de 13px (DISENO §3): 5 pestañas a 375px. */}
-            <span className="text-nav font-semibold">
-              {label}
-            </span>
-          </Link>
-        );
-      })}
+      {NAV_MAIN.slice(0, 2).map(tab)}
+      {writer ? (
+        <button
+          type="button"
+          onClick={() => open({ kind: "menu" })}
+          className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 border-x border-ink bg-accent-500 py-2 text-ink"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden />
+          <span className="text-nav font-bold">Anotar</span>
+        </button>
+      ) : null}
+      {NAV_MAIN.slice(2).map(tab)}
     </nav>
   );
 }

@@ -1,4 +1,18 @@
-import { ArrowDownLeft, Fuel, HardHat, Package, Receipt, Wrench, type LucideIcon } from "lucide-react";
+import {
+  ArrowDownLeft,
+  Building2,
+  CircleParking,
+  Fuel,
+  HardHat,
+  Landmark,
+  Package,
+  Plug,
+  Receipt,
+  ShieldCheck,
+  Wallet,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ExpenseCat } from "@/lib/excaval/types";
 
@@ -9,6 +23,12 @@ const CAT_ICON: Record<ExpenseCat, LucideIcon> = {
   COMBUSTIBLE: Fuel,
   OTRO: Receipt,
   SUELDO: HardHat,
+  PARQUEADERO: CircleParking,
+  CUOTA_CREDITO: Wallet,
+  SEGURO_SOAT: ShieldCheck,
+  ARRIENDO: Building2,
+  SERVICIOS: Plug,
+  IMPUESTO: Landmark,
 };
 
 interface CategoryIconProps {

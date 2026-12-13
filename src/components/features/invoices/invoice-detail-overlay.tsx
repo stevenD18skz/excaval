@@ -13,6 +13,9 @@ import { formatShortDate } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { Money } from "@/components/shared/money";
 import { AbonoForm } from "./abono-form";
+import { UploadSupportButton, ViewSupportButton, WhatsAppButton } from "@/components/features/anotar/support-buttons";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { canWrite } from "@/lib/excaval/data";
 import {
   StatusBadge,
   invoiceStatusLabel,
@@ -41,6 +44,7 @@ function DetailBody({
   onAddAbono: (id: string, amount: number, note?: string) => void;
 }) {
   const [showAbonoForm, setShowAbonoForm] = useState(false);
+  const writer = canWrite(useExcavalData((d) => d.me.role));
 
   const pending = invoice.status !== "PAID";
   const invoicePayments = payments.filter((p) => p.invoiceId === invoice.id);
@@ -139,14 +143,21 @@ function DetailBody({
         <div>
           <p className="text-body font-semibold text-ink">Foto de la factura</p>
           <p className="mt-0.5 text-meta text-text-2">
-            {invoice.photo
-              ? "Hay foto de la factura"
-              : "Sin foto. Subir fotos: próximamente"}
+            {invoice.photo ? "Hay foto de la factura" : "Todavía no hay foto de la factura."}
           </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {invoice.photo ? (
+              <ViewSupportButton obligationId={invoice.id} />
+            ) : (
+              <UploadSupportButton obligationId={invoice.id} label="Subir foto de la factura" />
+            )}
+          </div>
         </div>
       </div>
 
-      {pending && showAbonoForm ? (
+      {pending && writer ? <WhatsAppButton invoice={invoice} className="w-full" /> : null}
+
+      {!writer ? null : pending && showAbonoForm ? (
         <AbonoForm max={remaining} onSubmit={handleAbonoSubmit} onCancel={() => setShowAbonoForm(false)} />
       ) : pending ? (
         <div className="flex flex-col gap-2">

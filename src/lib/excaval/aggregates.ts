@@ -197,8 +197,17 @@ const BREAKDOWN_ORDER: ExpenseCat[] = [
   "COMBUSTIBLE",
   "REPUESTO",
   "REPARACION",
+  "CUOTA_CREDITO",
+  "PARQUEADERO",
+  "SEGURO_SOAT",
+  "ARRIENDO",
+  "SERVICIOS",
+  "IMPUESTO",
   "OTRO",
 ];
+
+/** Las 5 de siempre se muestran aunque estén en cero; las demás, solo si hubo gasto. */
+const BREAKDOWN_ALWAYS = new Set<ExpenseCat>(["SUELDO", "COMBUSTIBLE", "REPUESTO", "REPARACION", "OTRO"]);
 
 const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
   SUELDO: "var(--ink)",
@@ -206,6 +215,12 @@ const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
   REPUESTO: "var(--text-3)",
   REPARACION: "var(--accent-700)",
   OTRO: "#c9c9c4",
+  CUOTA_CREDITO: "var(--ink)",
+  PARQUEADERO: "var(--text-3)",
+  SEGURO_SOAT: "var(--accent-700)",
+  ARRIENDO: "var(--ink)",
+  SERVICIOS: "var(--text-3)",
+  IMPUESTO: "var(--accent-700)",
 };
 
 /** "A dónde se fue el dinero": desglose de egresos por categoría, en orden fijo. */
@@ -214,7 +229,7 @@ export function expenseBreakdown(expenses: Expense[]): BreakdownItem[] {
   const byCat = BREAKDOWN_ORDER.map((cat) => ({
     cat,
     amount: sumAmounts(expenses.filter((e) => e.cat === cat)),
-  }));
+  })).filter((c) => BREAKDOWN_ALWAYS.has(c.cat) || c.amount > 0);
   const max = Math.max(...byCat.map((c) => c.amount), 1);
 
   return byCat.map(({ cat, amount }) => ({
@@ -306,7 +321,7 @@ export function machineMovements(
       sub: `Facturado · ${formatShortDate(i.issuedOn)}`,
       amount: i.amount,
       date: i.issuedOn,
-      href: `/cuentas?factura=${i.id}`,
+      href: `/cobros?factura=${i.id}`,
     }));
 
   const expense: MachineMovement[] = expenses
@@ -319,7 +334,7 @@ export function machineMovements(
       sub: `${EXPENSE_CAT_META[e.cat].label} · ${formatShortDate(e.date)}`,
       amount: e.amount,
       date: e.date,
-      href: `/salidas?cat=${e.cat}`,
+      href: `/pagos?tab=gastos&cat=${e.cat}`,
     }));
 
   return [...income, ...expense].sort((a, b) => b.date.localeCompare(a.date));

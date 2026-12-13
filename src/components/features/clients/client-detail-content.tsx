@@ -1,7 +1,13 @@
+"use client";
+
 import Link from "next/link";
-import { ChevronRight, Phone } from "lucide-react";
+import { ChevronRight, MessageCircle, Pencil, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { canWrite } from "@/lib/excaval/data";
+import { clienteMessage, whatsappHref } from "@/lib/excaval/whatsapp";
+import { usePanel } from "@/components/features/anotar/panel-context";
 import type { Client, InvoiceView } from "@/lib/excaval/types";
 import { initials } from "@/lib/excaval/format";
 import { Money } from "@/components/shared/money";
@@ -30,7 +36,15 @@ export function ClientDetailContent({
   const facturado = invoices.reduce((acc, i) => acc + i.amount, 0);
   const pendiente = invoices.reduce((acc, i) => acc + i.remaining, 0);
   const debe = pendiente > 0;
-  const firstName = client.contact.split(" ")[0];
+  const firstName = client.contact.split(" ")[0] || client.name;
+  const me = useExcavalData((d) => d.me);
+  const writer = canWrite(me.role);
+  const { open } = usePanel();
+  const pendientes = invoices.filter((i) => i.remaining > 0).length;
+  const wa = whatsappHref(
+    client.phone,
+    clienteMessage({ contact: client.contact, me: me.name, client: client.name, total: pendiente, count: pendientes })
+  );
 
 
   return (
@@ -100,7 +114,7 @@ export function ClientDetailContent({
           {invoices.map((inv) => (
             <Link
               key={inv.id}
-              href={`/cuentas?factura=${inv.id}`}
+              href={`/cobros?factura=${inv.id}`}
               className="flex min-h-16 items-center gap-3 border border-divider p-3 hover:bg-surface"
             >
               <span className="min-w-0 flex-1">
@@ -119,15 +133,30 @@ export function ClientDetailContent({
         </div>
       </div>
 
-      <Button
-        render={<a href={`tel:${client.phone.replace(/\s+/g, "")}`} />}
-        nativeButton={false}
-        size="lg"
-        className="w-full"
-      >
-        <Phone aria-hidden strokeWidth={1.8} />
-        Llamar a {firstName}
-      </Button>
+      {writer && debe && wa ? (
+        <a href={wa} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: "lg" }), "w-full")}>
+          <MessageCircle aria-hidden strokeWidth={1.8} />
+          Cobrar por WhatsApp
+        </a>
+      ) : null}
+      {client.phone ? (
+        <Button
+          render={<a href={`tel:${client.phone.replace(/\s+/g, "")}`} />}
+          nativeButton={false}
+          size="lg"
+          variant={writer && debe && wa ? "outline" : "default"}
+          className="w-full"
+        >
+          <Phone aria-hidden strokeWidth={1.8} />
+          Llamar a {firstName}
+        </Button>
+      ) : null}
+      {writer ? (
+        <Button type="button" variant="outline" className="w-full" onClick={() => open({ kind: "telefono", clientId: client.id })}>
+          <Pencil aria-hidden strokeWidth={1.8} />
+          {client.phone ? "Cambiar teléfono o contacto" : "Agregar teléfono para WhatsApp"}
+        </Button>
+      ) : null}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { MachineCardDesktop } from "@/components/features/machines/machine-card-
 import { MachineDetailOverlay } from "@/components/features/machines/machine-detail-overlay";
 import { MaintenanceFormOverlay } from "@/components/features/machines/maintenance-form";
 import { useExcavalData } from "@/lib/excaval/data-context";
+import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalActions, type NewMaintenanceInput } from "@/lib/excaval/use-excaval-actions";
 import { fleetCounts } from "@/lib/excaval/aggregates";
 import { machineStatusLabel } from "@/components/shared/status-badge";
@@ -53,6 +54,7 @@ export function MaquinasView() {
   const expenses = useExcavalData((d) => d.expenses);
   const maintenanceRecords = useExcavalData((d) => d.maintenanceRecords);
   const actions = useExcavalActions();
+  const { open } = usePanel();
 
   function setParams(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString());
@@ -91,6 +93,12 @@ export function MaquinasView() {
       });
       return;
     }
+    if (status === "WORKING" && current?.status !== "WORKING") {
+      // Poner a trabajar pide cliente y obra (agy §8).
+      setParams((params) => params.delete("maquina"));
+      open({ kind: "estado", code, preset: "WORKING" });
+      return;
+    }
     actions.setMachineStatus(code, status, machineStatusLabel(status));
   }
 
@@ -119,7 +127,7 @@ export function MaquinasView() {
       <div className="lg:hidden">
         <MobileHeader title="Máquinas" meta={`${machines.length} equipos`} />
 
-        <main className="flex flex-col gap-4 px-4 pt-4 pb-[130px]">
+        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
           <div role="group" aria-label="Filtrar máquinas" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {FILTER_ORDER.map((f) => {
               const active = f === mfilter;
@@ -147,6 +155,13 @@ export function MaquinasView() {
             })}
           </div>
 
+          {actions.canWrite ? (
+            <Button render={<Link href="/presupuesto" />} nativeButton={false} variant="outline" className="w-full">
+              <Calculator aria-hidden strokeWidth={1.8} />
+              Cotizar un trabajo
+            </Button>
+          ) : null}
+
           <div className="flex flex-col gap-3">
             {filtered.map((m, i) => (
               <MachineCard
@@ -154,6 +169,7 @@ export function MaquinasView() {
                 machine={m}
                 href={machineHref(m.code)}
                 priority={i === 0}
+                onChangeStatus={actions.canWrite ? () => open({ kind: "estado", code: m.code }) : undefined}
               />
             ))}
           </div>
@@ -174,18 +190,6 @@ export function MaquinasView() {
           </div>
         </main>
 
-        <div className="fixed inset-x-0 bottom-[calc(67px+env(safe-area-inset-bottom))] z-20 border-t border-divider bg-paper px-4 py-2.5">
-          <Button
-            render={<Link href="/presupuesto" />}
-            nativeButton={false}
-            variant="outline"
-            size="lg"
-            className="w-full"
-          >
-            <Calculator aria-hidden strokeWidth={1.8} />
-            Calcular una cotización
-          </Button>
-        </div>
       </div>
 
       {/* ---------- ESCRITORIO ---------- */}

@@ -1,4 +1,4 @@
-import { Home, FileText, ArrowDownToLine, Users, type LucideProps } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Calculator, Home, Users, type LucideProps } from "lucide-react";
 
 export function MachineNavIcon({ className, strokeWidth }: LucideProps) {
   return (
@@ -17,10 +17,21 @@ export function MachineNavIcon({ className, strokeWidth }: LucideProps) {
   );
 }
 
-export const NAV_ITEMS = [
-  { href: "/dashboard", label: "Inicio", icon: Home },
-  { href: "/cuentas", label: "Cuentas", icon: FileText },
-  { href: "/salidas", label: "Salidas", icon: ArrowDownToLine },
-  { href: "/maquinas", label: "Máquinas", icon: MachineNavIcon },
-  { href: "/clientes", label: "Clientes", icon: Users },
+/** Navegación principal (D-009). El "＋ Anotar" va en medio de Cobros y Pagos. */
+export const NAV_MAIN = [
+  { href: "/dashboard", label: "Inicio", icon: Home, also: [] },
+  // En el celular, Clientes vive dentro de Cobros y Cotizar dentro de Máquinas.
+  { href: "/cobros", label: "Cobros", icon: ArrowDownLeft, also: ["/clientes"] },
+  { href: "/pagos", label: "Pagos", icon: ArrowUpRight, also: [] },
+  { href: "/maquinas", label: "Máquinas", icon: MachineNavIcon, also: ["/presupuesto"] },
 ] as const;
+
+/** Solo en la barra lateral de escritorio. Cotizar no lo ve el contador. */
+export const NAV_SECONDARY = [
+  { href: "/clientes", label: "Clientes", icon: Users, writeOnly: false },
+  { href: "/presupuesto", label: "Cotizar", icon: Calculator, writeOnly: true },
+] as const;
+
+export function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

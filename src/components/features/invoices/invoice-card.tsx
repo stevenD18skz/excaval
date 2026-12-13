@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { InvoiceView } from "@/lib/excaval/types";
@@ -14,10 +15,12 @@ interface InvoiceCardProps {
   invoice: InvoiceView;
   clientName: string;
   href: string;
+  /** Botones de acción debajo de la tarjeta (fuera del enlace). */
+  actions?: ReactNode;
 }
 
 /** Tarjeta de factura móvil: el cliente es el título; el número de factura, un dato más (D-012). */
-export function InvoiceCard({ invoice, clientName, href }: InvoiceCardProps) {
+export function InvoiceCard({ invoice, clientName, href, actions }: InvoiceCardProps) {
   const { paidAmount } = invoice;
   const pending = invoice.status !== "PAID";
   const paidPct =
@@ -26,7 +29,8 @@ export function InvoiceCard({ invoice, clientName, href }: InvoiceCardProps) {
       : 0;
 
   return (
-    <Link href={href} className="flex flex-col gap-2 border border-divider p-4 active:bg-surface">
+    <div className="flex flex-col border border-divider">
+    <Link href={href} className="flex flex-col gap-2 p-4 active:bg-surface">
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-section font-semibold text-ink">{clientName}</h3>
         <StatusBadge tone={invoiceStatusTone(invoice)}>{invoiceStatusLabel(invoice)}</StatusBadge>
@@ -70,5 +74,7 @@ export function InvoiceCard({ invoice, clientName, href }: InvoiceCardProps) {
         </span>
       </div>
     </Link>
+    {actions ? <div className="flex flex-col gap-2 border-t border-divider p-3">{actions}</div> : null}
+    </div>
   );
 }

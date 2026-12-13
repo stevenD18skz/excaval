@@ -1,36 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import {
-  AlertTriangle,
-  ChevronRight,
-  TrendingDown,
-  TrendingUp,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { ChevronDown, ChevronRight, ClipboardCheck, PartyPopper, TrendingDown, TrendingUp } from "lucide-react";
 import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { Money } from "@/components/shared/money";
 import { SectionLabel } from "@/components/shared/section-label";
-import { StatCard } from "@/components/shared/stat-card";
-import { TrafficLight } from "@/components/shared/traffic-light";
-import { MachinePhoto } from "@/components/features/machines/machine-photo";
+import { Button } from "@/components/ui/button";
 import { BalanceChart } from "@/components/features/dashboard/balance-chart";
 import { MachineProfitChart } from "@/components/features/dashboard/machine-profit-chart";
 import { ExpenseBreakdown } from "@/components/features/expenses/expense-breakdown";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { DesktopTopbar } from "@/components/layout/desktop-topbar";
-import {
-  StatusBadge,
-  invoiceStatusLabel,
-  invoiceStatusTone,
-  machineStatusIcon,
-  machineStatusLabel,
-  machineStatusTone,
-} from "@/components/shared/status-badge";
+import { machineStatusIcon, machineStatusLabel } from "@/components/shared/status-badge";
+import { AvisoItem } from "@/components/features/anotar/aviso-item";
+import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import {
   computeMonth,
   expenseBreakdown,
@@ -40,17 +27,10 @@ import {
   porCobrar,
   vencidas,
 } from "@/lib/excaval/aggregates";
-import {
-  capitalize,
-  formatShortDate,
-  monthKey,
-  monthName,
-  monthYearLabel,
-  today,
-} from "@/lib/excaval/dates";
-import { useInvoiceViews } from "@/lib/excaval/use-views";
-import { EXPENSE_CAT_META } from "@/lib/excaval/types";
-import type { MachineStatus } from "@/lib/excaval/types";
+import { topAvisos } from "@/lib/excaval/avisos";
+import { addDays, capitalize, daysBetween, formatShortDate, monthKey, monthName, monthYearLabel, today } from "@/lib/excaval/dates";
+import { useAvisos, useInvoiceViews } from "@/lib/excaval/use-views";
+import { EXPENSE_CAT_META, type MachineStatus } from "@/lib/excaval/types";
 import { formatMoney } from "@/lib/excaval/money";
 import { cn } from "@/lib/utils";
 
@@ -59,45 +39,46 @@ const STATUS_BORDER_VAR: Record<MachineStatus, string> = {
   AVAILABLE: "var(--status-available)",
   MAINTENANCE: "var(--status-maintenance)",
 };
-
 const FLEET_STATUS_ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
 
+/**
+ * Inicio (DISENO §10, agy Fase 3 §2): ¿qué tengo que atender ya? → ¿cómo va el
+ * mes? → ¿dónde están mis máquinas? → alertas → resumen y gráficas.
+ */
 export default function DashboardPage() {
+  const me = useExcavalData((d) => d.me);
   const rawInvoices = useExcavalData((d) => d.invoices);
-  const invoices = useInvoiceViews();
   const expenses = useExcavalData((d) => d.expenses);
   const machines = useExcavalData((d) => d.machines);
   const clients = useExcavalData((d) => d.clients);
   const payments = useExcavalData((d) => d.payments);
-  const actions = useExcavalActions();
-
-  function clientName(clientId: string): string {
-    return clients.find((c) => c.id === clientId)?.name ?? clientId;
-  }
-
-  function handleMarkPaid(id: string) {
-    actions.markInvoicePaid(id);
-  }
-
+  const payables = useExcavalData((d) => d.payables);
+  const reviews = useExcavalData((d) => d.reviews);
+  const maintenance = useExcavalData((d) => d.maintenanceRecords);
+  const invoices = useInvoiceViews();
+  const avisos = useAvisos();
+  const { open } = usePanel();
+  const [resumenAbierto, setResumenAbierto] = useState(false);
 
   const hoy = today();
   const mesKey = monthKey(hoy);
   const mesNombre = monthName(mesKey);
-  // Base caja: lo que entró (abonos y pagos recibidos) menos lo que salió (gastos), solo este mes (D-005).
+  const Mes = capitalize(mesNombre);
   const mes = computeMonth(mesKey, rawInvoices, payments, expenses);
   const history = monthHistory(hoy, 6, payments, expenses);
   const breakdown = expenseBreakdown(mes.expenses);
   const fleet = fleetCounts(machines);
   const machineFin = machineFinancials(machines, rawInvoices, expenses);
 
-  const pendingInvoices = invoices
-    .filter((i) => i.status !== "PAID")
-    .sort((a, b) => a.dueOn.localeCompare(b.dueOn));
-  const pendingCount = pendingInvoices.length;
-  const pendienteTotal = porCobrar(invoices);
-  const vencidasCount = vencidas(invoices);
+  const deboTotal = payables.reduce((a, p) => a + p.remaining, 0);
+  const deboVencidos = payables.filter((p) => p.dueOn < hoy).length;
+  const deboSemana = payables.filter((p) => p.dueOn >= hoy && p.dueOn <= addDays(hoy, 7)).length;
+  const meDeben = porCobrar(invoices);
+  const meDebenVencidas = vencidas(invoices);
+  const porAprobar = payables.filter((p) => p.awaitingApproval);
+  const misEsperando = porAprobar.filter((p) => p.createdByMe).length;
+  const top = topAvisos(avisos, hoy);
 
-  const Mes = capitalize(mesNombre);
   const balanceLabel =
     mes.entro === 0 && mes.salio === 0
       ? `${Mes}: todavía no hay movimientos`
@@ -106,20 +87,38 @@ export default function DashboardPage() {
         : mes.balance < 0
           ? `${Mes}: salió más de lo que entró`
           : `${Mes}: entró lo mismo que salió`;
-  const balanceSign = mes.balance > 0 ? "+" : mes.balance < 0 ? "−" : "";
+  const balanceSign = mes.balance > 0 ? "+ " : mes.balance < 0 ? "− " : "";
 
-  const invoiceById = new Map(invoices.map((i) => [i.id, i]));
+  // Máquinas con alerta: gastan más de lo que facturan, o llevan más días en taller de lo estimado.
+  const alertas = machines.flatMap((m) => {
+    const fin = machineFin.find((f) => f.code === m.code);
+    const out: { code: string; name: string; reason: string }[] = [];
+    if (fin && fin.egresos > fin.ingresos && fin.egresos > 0) {
+      out.push({ code: m.code, name: m.name, reason: `Gastó ${formatMoney(fin.egresos - fin.ingresos)} más de lo que facturó` });
+    }
+    const parada = maintenance.find((r) => r.machineCode === m.code && r.status === "EN_CURSO");
+    if (parada) {
+      const dias = daysBetween(parada.startDate, hoy);
+      if (dias > parada.estimatedDays) {
+        out.push({ code: m.code, name: m.name, reason: `Lleva ${dias} días en taller (se estimaron ${parada.estimatedDays})` });
+      }
+    }
+    return out;
+  });
+
+  const clientName = new Map(clients.map((c) => [c.id, c.name]));
   const movements = [
     ...payments.map((p) => {
-      const inv = invoiceById.get(p.invoiceId);
+      const inv = rawInvoices.find((i) => i.id === p.invoiceId);
       return {
         kind: "income" as const,
         id: p.id,
-        title: inv ? clientName(inv.clientId) : p.invoiceId,
+        title: inv ? (clientName.get(inv.clientId) ?? "Cliente") : "Pago",
         sub: `Pago recibido · ${formatShortDate(p.date)}`,
         amount: p.amount,
         date: p.date,
-        href: `/cuentas?factura=${p.invoiceId}`,
+        cat: undefined,
+        href: `/cobros?factura=${p.invoiceId}`,
       };
     }),
     ...expenses.map((exp) => ({
@@ -130,320 +129,261 @@ export default function DashboardPage() {
       amount: exp.amount,
       date: exp.date,
       cat: exp.cat,
-      href: `/salidas?cat=${exp.cat}`,
+      href: `/pagos?tab=gastos`,
     })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, 4);
+
+  // ── Bloques ──────────────────────────────────────────────────────────
+
+  const resumenTarjetas = (
+    <div className="grid grid-cols-2 gap-3">
+      <Link href="/pagos" className="flex flex-col border border-ink p-3 hover:bg-surface">
+        <span className="text-label font-semibold text-text-2">Debo pagar</span>
+        <span className="tabular mt-1 font-heading text-figure font-bold text-ink">
+          <Money value={deboTotal} />
+        </span>
+        <span className={cn("text-meta", deboVencidos ? "font-semibold text-status-maintenance-text" : "text-text-2")}>
+          {deboVencidos ? `${deboVencidos} vencido${deboVencidos === 1 ? "" : "s"}` : `${deboSemana} esta semana`}
+        </span>
+      </Link>
+      <Link href="/cobros" className="flex flex-col border border-ink bg-accent-100 p-3 hover:bg-accent-200">
+        <span className="text-label font-semibold text-accent-ink">Me deben</span>
+        <span className="tabular mt-1 font-heading text-figure font-bold text-ink">
+          <Money value={meDeben} />
+        </span>
+        <span className={cn("text-meta", meDebenVencidas ? "font-semibold text-status-maintenance-text" : "text-accent-ink")}>
+          {meDebenVencidas ? `${meDebenVencidas} vencida${meDebenVencidas === 1 ? "" : "s"}` : "Al día"}
+        </span>
+      </Link>
+    </div>
+  );
+
+  const paraAtender =
+    me.role === "accountant" ? null : (
+      <section aria-labelledby="para-atender" className="flex flex-col gap-3">
+        <SectionLabel as="h2">
+          <span id="para-atender">Para atender</span>
+        </SectionLabel>
+        {resumenTarjetas}
+
+        {me.role === "owner" && porAprobar.length + reviews.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => open({ kind: "aprobaciones" })}
+            className="flex min-h-14 w-full items-center gap-3 border-2 border-ink bg-status-available-bg px-4 py-3 text-left"
+          >
+            <ClipboardCheck aria-hidden className="h-6 w-6 shrink-0" />
+            <span className="flex-1">
+              <span className="block text-body font-semibold text-ink">
+                {porAprobar.length + reviews.length} pagos de la secretaria esperan tu visto bueno
+              </span>
+              <span className="block text-meta text-text-2">
+                {porAprobar.length} por aprobar · {reviews.length} por revisar
+              </span>
+            </span>
+            <span className="text-meta font-semibold underline underline-offset-4">Revisar</span>
+          </button>
+        ) : null}
+
+        {me.role === "secretary" && misEsperando > 0 ? (
+          <Link href="/pagos?f=aprobacion" className="flex min-h-12 items-center gap-2 border border-status-available-border bg-status-available-bg px-3 py-2 text-body text-ink">
+            <ClipboardCheck aria-hidden className="h-5 w-5" />
+            {misEsperando} pago{misEsperando === 1 ? "" : "s"} tuyo{misEsperando === 1 ? "" : "s"} esperan aprobación de un socio
+          </Link>
+        ) : null}
+
+        {top.length === 0 ? (
+          <div className="flex items-center gap-3 border border-status-working bg-status-working-bg p-3">
+            <PartyPopper aria-hidden className="h-6 w-6 text-status-working-text" />
+            <span>
+              <span className="block text-body font-semibold text-status-working-text">Todo al día</span>
+              <span className="block text-meta text-ink">No hay cobros ni pagos vencidos ni para los próximos 3 días.</span>
+            </span>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {top.map((a) => (
+              <AvisoItem key={a.key} aviso={a} />
+            ))}
+          </ul>
+        )}
+        {avisos.length > top.length ? (
+          <Button type="button" variant="outline" onClick={() => open({ kind: "avisos" })}>
+            Ver los {avisos.length} avisos
+          </Button>
+        ) : null}
+      </section>
+    );
+
+  const balance = (
+    <Blueprint tone="dark" className="bg-ink p-4 pb-3.5 text-paper">
+      <p className="text-body font-semibold text-accent-500">{balanceLabel}</p>
+      <div className="tabular mt-1 font-heading text-hero font-bold text-paper">
+        {balanceSign}
+        <Money value={Math.abs(mes.balance)} className="text-paper" />
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ink-line pt-3">
+        <div>
+          <div className="flex items-center gap-1.5 text-label font-semibold text-accent-500">
+            <TrendingUp className="h-4 w-4" strokeWidth={2} aria-hidden /> Entró
+          </div>
+          <div className="tabular font-heading text-figure font-bold text-paper">
+            <Money value={mes.entro} className="text-paper" />
+          </div>
+          <div className="text-meta text-text-on-dark">{mes.pagosRecibidos} pagos</div>
+        </div>
+        <div>
+          <div className="flex items-center gap-1.5 text-label font-semibold text-accent-500">
+            <TrendingDown className="h-4 w-4" strokeWidth={2} aria-hidden /> Salió
+          </div>
+          <div className="tabular font-heading text-figure font-bold text-paper">
+            <Money value={mes.salio} className="text-paper" />
+          </div>
+          <div className="text-meta text-text-on-dark">{mes.gastos} gastos y sueldos</div>
+        </div>
+      </div>
+      <p className="mt-3 text-meta leading-snug text-text-on-dark">
+        Es lo que entró menos lo que salió en {mesNombre}. No es la plata que hay en el banco.
+      </p>
+    </Blueprint>
+  );
+
+  const flota = (
+    <section>
+      <SectionLabel
+        trailing={
+          <Link href="/maquinas" className="inline-flex min-h-12 items-center gap-1 text-meta font-semibold text-ink underline underline-offset-4">
+            Ver máquinas
+          </Link>
+        }
+      >
+        Máquinas · {machines.length} equipos
+      </SectionLabel>
+      <div className="mt-3 grid grid-cols-3 gap-2.5">
+        {FLEET_STATUS_ORDER.map((status) => {
+          const Icon = machineStatusIcon(status);
+          return (
+            <Link
+              key={status}
+              href={`/maquinas?mfilter=${status}`}
+              className="border border-t-4 border-divider p-2.5 hover:bg-surface"
+              style={{ borderTopColor: STATUS_BORDER_VAR[status] }}
+            >
+              <Icon aria-hidden className="h-5 w-5 text-ink" strokeWidth={1.8} />
+              <div className="tabular mt-1 font-heading text-figure font-bold text-ink">{fleet[status]}</div>
+              <div className="text-label font-semibold text-text-2">{machineStatusLabel(status)}</div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+
+  const alertasBlock =
+    alertas.length > 0 ? (
+      <section>
+        <SectionLabel>Máquinas con alerta</SectionLabel>
+        <ul className="mt-3 flex flex-col gap-2">
+          {alertas.map((a) => (
+            <li key={`${a.code}-${a.reason}`}>
+              <Link href={`/maquinas?maquina=${a.code}`} className="flex min-h-16 items-center gap-3 border border-divider p-3 hover:bg-surface">
+                <Plate>{a.code}</Plate>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-body font-semibold text-ink">{a.name}</span>
+                  <span className="block text-meta text-status-maintenance-text">{a.reason}</span>
+                </span>
+                <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-text-3" strokeWidth={1.8} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null;
+
+  const resumen = (
+    <>
+      <div className="border border-divider p-3">
+        <BalanceChart months={history} height={140} gap={9} />
+      </div>
+      <div className="border border-divider p-3">
+        <SectionLabel>A dónde se fue la plata</SectionLabel>
+        <ExpenseBreakdown items={breakdown} barHeight={9} className="mt-3" />
+      </div>
+      <div className="border border-divider p-3">
+        <MachineProfitChart data={machineFin} barHeight={10} />
+      </div>
+      <section>
+        <SectionLabel>Últimos movimientos</SectionLabel>
+        <div className="mt-3 flex flex-col gap-2">
+          {movements.map((m) => (
+            <Link key={m.id} href={m.href} className="flex min-h-16 items-center gap-3 border border-divider p-2.5 hover:bg-surface">
+              <CategoryIcon kind={m.kind === "income" ? "income" : m.cat!} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body font-semibold text-ink">{m.title}</span>
+                <span className="block truncate text-meta text-text-3">{m.sub}</span>
+              </span>
+              <span className={cn("tabular shrink-0 text-body font-semibold", m.kind === "income" ? "text-status-working-text" : "text-ink")}>
+                {m.kind === "income" ? "+" : ""}
+                <Money value={m.amount} sign={m.kind === "expense" ? "negative" : "none"} />
+              </span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </>
+  );
 
   return (
     <>
       {/* ---------- MÓVIL ---------- */}
       <div className="lg:hidden">
         <MobileHeader title="Inicio" meta={capitalize(monthYearLabel(mesKey))} />
-
-        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
-          {/* Hero: balance del mes (D-005) */}
-          <Blueprint tone="dark" className="bg-ink p-4 pb-3.5 text-paper">
-            <p className="text-body font-semibold text-accent-500">{balanceLabel}</p>
-            <div className="tabular font-heading mt-1 text-hero font-bold text-paper">
-              {balanceSign}
-              <Money value={Math.abs(mes.balance)} className="text-paper" />
-            </div>
-            <p className="mt-2 text-meta leading-snug text-text-on-dark">
-              Es lo que entró menos lo que salió en {mesNombre}. No es la plata que hay en el banco.
-            </p>
-          </Blueprint>
-
-          {/* KPIs ingresos / egresos */}
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="border border-divider p-3">
-              <div className="flex items-center gap-1.5 text-label font-semibold text-status-working-text">
-                <TrendingUp className="h-4 w-4" strokeWidth={2} aria-hidden />
-                Entró
-              </div>
-              <div className="tabular font-heading mt-1 text-figure font-bold text-ink">
-                <Money value={mes.entro} />
-              </div>
-              <div className="mt-1 text-meta text-text-3">{mes.pagosRecibidos} pagos recibidos</div>
-            </div>
-            <div className="border border-divider p-3">
-              <div className="flex items-center gap-1.5 text-label font-semibold text-status-maintenance-text">
-                <TrendingDown className="h-4 w-4" strokeWidth={2} aria-hidden />
-                Salió
-              </div>
-              <div className="tabular font-heading mt-1 text-figure font-bold text-ink">
-                <Money value={mes.salio} />
-              </div>
-              <div className="mt-1 text-meta text-text-3">{mes.gastos} gastos y sueldos</div>
-            </div>
-          </div>
-
-          {/* Alerta de cobro */}
-          {pendingCount > 0 ? (
-            <Link
-              href="/cuentas?filter=pendientes"
-              className="flex items-center gap-3 border border-ink bg-accent-100 p-3"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-ink">
-                <AlertTriangle className="h-6 w-6 text-accent-500" strokeWidth={1.8} aria-hidden />
-              </span>
-              <span className="flex-1">
-                <span className="block text-section font-semibold text-ink">
-                  {pendingCount} facturas por cobrar
-                </span>
-                <span className="tabular mt-0.5 block text-meta text-accent-ink">
-                  Te deben {formatMoney(pendienteTotal)} · {vencidasCount} vencida
-                  {vencidasCount === 1 ? "" : "s"}
-                </span>
-              </span>
-              <ChevronRight className="h-6 w-6 shrink-0 text-ink" strokeWidth={1.8} aria-hidden />
-            </Link>
-          ) : null}
-
-          {/* Gráfico de balance */}
-          <div className="border border-divider p-3">
-            <BalanceChart months={history} height={140} gap={9} />
-          </div>
-
-          {/* Desglose de egresos */}
-          <div className="border border-divider p-3">
-            <SectionLabel>A dónde se fue la plata</SectionLabel>
-            <ExpenseBreakdown items={breakdown} barHeight={9} className="mt-3" />
-          </div>
-
-          {/* Semáforo de la flota */}
-          <section>
-            <SectionLabel
-              trailing={
-                <Link
-                  href="/maquinas"
-                  className="inline-flex min-h-12 items-center gap-1 text-meta font-semibold text-ink underline underline-offset-4"
-                >
-                  Ver máquinas
-                </Link>
-              }
-            >
-              Máquinas · {machines.length} equipos
-            </SectionLabel>
-            <div className="mt-3 grid grid-cols-3 gap-2.5">
-              {FLEET_STATUS_ORDER.map((status) => (
-                <Link
-                  key={status}
-                  href={`/maquinas?mfilter=${status}`}
-                  className="border border-divider border-t-4 p-2.5"
-                  style={{ borderTopColor: STATUS_BORDER_VAR[status] }}
-                >
-                  {(() => {
-                    const Icon = machineStatusIcon(status);
-                    return <Icon aria-hidden className="h-5 w-5 text-ink" strokeWidth={1.8} />;
-                  })()}
-                  <div className="tabular font-heading mt-1 text-figure font-bold text-ink">
-                    {fleet[status]}
-                  </div>
-                  <div className="text-label font-semibold text-text-2">
-                    {machineStatusLabel(status)}
-                  </div>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          {/* Rendimiento por máquina */}
-          <div className="border border-divider p-3">
-            <MachineProfitChart data={machineFin} barHeight={10} />
-          </div>
-
-          {/* Últimos movimientos */}
-          <section>
-            <SectionLabel>Últimos movimientos</SectionLabel>
-            <div className="mt-3 flex flex-col gap-2">
-              {movements.map((m) => (
-                <Link
-                  key={m.id}
-                  href={m.href}
-                  className="flex min-h-16 items-center gap-3 border border-divider p-2.5"
-                >
-                  <CategoryIcon kind={m.kind === "income" ? "income" : m.cat} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body font-semibold text-ink">
-                      {m.title}
-                    </span>
-                    <span className="block truncate text-meta text-text-3">{m.sub}</span>
-                  </span>
-                  <span
-                    className={cn(
-                      "tabular shrink-0 text-body font-semibold",
-                      m.kind === "income" ? "text-status-working-text" : "text-ink"
-                    )}
-                  >
-                    {m.kind === "income" ? "+" : ""}
-                    <Money value={m.amount} sign={m.kind === "expense" ? "negative" : "none"} />
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </section>
+        <main className="flex flex-col gap-5 px-4 pt-4 pb-[110px]">
+          {me.role === "accountant" ? (
+            <>
+              {balance}
+              {resumenTarjetas}
+              {resumen}
+              {flota}
+              {alertasBlock}
+            </>
+          ) : (
+            <>
+              {paraAtender}
+              {balance}
+              {flota}
+              {alertasBlock}
+              <Button
+                type="button"
+                variant="outline"
+                aria-expanded={resumenAbierto}
+                onClick={() => setResumenAbierto((v) => !v)}
+              >
+                <ChevronDown aria-hidden className={cn("transition-transform", resumenAbierto && "rotate-180")} />
+                {resumenAbierto ? "Ocultar resumen y gráficas" : "Ver resumen y gráficas del mes"}
+              </Button>
+              {resumenAbierto ? resumen : null}
+            </>
+          )}
         </main>
       </div>
 
       {/* ---------- ESCRITORIO ---------- */}
       <div className="hidden lg:flex lg:flex-1 lg:flex-col">
         <DesktopTopbar title={`Inicio · ${monthYearLabel(mesKey)}`} />
-
         <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
-          <div className="flex flex-col gap-4">
-            {/* Fila de KPIs */}
-            <div className="grid grid-cols-[1.25fr_1fr_1fr] gap-3.5">
-              <Blueprint tone="dark" className="bg-ink p-4 text-paper">
-                <p className="text-body font-semibold text-accent-500">{balanceLabel}</p>
-                <div className="tabular font-heading mt-1 text-hero font-bold text-paper">
-                  {balanceSign}
-                  <Money value={Math.abs(mes.balance)} className="text-paper" />
-                </div>
-                <p className="mt-2 text-meta leading-snug text-text-on-dark">
-                  Entró menos salió en {mesNombre}. No es la plata en el banco.
-                </p>
-              </Blueprint>
-
-              <StatCard
-                label={`Entró en ${mesNombre}`}
-                labelClassName="text-status-working-text"
-                icon={<TrendingUp className="h-4 w-4" strokeWidth={2} aria-hidden />}
-                value={<Money value={mes.entro} />}
-                sub={`${mes.pagosRecibidos} pagos recibidos · facturado ${formatMoney(mes.facturado)}`}
-              />
-              <StatCard
-                label={`Salió en ${mesNombre}`}
-                labelClassName="text-status-maintenance-text"
-                icon={<TrendingDown className="h-4 w-4" strokeWidth={2} aria-hidden />}
-                value={<Money value={mes.salio} />}
-                sub={`Nómina ${formatMoney(mes.nomina)} · ${mes.gastos} gastos y sueldos`}
-              />
+          <div className="grid grid-cols-[1.1fr_1fr] gap-5">
+            <div className="flex flex-col gap-5">
+              {me.role === "accountant" ? resumenTarjetas : paraAtender}
+              {flota}
+              {alertasBlock}
             </div>
-
-            {/* Fila de gráficos */}
-            <div className="grid grid-cols-[1.6fr_1fr] gap-3.5">
-              <div className="border border-divider p-4">
-                <BalanceChart months={history} height={186} gap={16} showNetDelta />
-              </div>
-              <div className="border border-divider p-4">
-                <SectionLabel>A dónde se fue la plata</SectionLabel>
-                <ExpenseBreakdown items={breakdown} barHeight={10} className="mt-3" />
-              </div>
+            <div className="flex flex-col gap-5">
+              {balance}
+              {resumen}
             </div>
-
-            {/* Semáforo de la flota */}
-            <section>
-              <SectionLabel
-                trailing={
-                  <span className="text-meta text-text-3">
-                    {fleet.WORKING} trabajando · {fleet.AVAILABLE} disponibles · {fleet.MAINTENANCE} en taller
-                  </span>
-                }
-              >
-                Máquinas · {machines.length} equipos
-              </SectionLabel>
-              <div className="mt-3 grid grid-cols-4 gap-3">
-                {machines.map((m) => (
-                  <Link
-                    key={m.code}
-                    href={`/maquinas?mfilter=${m.status}`}
-                    className="flex gap-2.5 border border-divider border-t-4 p-3 hover:bg-surface"
-                    style={{ borderTopColor: STATUS_BORDER_VAR[m.status] }}
-                  >
-                    <MachinePhoto src={m.photo} alt={m.name} className="h-11 w-11" />
-                    <TrafficLight status={m.status} dotSize={10} variant="light" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-body font-semibold text-ink">
-                        {m.name}
-                      </span>
-                      <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                        <Plate variant="dark">{m.code}</Plate>
-                        <StatusBadge
-                          tone={machineStatusTone(m.status)}
-                          icon={machineStatusIcon(m.status)}
-                        >
-                          {machineStatusLabel(m.status)}
-                        </StatusBadge>
-                      </span>
-                      <span className="mt-0.5 block truncate text-meta text-text-3">
-                        {m.location}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
-
-            {/* Rendimiento por máquina */}
-            <div className="border border-divider p-4">
-              <MachineProfitChart data={machineFin} />
-            </div>
-
-            {/* Facturas por cobrar */}
-            <section className="border border-divider">
-              <div className="flex items-center justify-between border-b border-divider p-3.5">
-                <SectionLabel className="flex-1">Me deben</SectionLabel>
-                <span className="tabular ml-3 shrink-0 text-meta font-semibold text-ink">
-                  Te deben {formatMoney(pendienteTotal)}
-                </span>
-              </div>
-              {pendingInvoices.length > 0 ? (
-                <div className="flex flex-col">
-                  {pendingInvoices.map((inv) => (
-                    <div
-                      key={inv.id}
-                      className="flex items-center gap-4 border-b border-divider px-4 py-3 last:border-b-0"
-                    >
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-section font-semibold text-ink">
-                            {clientName(inv.clientId)}
-                          </span>
-                          <StatusBadge tone={invoiceStatusTone(inv)}>
-                            {invoiceStatusLabel(inv)}
-                          </StatusBadge>
-                        </span>
-                        <span className="block truncate text-meta text-text-2">
-                          {inv.concept} · Factura {inv.reference}
-                        </span>
-                        {inv.status === "PARTIAL" ? (
-                          <span className="block text-meta text-accent-ink">
-                            Abonó {formatMoney(inv.paidAmount)} de {formatMoney(inv.amount)}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span
-                        className={cn(
-                          "w-[150px] shrink-0 text-right text-meta",
-                          inv.overdue ? "font-semibold text-status-maintenance-text" : "text-text-3"
-                        )}
-                      >
-                        {inv.dueLabel}
-                      </span>
-                      <span className="tabular font-heading w-[160px] shrink-0 text-right text-figure font-bold text-ink">
-                        <Money value={inv.remaining} />
-                      </span>
-                      <Button
-                        type="button"
-                        className="shrink-0"
-                        onClick={() => handleMarkPaid(inv.id)}
-                      >
-                        Ya pagó todo
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="m-4 border border-dashed border-border-control p-6 text-center">
-                  <p className="text-body font-semibold text-ink">Todo cobrado</p>
-                  <p className="mt-1 text-meta text-text-3">
-                    Ningún cliente tiene saldo pendiente.
-                  </p>
-                </div>
-              )}
-            </section>
           </div>
         </main>
       </div>

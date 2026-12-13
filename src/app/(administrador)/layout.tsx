@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { verifySession } from "@/lib/auth/dal";
 import { loadSnapshot } from "@/lib/excaval/snapshot";
 import { ExcavalDataProvider } from "@/lib/excaval/data-context";
+import { PanelProvider } from "@/components/features/anotar/panel-context";
 import { Sidebar } from "@/components/layout/sidebar";
 import { BottomNav } from "@/components/layout/bottom-nav";
 
@@ -25,13 +26,15 @@ export default async function AppLayout({
 
   return (
     <ExcavalDataProvider value={data}>
-      <div className="flex min-h-full flex-1 flex-col lg:flex-row">
-        <Sidebar className="hidden lg:flex" />
-        <div className="flex min-h-full flex-1 flex-col lg:h-screen lg:overflow-y-auto">
-          {children}
+      <PanelProvider>
+        <div className="flex min-h-full flex-1 flex-col lg:flex-row">
+          <Sidebar className="hidden lg:flex" />
+          <div className="flex min-h-full flex-1 flex-col lg:h-screen lg:overflow-y-auto">
+            {children}
+          </div>
+          <BottomNav className="lg:hidden" />
         </div>
-        <BottomNav className="lg:hidden" />
-      </div>
+      </PanelProvider>
     </ExcavalDataProvider>
   );
 }

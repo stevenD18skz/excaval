@@ -2,7 +2,14 @@
 
 import { cn } from "@/lib/utils";
 import type { MachineStatus } from "@/lib/excaval/types";
-import { machineStatusIcon, machineStatusLabel } from "@/components/shared/status-badge";
+import {
+  StatusBadge,
+  machineStatusIcon,
+  machineStatusLabel,
+  machineStatusTone,
+} from "@/components/shared/status-badge";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { canWrite } from "@/lib/excaval/data";
 
 const ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
 
@@ -46,6 +53,18 @@ export function MachineStatusControl({
   className,
 }: MachineStatusControlProps) {
   const isSheet = variant === "sheet";
+  const role = useExcavalData((d) => d.me.role);
+
+  // El contador solo consulta: ve el estado, sin botones para cambiarlo.
+  if (!canWrite(role)) {
+    return (
+      <div className={className}>
+        <StatusBadge tone={machineStatusTone(status)} icon={machineStatusIcon(status)}>
+          {machineStatusLabel(status)}
+        </StatusBadge>
+      </div>
+    );
+  }
 
   return (
     <div

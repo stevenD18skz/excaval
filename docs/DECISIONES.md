@@ -204,3 +204,40 @@ Codex no estuvo disponible; la revisión técnica la hizo Claude. Se corrigió:
 - **Datos inválidos:** si la base rechaza un dato por sus reglas (nombre vacío, vence antes de emitirse), el aviso dice "Revisa los datos…" en vez de "Revisa la señal…", que hacía pensar en un problema de conexión.
 - **Aviso de "Deshacer":** cada acción usa un solo aviso que cambia en el mismo lugar (Guardando… → resultado con Deshacer → Deshaciendo… → Listo). Antes el aviso viejo podía quedarse en pantalla.
 Queda anotado, sin cambio: si un socio anula una factura que ya tenía abonos, esos abonos dejan de contar en "Entró". Lo correcto será pedir primero reversar los abonos; se revisa cuando exista la pantalla de anulaciones.
+
+### D-029 · Navegación de la Fase 3 ✅ (dic 2026)
+Diseño de Antigravity ([auditoría](./auditorias/2026-12-antigravity-fase3.md)), construido así:
+- **Celular:** Inicio · Cobros · **＋ Anotar** · Pagos · Máquinas. Clientes es una pestaña de Cobros y Cotizar está dentro de Máquinas. La pestaña de abajo sigue marcada cuando se entra a esas pantallas.
+- **Escritorio:** barra lateral con "＋ Anotar" arriba, luego Inicio, Cobros, Pagos y Máquinas, y aparte Clientes y Cotizar.
+- **Rutas:** `/cobros` y `/pagos`. `/cuentas` y `/salidas` redirigen, así los enlaces viejos siguen sirviendo.
+- **Arriba:** la campana muestra el número de avisos y abre la lista completa. El cuadro con las iniciales abre el perfil, donde está "Cerrar sesión" (a 2 toques, para que no se toque por accidente). El socio ve ahí los usuarios de la empresa.
+- **Contador:** no ve "＋ Anotar", la campana ni ningún botón de anotar, pagar o cambiar estado; ve los mismos datos. En su Inicio el balance del mes va primero. Así se cierra lo que D-026 dejó pendiente.
+
+### D-030 · Algo por pagar y pagos que se repiten ✅ (dic 2026)
+- **Tabla `recurrences`:** guarda la regla (quién, qué, cuánto, cada cuánto y desde qué fecha). Cada cuota es una cuenta por pagar normal, con la llave única `(org_id, recurrence_id, due_on)` (D-008).
+- **Horizonte de 45 días:** las cuotas se crean por fecha, sin depender de que la anterior esté pagada. Mientras no exista el trabajo diario (Fase 4), el panel las genera cada vez que se abre (`ensure_installments`, idempotente). La Fase 4 llamará la misma función a las 6 a.m.
+- **"Cada quincena":** dos fechas al mes separadas 15 días (por ejemplo, el 5 y el 20). "Cada mes" usa el mismo día del mes; en los meses cortos queda el último día.
+- **Concepto automático:** si el concepto se deja vacío, se arma con la categoría y la placa ("Parqueadero · EX-01").
+- **"No repetir más" (solo el socio):** detiene la serie. Las cuotas ya creadas siguen ahí.
+- **Gasto con fecha:** "Anotar gasto" acepta otro día ("Hoy · Cambiar"), nunca uno futuro ni de un mes cerrado.
+- **Salidas en base caja:** cada pago cuenta en la fecha en que salió la plata, aunque sea un abono a una cuenta vieja.
+
+### D-031 · Aprobaciones en la práctica ✅ (dic 2026)
+- **Lo que anota la secretaria** (una vez o una serie) queda **"Por aprobar"**. Ella no puede pagarlo hasta que un socio lo apruebe. Aprobar una cuota aprueba toda la serie.
+- **Si lo paga un socio, pagarlo es aprobarlo** (D-014: no hace falta un segundo socio).
+- **Rechazar exige un motivo:** la cuenta queda anulada, marcada como rechazada y con el motivo. Si es una serie, la serie se detiene. La secretaria ve "No aprobado · motivo" durante 30 días y puede "Corregir y volver a enviar" con el formulario ya lleno.
+- **Pagos que hizo la secretaria:** quedan **"Por revisar"**. El socio los ve en la bandeja de aprobaciones (desde el Inicio, la campana o Pagos) y los marca revisados, o los anula con motivo.
+
+### D-032 · Soportes (fotos y PDF) ✅ (dic 2026)
+- **Subida:** la foto se reduce en el celular (≤ 1600 px) y se sube al bucket privado `soportes` en cuanto se elige, antes de tocar "Guardar". También se aceptan PDF de hasta 10 MB.
+- **Dónde queda:** cada archivo cuelga de su cuenta o de su pago (`attachments`). Al subirlo, la cuenta deja de estar "Sin soporte".
+- **"Sin soporte":** los gastos del último mes sin foto salen en "Para atender" y en la campana, con "Subir foto" directo a la cámara (D-010). Los sueldos no cuentan.
+- **"Ver soporte":** abre un enlace temporal de 10 minutos. Lo puede ver cualquiera de la empresa, incluido el contador.
+- **Taller:** la factura del taller ya no es un interruptor falso: se toma la foto y queda colgada del gasto de reparación.
+
+### D-033 · Diferencias con la especificación de Antigravity ✅ (dic 2026)
+- **"Ya pagó todo" sin diálogo de confirmación.** Se mantiene el "Deshacer" de 8 s (D-018): un toque menos, y el error se corrige igual.
+- **"Cobrar por WhatsApp" no registra el envío en el historial.** Abre WhatsApp con el mensaje escrito y nada más. Medir el tiempo de aviso a acción (D-015) queda para la Fase 4.
+- **"Pagar quincena":** paga a todos los que faltan, después de mostrar sus nombres y pedir confirmación. No tiene casillas por operario ni foto del comprobante. Para pagar a uno solo, cada operario tiene su botón "Pagar".
+- **Facturas cobradas por periodo:** el filtro usa la fecha del último pago.
+- **Factura nueva:** se deshace con el "Deshacer" del aviso, igual que un gasto.

@@ -56,23 +56,26 @@ Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador
 - [x] Retirar `persist`, `resetDemo` y `seed-data` del panel real (el seed queda para desarrollo).
 
 ## Fase 3 · Navegación y flujos nuevos (sobre datos reales)
-- [ ] Nav nueva: Inicio · Cobros · ＋ Anotar · Pagos · Máquinas; escritorio con barra lateral. · D-009
-- [ ] Inicio nuevo: Para atender → 3 vencimientos → balance del mes → máquinas → alertas. · D-005, [DISENO.md §10](./DISENO.md#10-pantallas-clave)
-- [ ] **Anotar factura** (cliente, concepto, máquina, monto, fecha, vence, foto).
-- [ ] **Anotar algo por pagar** (tercero, monto, fecha, categoría, máquina, "se repite cada quincena / mes / año"); cuotas generadas por calendario. Probar con los ejemplos de D-022 (parqueadero por máquina, nómina, leasing, SOAT). · D-008, D-022
-- [ ] **Aprobación de pagos**: lo que anota la secretaria queda "Pendiente de aprobar" (previsto) o "Por revisar" (ya hecho) hasta que un socio lo apruebe; bandeja de aprobación para los socios. · D-014, D-021
-- [ ] **"Ya pagué"** sobre algo por pagar: monto (total o parcial) + comprobante → movimiento.
-- [ ] **Anotar gasto de contado** en una pantalla, foto primero. · D-010
-- [ ] **Me pagaron**: "Abonaron" (atajos mitad / saldo) y "Ya pagó todo" en la tarjeta.
-- [ ] **Cobrar por WhatsApp** con mensaje prellenado (cliente, concepto, saldo). · D-006 etapa A
-- [ ] **Campana** con contador + "Para atender" en el Inicio (avisos dentro de la app). · D-006 etapa A
-- [ ] **Nómina**: "Pagar" por operario y "Pagar quincena".
-- [ ] **Cambiar estado de máquina** en 2 toques; al pasar a "Trabajando", elegir cliente/obra.
-- [ ] Crear cliente / proveedor / operario desde cualquier selector ("＋ Nuevo").
-- [ ] "Sin soporte" visible y en "Para atender" hasta que se suba la foto.
-- [ ] Menú de perfil (cerrar sesión, usuarios para el dueño).
-- [ ] Estados vacíos, de carga y de error en cada lista.
-- [ ] **Prueba con el cliente:** dueño + secretaria. "Anota este gasto con foto" (< 60 s), "anota la cuota del leasing", "registra que Constructora Andina abonó $ 5.000.000".
+
+**Estado:** terminada en la rama `fase-3/navegacion-y-flujos` (dic 2026). Diseño y revisión de UX: Antigravity. Decisiones D-029 a D-033. Falta la prueba con el cliente.
+
+- [x] Nav nueva: Inicio · Cobros · ＋ Anotar · Pagos · Máquinas; escritorio con barra lateral. · D-009
+- [x] Inicio nuevo: Para atender → 3 vencimientos → balance del mes → máquinas → alertas. · D-005, [DISENO.md §10](./DISENO.md#10-pantallas-clave)
+- [x] **Anotar factura** (cliente, concepto, máquina, monto, fecha, vence, foto).
+- [x] **Anotar algo por pagar** (tercero, monto, fecha, categoría, máquina, "se repite cada quincena / mes / año"); cuotas generadas por calendario. Probar con los ejemplos de D-022 (parqueadero por máquina, nómina, leasing, SOAT). · D-008, D-022
+- [x] **Aprobación de pagos**: lo que anota la secretaria queda "Pendiente de aprobar" (previsto) o "Por revisar" (ya hecho) hasta que un socio lo apruebe; bandeja de aprobación para los socios. · D-014, D-021
+- [x] **"Ya pagué"** sobre algo por pagar: monto (total o parcial) + comprobante → movimiento.
+- [x] **Anotar gasto de contado** en una pantalla, foto primero. · D-010
+- [x] **Me pagaron**: "Abonaron" (atajos mitad / saldo) y "Ya pagó todo" en la tarjeta.
+- [x] **Cobrar por WhatsApp** con mensaje prellenado (cliente, concepto, saldo). · D-006 etapa A
+- [x] **Campana** con contador + "Para atender" en el Inicio (avisos dentro de la app). · D-006 etapa A
+- [x] **Nómina**: "Pagar" por operario y "Pagar quincena".
+- [x] **Cambiar estado de máquina** en 2 toques; al pasar a "Trabajando", elegir cliente/obra.
+- [x] Crear cliente / proveedor / operario desde cualquier selector ("＋ Nuevo").
+- [x] "Sin soporte" visible y en "Para atender" hasta que se suba la foto.
+- [x] Menú de perfil (cerrar sesión, usuarios para el dueño).
+- [x] Estados vacíos, de carga y de error en cada lista.
+- [ ] **Prueba con el cliente (pendiente, trabajo humano):** dueño + secretaria. "Anota este gasto con foto" (< 60 s), "anota la cuota del leasing", "registra que Constructora Andina abonó $ 5.000.000".
 
 ## Fase 4 · Avisos y contador
 - [ ] Trabajo diario 6:00 a.m. (America/Bogota): genera recordatorios y cuotas recurrentes. · D-006, D-008

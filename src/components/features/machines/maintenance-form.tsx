@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useId } from "react";
-import { Check, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { SupportPicker, type SupportState } from "@/components/features/forms/form-kit";
 import { Plate } from "@/components/shared/plate";
 import type { NewMaintenanceInput } from "@/lib/excaval/actions";
 import type { Machine } from "@/lib/excaval/types";
@@ -33,10 +33,10 @@ function MaintenanceFormBody({
   const [reason, setReason] = useState("");
   const [days, setDays] = useState(3);
   const [costDigits, setCostDigits] = useState("");
-  const [hasInvoice, setHasInvoice] = useState(false);
+  const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
 
   const cost = digitsToAmount(costDigits);
-  const valid = reason.trim().length > 2 && days > 0;
+  const valid = reason.trim().length > 2 && days > 0 && !support.uploading;
 
   function handleSubmit() {
     if (!valid) return;
@@ -45,7 +45,8 @@ function MaintenanceFormBody({
       reason: reason.trim(),
       estimatedDays: days,
       cost,
-      hasInvoice,
+      hasInvoice: support.file !== null,
+      support: cost > 0 ? support.file : null,
     });
   }
 
@@ -122,28 +123,16 @@ function MaintenanceFormBody({
           </p>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={hasInvoice}
-          onClick={() => setHasInvoice((v) => !v)}
-          className={cn(
-            "flex min-h-16 items-center gap-3 border p-3 text-left",
-            hasInvoice ? "border-2 border-ink bg-accent-100" : "border-border-control bg-paper"
-          )}
-        >
-          <span
-            aria-hidden
-            className={cn(
-              "flex h-7 w-7 shrink-0 items-center justify-center border-2 border-ink",
-              hasInvoice ? "bg-ink text-accent-500" : "bg-paper"
-            )}
-          >
-            {hasInvoice ? <Check className="h-5 w-5" strokeWidth={3} /> : null}
-          </span>
-          <FileText aria-hidden className="h-5 w-5 shrink-0 text-ink" strokeWidth={1.8} />
-          <span className="text-body font-semibold text-ink">El taller dio factura en papel</span>
-        </button>
+        {cost > 0 ? (
+          <div>
+            <p className="text-meta font-semibold text-ink">
+              Foto de la factura del taller <span className="font-normal text-text-3">(opcional)</span>
+            </p>
+            <div className="mt-1.5">
+              <SupportPicker label="Tomar foto de la factura del taller" value={support} onChange={setSupport} />
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="border-t border-divider p-4">

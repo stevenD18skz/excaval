@@ -23,6 +23,9 @@ import type {
   Quote,
 } from "./types";
 
+/** En la semilla el gasto y su cuenta son lo mismo (no hay movimientos aparte). */
+type SeedExpense = Omit<Expense, "obligationId">;
+
 export const clients: Client[] = [
   {
     id: "andina",
@@ -216,7 +219,7 @@ function sueldo(
   period: string,
   date: ISODate,
   id: string
-): Expense {
+): SeedExpense {
   return {
     id,
     cat: "SUELDO",
@@ -238,7 +241,7 @@ const sueldosAnteriores = payroll.map((p, i) =>
   sueldo(p, QUINCENA_ANTERIOR, payrollPeriodEnd(QUINCENA_ANTERIOR), `GAS-05${20 + i}`)
 );
 
-export const expenses: Expense[] = [
+export const expenses: SeedExpense[] = [
   ...sueldosActuales,
   ...sueldosAnteriores,
   {

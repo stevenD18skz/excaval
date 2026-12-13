@@ -1,25 +1,21 @@
 import { HazardTape } from "./hazard-tape";
-import { LogoutButton } from "./logout-button";
+import { BellButton, ProfileButton } from "./header-actions";
 
 interface MobileHeaderProps {
   title: string;
   meta: string;
 }
 
-/** Header negro fijo arriba, compartido por las 5 pantallas móviles. */
+/** Header negro fijo arriba: marca, campana y perfil; título de la pantalla debajo. */
 export function MobileHeader({ title, meta }: MobileHeaderProps) {
   return (
     <header className="sticky top-0 z-20 bg-ink">
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <div className="flex items-center gap-2.5">
-          <span className="font-heading text-[19px] font-semibold tracking-[.14em] text-accent-500">
-            EXCAVAL
-          </span>
-          <span className="h-4 w-px bg-ink-line" />
-          <span className="text-label font-semibold text-text-on-dark">Gerencia</span>
+        <span className="font-heading text-[19px] font-semibold tracking-[.14em] text-accent-500">EXCAVAL</span>
+        <div className="flex items-center gap-2">
+          <BellButton />
+          <ProfileButton />
         </div>
-        {/* La búsqueda vuelve cuando funcione de verdad (ROADMAP Fase 4). */}
-        <LogoutButton variant="icon" />
       </div>
       <div className="flex items-end justify-between gap-3 px-4 pb-3">
         <h1 className="font-heading text-title font-bold text-paper">{title}</h1>
