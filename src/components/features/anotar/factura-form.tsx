@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { formatMoney } from "@/lib/excaval/money";
+import { MES_CERRADO, useMonthClosed } from "@/lib/excaval/use-views";
 import { addDays, today } from "@/lib/excaval/dates";
 import {
   DateShortcuts,
@@ -25,6 +26,7 @@ import {
 export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId?: string }) {
   const uid = useId();
   const actions = useExcavalActions();
+  const isClosed = useMonthClosed();
   const clients = useExcavalData((d) => d.clients);
   const initial = clientId ? clients.find((c) => c.id === clientId) : undefined;
   const [client, setClient] = useState<PartyOption | null>(initial ? { id: initial.id, name: initial.name } : null);
@@ -42,6 +44,7 @@ export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId
     concept: concept.trim().length >= 3 ? null : "Escribe qué trabajo se hizo.",
     amount: amount > 0 ? null : "Escribe el valor de la factura.",
     dueOn: dueOn >= issuedOn ? null : "El vencimiento no puede ser anterior a la fecha de la factura.",
+    issuedOn: isClosed(issuedOn) ? MES_CERRADO : null,
   };
   const valid = Object.values(errors).every((e) => e === null) && !support.uploading;
 
@@ -95,7 +98,7 @@ export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId
           <MoneyInput id={`${uid}-monto`} value={amount} onChange={setAmount} />
         </Field>
 
-        <Field label="Fecha de la factura" htmlFor={`${uid}-fecha`}>
+        <Field label="Fecha de la factura" htmlFor={`${uid}-fecha`} error={errors.issuedOn}>
           <Input id={`${uid}-fecha`} type="date" value={issuedOn} onChange={(e) => setIssuedOn(e.target.value || today())} />
         </Field>
 

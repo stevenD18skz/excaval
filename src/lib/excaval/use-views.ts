@@ -24,3 +24,14 @@ export function useAvisos(): Aviso[] {
   const hoy = today();
   return useMemo(() => buildAvisos(data, invoices, hoy), [data, invoices, hoy]);
 }
+
+/** ¿Esa fecha cae en un mes cerrado? (para avisar en el formulario antes de enviar). */
+export function useMonthClosed(): (date: string) => boolean {
+  const closures = useExcavalData((d) => d.closures);
+  return useMemo(() => {
+    const closed = new Set(closures.filter((c) => !c.reopenedAt).map((c) => c.month));
+    return (date: string) => closed.has(date.slice(0, 7));
+  }, [closures]);
+}
+
+export const MES_CERRADO = "Ese mes ya está cerrado. Elige otra fecha o pide a un socio que lo reabra.";

@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
+import { useMonthClosed } from "@/lib/excaval/use-views";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { formatMoney } from "@/lib/excaval/money";
 import { today } from "@/lib/excaval/dates";
@@ -25,6 +26,7 @@ import {
 export function GastoForm({ onDone }: { onDone: () => void }) {
   const uid = useId();
   const actions = useExcavalActions();
+  const isClosed = useMonthClosed();
   const isDesktop = useIsDesktop();
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
   const [amount, setAmount] = useState(0);
@@ -41,7 +43,7 @@ export function GastoForm({ onDone }: { onDone: () => void }) {
     cat: cat ? null : "Elige en qué se gastó.",
     note: hasPhoto || note.trim().length >= 3 ? null : "Sube la foto del recibo o escribe qué se compró.",
   };
-  const valid = !errors.amount && !errors.cat && !errors.note && !support.uploading;
+  const valid = !errors.amount && !errors.cat && !errors.note && !support.uploading && !isClosed(date);
 
   function submit() {
     void send(!(!valid || !cat), () =>

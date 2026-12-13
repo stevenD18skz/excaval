@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Lock, Plus } from "lucide-react";
+import { useEffect } from "react";
 import { MobileHeader } from "@/components/layout/mobile-header";
 import { DesktopTopbar } from "@/components/layout/desktop-topbar";
 import { Segmented } from "@/components/shared/segmented";
@@ -56,6 +57,8 @@ export function PagosView() {
   const tab = (searchParams.get("tab") as Tab) || "por-pagar";
   const filtro = (searchParams.get("f") as FiltroPagar) || "todos";
   const catFilter = searchParams.get("cat") ?? "todas";
+  const proveedor = searchParams.get("proveedor");
+  const pagoId = searchParams.get("pago");
 
   const me = useExcavalData((d) => d.me);
   const payables = useExcavalData((d) => d.payables);
@@ -64,6 +67,7 @@ export function PagosView() {
   const payments = useExcavalData((d) => d.payments);
   const payroll = useExcavalData((d) => d.payroll);
   const reviews = useExcavalData((d) => d.reviews);
+  const closures = useExcavalData((d) => d.closures);
   const actions = useExcavalActions();
   const { open } = usePanel();
   const confirm = useConfirmPayments();
@@ -82,6 +86,11 @@ export function PagosView() {
   const deboTotal = payables.reduce((a, p) => a + p.remaining, 0);
   const vencidos = payables.filter((p) => p.dueOn < hoy);
   const esperando = payables.filter((p) => p.awaitingApproval);
+
+  // Desde el buscador: lleva la tarjeta a la vista.
+  useEffect(() => {
+    if (pagoId) document.getElementById(`pago-${pagoId}`)?.scrollIntoView({ block: "center" });
+  }, [pagoId]);
 
   function setParam(key: string, value: string | null) {
     const params = new URLSearchParams(searchParams.toString());
@@ -102,7 +111,8 @@ export function PagosView() {
     aprobacion: esperando.length,
     repiten: payables.filter((p) => p.frequency).length,
   };
-  const porPagar = payables.filter((p) =>
+  const proveedorName = proveedor ? (payables.find((p) => p.partyId === proveedor)?.partyName ?? "Proveedor") : null;
+  const porPagar = payables.filter((p) => !proveedor || p.partyId === proveedor).filter((p) =>
     filtro === "vencidos"
       ? p.dueOn < hoy
       : filtro === "semana"
@@ -227,16 +237,34 @@ export function PagosView() {
           action={{ label: "Ver todos", onClick: () => setParam("f", null) }}
         />
       ) : null}
+      {proveedorName ? (
+        <button
+          type="button"
+          onClick={() => setParam("proveedor", null)}
+          className="flex min-h-12 w-fit items-center gap-2 border border-ink bg-ink px-3 text-meta font-semibold text-paper"
+        >
+          Proveedor: {proveedorName} <span aria-hidden>×</span>
+          <span className="sr-only">Quitar filtro</span>
+        </button>
+      ) : null}
       <div className="grid gap-3 lg:grid-cols-2">
         {porPagar.map((p) => (
-          <PayableCard key={p.id} payable={p} />
+          <div key={p.id} id={`pago-${p.id}`} className={cn(pagoId === p.id && "ring-4 ring-accent-500")}>
+            <PayableCard payable={p} />
+          </div>
         ))}
       </div>
     </>
   );
 
+  const mesCerrado = closures.some((c) => c.month === gastosMes && !c.reopenedAt);
   const gastosSection = (
     <>
+      {mesCerrado ? (
+        <p className="flex items-center gap-2 border border-status-working bg-status-working-bg p-3 text-body font-semibold text-ink">
+          <Lock aria-hidden className="h-5 w-5" /> {capitalize(monthName(gastosMes))} está cerrado: solo consulta.
+        </p>
+      ) : null}
       <div className="flex items-center justify-between gap-2 border border-divider">
         <Button type="button" variant="ghost" size="icon" aria-label="Mes anterior" onClick={() => setGastosMes(shiftMonth(gastosMes, -1))}>
           <ChevronLeft aria-hidden />

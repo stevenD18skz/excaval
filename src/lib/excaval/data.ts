@@ -6,6 +6,7 @@ import type {
   Machine,
   MaintenanceRecord,
   Member,
+  MonthClosure,
   Payable,
   Payment,
   PayrollEntry,
@@ -49,6 +50,7 @@ export interface ExcavalData {
   suppliers: Supplier[];
   members: Member[];
   attachments: Attachment[];
+  closures: MonthClosure[];
 }
 
 export const ROLE_LABEL: Record<AppRole, string> = {

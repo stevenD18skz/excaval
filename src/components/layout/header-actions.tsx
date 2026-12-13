@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { useEffect } from "react";
+import { Bell, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalData } from "@/lib/excaval/data-context";
@@ -53,6 +54,46 @@ export function ProfileButton() {
       className="flex h-12 w-12 items-center justify-center border border-ink-dim bg-ink-soft font-sans text-section font-bold text-accent-500"
     >
       {initials(name)}
+    </button>
+  );
+}
+
+/** Lupa del celular y campo de búsqueda de escritorio (Ctrl+K) (agy Fase 4 §5). */
+export function SearchButton({ variant = "icon" }: { variant?: "icon" | "field" }) {
+  const { open } = usePanel();
+  useEffect(() => {
+    if (variant !== "field") return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        open({ kind: "buscar" });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [variant, open]);
+
+  if (variant === "field") {
+    return (
+      <button
+        type="button"
+        onClick={() => open({ kind: "buscar" })}
+        className="flex min-h-12 w-[280px] items-center gap-2 border border-border-control bg-surface px-3 text-left text-meta text-text-2 hover:bg-paper"
+      >
+        <Search aria-hidden className="h-5 w-5 shrink-0" />
+        <span className="flex-1">Buscar cliente, máquina, factura…</span>
+        <kbd className="border border-border-control px-1.5 text-label font-semibold text-text-2">Ctrl K</kbd>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => open({ kind: "buscar" })}
+      aria-label="Buscar"
+      className="flex h-12 w-12 items-center justify-center border border-ink-dim text-paper"
+    >
+      <Search aria-hidden className="h-5 w-5" strokeWidth={1.8} />
     </button>
   );
 }

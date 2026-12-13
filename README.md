@@ -86,6 +86,19 @@ supabase/
 
   En Authentication → Sign In / Providers, **desactivar "Allow new users to sign up"**.
 - **Pagos que se repiten:** las cuotas se generan con 45 días de anticipación con `ensure_installments()`. Hoy la llama el panel al abrirse; en la Fase 4 la llamará un trabajo diario (D-030).
+- **Avisos diarios (Fase 4):** `pg_cron` corre `private.daily_job()` a las 11:00 UTC (6:00 a.m. Colombia) y la Edge Function `supabase/functions/enviar-avisos` envía los push. En un proyecto nuevo, después de las migraciones:
+  1. Desplegar la función con `verify_jwt` desactivado (ella revisa su propio secreto).
+  2. En el editor SQL, crear los secretos de Vault:
+     ```sql
+     select vault.create_secret('https://<proyecto>.supabase.co', 'excaval_project_url');
+     select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'excaval_cron_secret');
+     ```
+  3. Pedir a la función que cree las llaves VAPID (quedan en Vault):
+     ```sql
+     select net.http_post(url := (select decrypted_secret from vault.decrypted_secrets where name = 'excaval_project_url') || '/functions/v1/enviar-avisos',
+       headers := jsonb_build_object('Content-Type','application/json','x-excaval-secret',(select decrypted_secret from vault.decrypted_secrets where name = 'excaval_cron_secret')),
+       body := '{"action":"init"}'::jsonb);
+     ```
 - **Pruebas de permisos:** pegar `supabase/tests/permisos_por_rol.sql` en el editor SQL de la base de desarrollo. Debe responder "todas las pruebas pasaron" y no deja rastro.
 
 ## Despliegue

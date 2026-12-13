@@ -49,3 +49,30 @@ export function clienteMessage(opts: {
 }): string {
   return `${saludo(opts.contact, opts.me)} Te escribo para revisar el saldo pendiente de ${opts.client}, que a la fecha suma ${formatMoney(opts.total)} en ${opts.count} factura${opts.count === 1 ? "" : "s"}. Quedo atento para coordinar el pago. Muchas gracias.`;
 }
+
+const bogotaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" });
+const bogotaHour = new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", hour: "numeric", minute: "2-digit", hour12: true });
+
+/**
+ * "Le escribiste hoy" · "Carlos le escribió hace 2 días" (agy Fase 4 §6).
+ * Mide que se abrió WhatsApp, no que se envió (objeción 5 de agy).
+ */
+export function contactLabel(
+  contacts: { at: string; by: string; byMe: boolean }[] | undefined,
+  today: ISODate
+): { text: string; today: boolean } | null {
+  const last = contacts?.[0];
+  if (!last) return null;
+  const day = bogotaDay.format(new Date(last.at));
+  const diff = Math.round((Date.parse(today) - Date.parse(day)) / 86400000);
+  const who = last.byMe ? "Le escribiste" : `${last.by} le escribió`;
+  const when =
+    diff <= 0 ? "hoy" : diff === 1 ? "ayer" : diff <= 30 ? `hace ${diff} días` : `el ${formatShortDate(day)}`;
+  return { text: `${who} ${when}`, today: diff <= 0 };
+}
+
+/** "Carlos abrió WhatsApp · 11 dic, 8:30 a. m." para el historial de la factura. */
+export function contactHistoryLine(c: { at: string; by: string }): string {
+  const date = new Date(c.at);
+  return `${c.by} abrió WhatsApp · ${formatShortDate(bogotaDay.format(date))}, ${bogotaHour.format(date)}`;
+}

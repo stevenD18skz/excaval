@@ -26,6 +26,10 @@ const eslintConfig = defineConfig([
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    // Edge Functions de Supabase: corren en Deno, no en Next.
+    "supabase/functions/**",
+    // Service worker: JavaScript plano del navegador.
+    "public/sw.js",
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

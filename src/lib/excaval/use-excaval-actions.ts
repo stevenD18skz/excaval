@@ -5,6 +5,8 @@ import { showActionToast, showErrorToast } from "@/components/layout/action-toas
 import {
   addAbono,
   approveObligation,
+  closeMonth,
+  reopenMonth,
   attachSupport,
   createExpense,
   createInvoice,
@@ -415,6 +417,30 @@ export function useExcavalActions() {
           onSuccess: (_, id) => {
             onDone?.();
             showActionToast(`Datos de ${name} guardados.`, undefined, id);
+          },
+        });
+      },
+
+      closeMonth(month: string, label: string, onDone?: () => void) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `cerrar:${month}`,
+          call: () => closeMonth(month),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(`${label} quedó cerrado.`, undefined, id);
+          },
+        });
+      },
+
+      reopenMonth(month: string, label: string, reason: string, onDone?: () => void) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `reabrir:${month}`,
+          call: () => reopenMonth(month, reason),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(`${label} se volvió a abrir. Recuerda cerrarlo al terminar.`, undefined, id);
           },
         });
       },

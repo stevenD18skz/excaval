@@ -1,5 +1,5 @@
 import { HazardTape } from "./hazard-tape";
-import { BellButton, ProfileButton } from "./header-actions";
+import { BellButton, ProfileButton, SearchButton } from "./header-actions";
 
 interface MobileHeaderProps {
   title: string;
@@ -13,6 +13,7 @@ export function MobileHeader({ title, meta }: MobileHeaderProps) {
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
         <span className="font-heading text-figure font-semibold tracking-[.14em] text-accent-500">EXCAVAL</span>
         <div className="flex items-center gap-2">
+          <SearchButton />
           <BellButton />
           <ProfileButton />
         </div>

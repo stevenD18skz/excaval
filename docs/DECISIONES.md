@@ -261,3 +261,56 @@ Diseño de Antigravity ([auditoría](./auditorias/2026-12-antigravity-fase3.md))
 - **"Pagó una parte"** en el detalle de factura abre el flujo completo de "Me pagaron" (fecha, medio y comprobante). WhatsApp avisa "Abriendo WhatsApp con…".
 
 No se aplicó: **registrar en el historial cada "Cobrar por WhatsApp"** (D-015), que queda para la Fase 4 junto con la medición de avisos.
+
+### D-035 · Avisos con la app cerrada: cómo funcionan ✅ (dic 2026)
+Diseño de Antigravity ([auditoría](./auditorias/2026-12-antigravity-fase4.md)).
+
+**El trabajo diario.** Corre en Supabase con pg_cron todos los días a las 11:00 UTC, que son las 6:00 a.m. en Colombia (allá no se cambia la hora). Para cada empresa:
+1. Genera las cuotas de lo que se repite (D-030).
+2. Arma **una sola notificación por persona** con todo lo pendiente.
+3. Llama la Edge Function `enviar-avisos`, que la envía por Web Push.
+
+No depende de Vercel ni de que alguien abra la app.
+
+**Quién recibe qué:**
+- **Socios:** lo vencido, lo que vence hoy y lo que hay por aprobar o revisar.
+- **Secretaria:** lo no aprobado, lo que vence hoy y lo que vence en 3 días.
+- **Contador:** nada.
+
+**Responsable de los avisos de vencimiento:** la secretaria, porque las cuentas no tienen un campo de "responsable" (objeción 2 de agy). Si no hay secretaria activa, los avisos de 3 días les llegan a los socios. Si a una persona le coinciden 2 o más cosas, recibe un resumen: "EXCAVAL · 2 para atender hoy".
+
+**"No aprobado" llega al instante:** cuando un socio rechaza un pago, la secretaria recibe el aviso en ese momento y no al día siguiente (objeción 1).
+
+**Llaves y secretos.** Las llaves VAPID las genera la Edge Function dentro de Supabase y quedan en **Vault**. El secreto que comparten el trabajo diario y la función también está en Vault. Ninguno pasa por el repositorio, las variables de Vercel ni el navegador. La llave pública se pide con una función (`push_public_key`).
+
+**El permiso** se pide solo al tocar "Activar avisos en este celular", nunca al entrar. Está en una tarjeta del Inicio (que se oculta 14 días con "Ahora no") y en el perfil. En Android, primero se invita a instalar la app (manifiesto + service worker); nunca se muestran las dos tarjetas a la vez. Al activar llega un aviso de prueba.
+
+**Celulares que ya no existen:** si un celular desinstala la app o quita el permiso, su suscripción se borra sola (respuesta 404/410).
+
+### D-036 · Resumen del mes, exportar y cierre ✅ (dic 2026)
+**`/resumen`** está en la barra lateral, en el perfil y en el Inicio. Para el contador es la quinta pestaña del celular y el botón principal de su Inicio (objeción 4). Muestra, en orden:
+1. El mes y su estado.
+2. Las descargas.
+3. Los pendientes del mes.
+4. El balance de caja.
+5. Lo facturado, lo cobrado y la cartera.
+6. Las salidas por categoría.
+7. La nómina por quincena.
+8. Los movimientos.
+9. El cierre.
+
+Se imprime o se guarda en PDF desde el celular, con una cabecera propia y sin los menús.
+
+**Excel:** es un CSV con BOM UTF-8, separador `;` y saltos `\r\n`, para que Excel en español lo abra con las tildes bien.
+- Tiene 15 columnas, en el orden de agy.
+- Los valores van con signo (las salidas en negativo), así que `=SUMA()` da el balance.
+- Los textos que empiezan por `= + - @` llevan `'` delante, para que Excel no los tome como fórmulas.
+
+**ZIP de soportes:** las fotos y PDF del mes, separados en `entradas/` y `salidas/`, con nombres legibles. Todo se lee con la sesión de quien descarga (RLS).
+
+**Cierre de mes (solo socios).** Antes de cerrar se ven las advertencias. **No se puede cerrar con pagos de la secretaria sin revisar** (objeción 3; la base también lo impide). Un mes cerrado bloquea fechas de ese mes en los formularios. Reabrir exige un motivo.
+
+### D-037 · Buscador y registro de cobros por WhatsApp ✅ (dic 2026)
+**Buscador** (la lupa en el celular; en escritorio, el campo de arriba o `Ctrl+K`). Busca facturas, clientes, máquinas, cuentas por pagar y proveedores, sin importar tildes ni mayúsculas. Muestra hasta 4 resultados por grupo, guarda las 3 búsquedas recientes en el celular y ofrece atajos útiles.
+
+**"Cobrar por WhatsApp"** queda registrado (D-015): "Le escribiste hoy", "Carlos le escribió hace 2 días" y, si está vencida, "Aún no se le ha escrito". El registro mide que se **abrió** WhatsApp, no que se envió el mensaje (objeción 5). Por eso el historial dice "abrió WhatsApp" y el botón pasa a "Escribir otra vez por WhatsApp". Dos toques seguidos en el mismo minuto cuentan una sola vez.

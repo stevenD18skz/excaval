@@ -17,6 +17,7 @@ import { DesktopTopbar } from "@/components/layout/desktop-topbar";
 import { machineStatusIcon, machineStatusLabel } from "@/components/shared/status-badge";
 import { AvisoItem } from "@/components/features/anotar/aviso-item";
 import { usePanel } from "@/components/features/anotar/panel-context";
+import { SetupCard } from "@/components/features/avisos/push-settings";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import {
   computeMonth,
@@ -355,6 +356,8 @@ export default function DashboardPage() {
           {me.role === "accountant" ? (
             <>
               {balance}
+              <ResumenLink role={me.role} />
+              <SetupCard />
               {resumenTarjetas}
               {resumen}
               {flota}
@@ -364,6 +367,8 @@ export default function DashboardPage() {
             <>
               {paraAtender}
               {balance}
+              <ResumenLink role={me.role} />
+              <SetupCard />
               {flota}
               {alertasBlock}
               <Button
@@ -393,11 +398,27 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-col gap-5">
               {balance}
+              <ResumenLink role={me.role} />
               {resumen}
             </div>
           </div>
         </main>
       </div>
     </>
+  );
+}
+
+/** Acceso al resumen del mes (agy Fase 4 §2): principal para el contador. */
+function ResumenLink({ role }: { role: "owner" | "secretary" | "accountant" }) {
+  return (
+    <Button
+      render={<Link href="/resumen" />}
+      nativeButton={false}
+      variant={role === "accountant" ? "default" : "outline"}
+      size={role === "accountant" ? "lg" : "default"}
+      className="w-full"
+    >
+      {role === "accountant" ? "Ver resumen del mes y descargar" : "Resumen del mes y cierre"}
+    </Button>
   );
 }

@@ -254,6 +254,19 @@ export type Database = {
         }
         Relationships: []
       }
+      collection_attempts: {
+        Row: {
+          channel: string
+          created_at: string
+          id: string
+          obligation_id: string
+          org_id: string
+          user_id: string
+        }
+        Insert: { [key: string]: unknown }
+        Update: { [key: string]: unknown }
+        Relationships: []
+      }
       monthly_closures: {
         Row: {
           closed_at: string
@@ -612,6 +625,17 @@ export type Database = {
       }
     }
     Functions: {
+      delete_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
+      log_collection_attempt: {
+        Args: { p_channel?: string; p_obligation_id: string }
+        Returns: undefined
+      }
+      push_public_key: { Args: Record<PropertyKey, never>; Returns: string }
+      save_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string; p_user_agent?: string }
+        Returns: undefined
+      }
+      send_test_push: { Args: Record<PropertyKey, never>; Returns: undefined }
       add_attachment: {
         Args: {
           p_mime_type: string

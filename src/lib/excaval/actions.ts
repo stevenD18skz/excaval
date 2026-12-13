@@ -684,3 +684,88 @@ export async function updatePartyContact(
     return null;
   });
 }
+
+// ── Fase 4: avisos en el celular y registro de cobros ─────────────────────
+
+/** Llave pública para suscribir el navegador a los avisos (no es secreta). */
+export async function pushPublicKey(): Promise<ActionResult<{ key: string }>> {
+  const member = await getMember();
+  if (member === null || member === "sin-empresa") return { ok: false, error: SIN_SESION };
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("push_public_key");
+  if (!data) return { ok: false, error: "Los avisos todavía no están listos. Intenta más tarde." };
+  return { ok: true, data: { key: data } };
+}
+
+export interface PushSubscriptionInput {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  userAgent?: string;
+}
+
+/** Guarda este celular para recibir avisos y manda uno de prueba. */
+export async function savePushSubscription(input: PushSubscriptionInput): Promise<ActionResult> {
+  const member = await getMember();
+  if (member === null || member === "sin-empresa") return { ok: false, error: SIN_SESION };
+  const supabase = await createClient();
+  const saved = await supabase.rpc("save_push_subscription", {
+    p_endpoint: String(input.endpoint ?? ""),
+    p_p256dh: String(input.p256dh ?? ""),
+    p_auth: String(input.auth ?? ""),
+    p_user_agent: cleanText(input.userAgent, 300) || undefined,
+  });
+  if (saved.error) return { ok: false, error: userMessage(saved.error) };
+  await supabase.rpc("send_test_push");
+  return { ok: true, data: null };
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<ActionResult> {
+  const member = await getMember();
+  if (member === null || member === "sin-empresa") return { ok: false, error: SIN_SESION };
+  const supabase = await createClient();
+  await supabase.rpc("delete_push_subscription", { p_endpoint: String(endpoint ?? "") });
+  return { ok: true, data: null };
+}
+
+/** "Cobrar por WhatsApp" queda en el historial de la factura (D-015). */
+export async function logCollectionAttempt(invoiceId: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(await supabase.rpc("log_collection_attempt", { p_obligation_id: assertUuid(invoiceId) }));
+    return null;
+  });
+}
+
+/** "Enviar aviso de prueba" desde el perfil. */
+export async function sendTestPush(): Promise<ActionResult> {
+  const member = await getMember();
+  if (member === null || member === "sin-empresa") return { ok: false, error: SIN_SESION };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("send_test_push");
+  if (error) return { ok: false, error: userMessage(error) };
+  return { ok: true, data: null };
+}
+
+// ── Fase 4: cierre de mes ─────────────────────────────────────────────────
+
+function monthStart(month: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) throw new ActionError("Mes no válido.");
+  return `${month}-01`;
+}
+
+/** Cerrar un mes que ya terminó (solo socios; sin pagos por revisar, D-035). */
+export async function closeMonth(month: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(await supabase.rpc("close_month", { p_month_start: monthStart(month) }));
+    return null;
+  });
+}
+
+export async function reopenMonth(month: string, reason: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    const why = cleanText(reason, 300);
+    if (why.length < 5) throw new ActionError("Escribe el motivo para reabrir el mes.");
+    check(await supabase.rpc("reopen_month", { p_month_start: monthStart(month), p_reason: why }));
+    return null;
+  });
+}

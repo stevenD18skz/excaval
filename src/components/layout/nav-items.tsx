@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ArrowUpRight, Calculator, Home, Users, type LucideProps } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Calculator, FileSpreadsheet, Home, Users, type LucideProps } from "lucide-react";
 
 export function MachineNavIcon({ className, strokeWidth }: LucideProps) {
   return (
@@ -28,9 +28,13 @@ export const NAV_MAIN = [
 
 /** Solo en la barra lateral de escritorio. Cotizar no lo ve el contador. */
 export const NAV_SECONDARY = [
+  { href: "/resumen", label: "Resumen del mes", icon: FileSpreadsheet, writeOnly: false },
   { href: "/clientes", label: "Clientes", icon: Users, writeOnly: false },
   { href: "/presupuesto", label: "Cotizar", icon: Calculator, writeOnly: true },
 ] as const;
+
+/** Quinta pestaña del contador (no tiene "＋ Anotar"): su pantalla principal (objeción 4 de agy). */
+export const NAV_RESUMEN = { href: "/resumen", label: "Resumen", icon: FileSpreadsheet, also: [] } as const;
 
 export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);

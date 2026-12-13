@@ -12,6 +12,7 @@ import { CategoryIcon } from "@/components/shared/category-icon";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { uploadSupport } from "@/lib/excaval/upload";
 import { createParty, type UploadedSupport } from "@/lib/excaval/actions";
+import { MES_CERRADO, useMonthClosed } from "@/lib/excaval/use-views";
 import { addDays, formatShortDate, today, type ISODate } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { EXPENSE_CAT_META, METHOD_LABEL, type ExpenseCat, type PaymentMethod } from "@/lib/excaval/types";
@@ -353,7 +354,8 @@ export function PaymentDetailsField({
   onMethod: (m: PaymentMethod) => void;
 }) {
   const uid = useId();
-  const [open, setOpen] = useState(false);
+  const closed = useMonthClosed()(date);
+  const [open, setOpen] = useState(closed);
   const hoy = today();
   const dateLabel = date === hoy ? "Hoy" : formatShortDate(date);
   if (!open) {
@@ -372,7 +374,7 @@ export function PaymentDetailsField({
   }
   return (
     <div className="flex flex-col gap-3 border border-border-control p-3">
-      <Field label="¿Qué día fue?" htmlFor={`${uid}-fecha`}>
+      <Field label="¿Qué día fue?" htmlFor={`${uid}-fecha`} error={closed ? MES_CERRADO : null}>
         <Input id={`${uid}-fecha`} type="date" value={date} max={hoy} onChange={(e) => onDate(e.target.value || hoy)} />
       </Field>
       <ChoiceGrid

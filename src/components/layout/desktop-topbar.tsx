@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BellButton } from "./header-actions";
+import { BellButton, SearchButton } from "./header-actions";
 
 interface DesktopTopbarProps {
   title: string;
@@ -13,6 +13,7 @@ export function DesktopTopbar({ title, actions }: DesktopTopbarProps) {
       <h1 className="font-heading text-title font-bold text-ink">{title}</h1>
       <div className="flex items-center gap-2">
         {actions}
+        <SearchButton variant="field" />
         <BellButton tone="light" withLabel />
       </div>
     </div>

@@ -14,6 +14,7 @@ import type {
   Machine,
   MachineSpec,
   MaintenanceRecord,
+  MonthClosure,
   Payable,
   Payment,
   PayrollEntry,
@@ -126,6 +127,8 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     recurrences,
     attachmentRows,
     rejectedRows,
+    contactRows,
+    closureRows,
   ] = await Promise.all([
     fetchAll<Tables<"parties">>((a, b) =>
       supabase.from("parties").select("*").eq("active", true).order("name").range(a, b)
@@ -174,6 +177,12 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         .order("voided_at", { ascending: false })
         .range(a, b)
     ),
+    fetchAll<Tables<"collection_attempts">>((a, b) =>
+      supabase.from("collection_attempts").select("*").order("created_at", { ascending: false }).range(a, b)
+    ),
+    fetchAll<Tables<"monthly_closures">>((a, b) =>
+      supabase.from("monthly_closures").select("*").order("month_start", { ascending: false }).range(a, b)
+    ),
   ]);
 
   const memberName = new Map(members.map((m) => [m.user_id, m.display_name]));
@@ -193,9 +202,17 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     paidByObligation.set(s.obligation_id, (paidByObligation.get(s.obligation_id) ?? 0) + s.amount_cop);
   }
 
+  const contactsByInvoice = new Map<string, Invoice["contacts"]>();
+  for (const c of contactRows) {
+    const list = contactsByInvoice.get(c.obligation_id) ?? [];
+    if (list.length < 5) list.push({ at: c.created_at, by: who(c.user_id), byMe: c.user_id === member.userId });
+    contactsByInvoice.set(c.obligation_id, list);
+  }
+
   const invoices: Invoice[] = obligations
     .filter((o) => o.direction === "receivable")
     .map((o) => ({
+      contacts: contactsByInvoice.get(o.id) ?? [],
       id: o.id,
       reference: o.reference ?? "sin número",
       clientId: o.party_id ?? "",
@@ -404,5 +421,15 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         ? members.map((m) => ({ name: m.display_name, role: m.role, active: m.active }))
         : [],
     attachments,
+    closures: closureRows.map(
+      (c): MonthClosure => ({
+        month: c.month_start.slice(0, 7),
+        closedBy: who(c.closed_by),
+        closedAt: c.closed_at,
+        reopenedBy: c.reopened_by ? who(c.reopened_by) : null,
+        reopenedAt: c.reopened_at,
+        reopenReason: c.reopen_reason,
+      })
+    ),
   };
 });

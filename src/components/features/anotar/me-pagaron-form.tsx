@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { useInvoiceViews } from "@/lib/excaval/use-views";
+import { MES_CERRADO, useInvoiceViews, useMonthClosed } from "@/lib/excaval/use-views";
 import { formatMoney } from "@/lib/excaval/money";
 import { today } from "@/lib/excaval/dates";
 import type { InvoiceView, PaymentMethod } from "@/lib/excaval/types";
@@ -165,8 +165,10 @@ function PaymentForm({
   const { saving, tried, submit: send } = useSubmit();
   const saldo = invoice.remaining;
 
-  const error =
-    amount <= 0
+  const isClosed = useMonthClosed();
+  const error = isClosed(date)
+    ? MES_CERRADO
+    : amount <= 0
       ? "Escribe cuánto te pagaron."
       : amount > saldo
         ? `Solo faltan ${formatMoney(saldo)}. El valor no puede ser mayor.`

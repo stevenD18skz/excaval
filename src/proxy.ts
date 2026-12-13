@@ -15,6 +15,7 @@ const RUTAS_PROTEGIDAS = [
   "/dashboard",
   "/cobros",
   "/pagos",
+  "/resumen",
   "/cuentas",
   "/salidas",
   "/maquinas",

@@ -3,6 +3,7 @@ import type React from "react";
 import { cn } from "@/lib/utils";
 import type { InvoiceView } from "@/lib/excaval/types";
 import { Button } from "@/components/ui/button";
+import { ContactLine } from "@/components/features/anotar/support-buttons";
 import { Money } from "@/components/shared/money";
 import { formatMoney } from "@/lib/excaval/money";
 import {
@@ -35,6 +36,7 @@ export function InvoiceRow({ invoice, clientName, detailHref, onMarkPaid, extra,
         <span className="block truncate text-meta text-text-2">
           {invoice.concept} · Factura {invoice.reference}
         </span>
+        {pending ? <ContactLine invoice={invoice} /> : null}
         {pending && paidAmount > 0 ? (
           <span className="block text-meta text-accent-ink">
             Abonó {formatMoney(paidAmount)} de {formatMoney(invoice.amount)}

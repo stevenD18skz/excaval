@@ -16,7 +16,7 @@ import { InvoiceRow } from "@/components/features/invoices/invoice-row";
 import { InvoiceDetailOverlay } from "@/components/features/invoices/invoice-detail-overlay";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useConfirmPayments } from "@/components/features/anotar/use-confirm";
-import { WhatsAppButton } from "@/components/features/anotar/support-buttons";
+import { ContactLine, WhatsAppButton } from "@/components/features/anotar/support-buttons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
@@ -123,6 +123,7 @@ export function CobrosView() {
     if (!actions.canWrite || inv.status === "PAID") return null;
     return (
       <>
+        <ContactLine invoice={inv} />
         <div className="grid grid-cols-2 gap-2">
           <Button type="button" variant="outline" onClick={() => open({ kind: "me-pagaron", invoiceId: inv.id })}>
             Abonaron

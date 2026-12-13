@@ -1,6 +1,8 @@
 "use client";
 
-import { Users } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Users } from "lucide-react";
+import { PushSettings } from "@/components/features/avisos/push-settings";
 import { FormHeader } from "@/components/features/forms/form-kit";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { useExcavalData } from "@/lib/excaval/data-context";
@@ -18,6 +20,13 @@ export function PerfilPanel() {
         subtitle={me.role === "accountant" ? "Contador · Solo consulta" : ROLE_LABEL[me.role]}
       />
       <div className="flex flex-col gap-5 p-4">
+        <PushSettings />
+        <Link
+          href="/resumen"
+          className="flex min-h-12 items-center justify-between border border-border-control px-3 text-body font-semibold text-ink hover:bg-surface"
+        >
+          Resumen del mes <ChevronRight aria-hidden className="h-5 w-5" />
+        </Link>
         {me.role === "owner" && members.length > 0 ? (
           <section aria-label="Usuarios de la empresa">
             <h3 className="flex items-center gap-2 text-meta font-semibold text-text-2">

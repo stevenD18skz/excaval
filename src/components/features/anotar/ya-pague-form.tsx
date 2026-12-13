@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { formatMoney } from "@/lib/excaval/money";
+import { MES_CERRADO, useMonthClosed } from "@/lib/excaval/use-views";
 import { today } from "@/lib/excaval/dates";
 import { EXPENSE_CAT_META, type Payable, type PaymentMethod } from "@/lib/excaval/types";
 import {
@@ -49,8 +50,10 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
   const saldo = payable.remaining;
   const blocked = payable.awaitingApproval && me.role !== "owner";
 
-  const error =
-    amount <= 0
+  const isClosed = useMonthClosed();
+  const error = isClosed(date)
+    ? MES_CERRADO
+    : amount <= 0
       ? "Escribe cuánto pagaste."
       : amount > saldo
         ? `Solo faltan ${formatMoney(saldo)}. El valor no puede ser mayor.`

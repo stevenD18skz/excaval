@@ -28,11 +28,11 @@ export default async function AppLayout({
     <ExcavalDataProvider value={data}>
       <PanelProvider>
         <div className="flex min-h-full flex-1 flex-col lg:flex-row">
-          <Sidebar className="hidden lg:flex" />
-          <div className="flex min-h-full flex-1 flex-col lg:h-screen lg:overflow-y-auto">
+          <Sidebar className="hidden lg:flex print:hidden" />
+          <div className="flex min-h-full flex-1 flex-col lg:h-screen lg:overflow-y-auto print:h-auto print:overflow-visible">
             {children}
           </div>
-          <BottomNav className="lg:hidden" />
+          <BottomNav className="lg:hidden print:hidden" />
         </div>
       </PanelProvider>
     </ExcavalDataProvider>

@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FormOverlay } from "@/components/features/forms/form-kit";
 import { GastoForm } from "./gasto-form";
 import { PorPagarForm, type PorPagarPrefill } from "./por-pagar-form";
@@ -17,6 +18,8 @@ import { OperarioForm } from "./operario-form";
 import { EstadoForm } from "./estado-form";
 import { ConfirmPanel } from "./confirm-panel";
 import { NuevoClienteForm } from "./nuevo-cliente-form";
+import { BuscarPanel } from "./buscar-panel";
+import { ReabrirForm } from "./reabrir-form";
 import type { MachineStatus } from "@/lib/excaval/types";
 
 /**
@@ -40,6 +43,8 @@ export type Panel =
   | { kind: "operario" }
   | { kind: "estado"; code: string; preset?: MachineStatus }
   | { kind: "cliente" }
+  | { kind: "buscar" }
+  | { kind: "reabrir"; month: string; label: string }
   | {
       kind: "confirmar";
       title: string;
@@ -74,13 +79,27 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   const close = useCallback(() => setPanel(null), []);
   const api = useMemo(() => ({ open, close }), [open, close]);
 
+  // Los avisos del celular abren ?panel=avisos o ?panel=aprobaciones (agy Fase 4 §1c).
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const pedido = searchParams.get("panel");
+  useEffect(() => {
+    if (pedido !== "avisos" && pedido !== "aprobaciones" && pedido !== "buscar") return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("panel");
+    router.replace(params.size ? `${pathname}?${params}` : pathname);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abrir la hoja pedida por el aviso
+    open({ kind: pedido });
+  }, [pedido, searchParams, router, pathname, open]);
+
   return (
     <PanelContext.Provider value={api}>
       {children}
       <FormOverlay
         open={panel !== null}
         onOpenChange={(o) => (o ? null : close())}
-        wide={panel?.kind === "aprobaciones" || panel?.kind === "avisos"}
+        wide={panel?.kind === "aprobaciones" || panel?.kind === "avisos" || panel?.kind === "buscar"}
       >
         {panel ? <PanelBody key={instance} panel={panel} api={api} /> : null}
       </FormOverlay>
@@ -121,6 +140,10 @@ function PanelBody({ panel, api }: { panel: Panel; api: PanelApi }) {
       return <EstadoForm code={panel.code} preset={panel.preset} onDone={close} />;
     case "cliente":
       return <NuevoClienteForm onDone={close} />;
+    case "buscar":
+      return <BuscarPanel onClose={close} />;
+    case "reabrir":
+      return <ReabrirForm month={panel.month} label={panel.label} onDone={close} />;
     case "confirmar":
       return (
         <ConfirmPanel

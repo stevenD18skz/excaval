@@ -78,12 +78,16 @@ Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador
 - [ ] **Prueba con el cliente (pendiente, trabajo humano):** dueño + secretaria. "Anota este gasto con foto" (< 60 s), "anota la cuota del leasing", "registra que Constructora Andina abonó $ 5.000.000".
 
 ## Fase 4 · Avisos y contador
-- [ ] Trabajo diario 6:00 a.m. (America/Bogota): genera recordatorios y cuotas recurrentes. · D-006, D-008
-- [ ] PWA instalable + notificaciones push (todos usan Android). · D-006 etapa B, D-019
-- [ ] Resumen mensual para el contador.
-- [ ] Exportar mes a Excel/CSV + ZIP de soportes.
-- [ ] Cierre de mes.
-- [ ] Buscador global (cliente, máquina, factura).
+
+**Estado:** terminada en la rama `fase-4/avisos-y-contador` (dic 2026). Diseño: Antigravity. Decisiones D-035 a D-037. Falta probar los avisos en un Android real con la app publicada (HTTPS).
+
+- [x] Trabajo diario 6:00 a.m. (America/Bogota): genera recordatorios y cuotas recurrentes. · D-006, D-008
+- [x] PWA instalable + notificaciones push (todos usan Android). · D-006 etapa B, D-019
+- [x] Resumen mensual para el contador.
+- [x] Exportar mes a Excel/CSV + ZIP de soportes.
+- [x] Cierre de mes.
+- [x] Buscador global (cliente, máquina, factura).
+- [x] Registro de "Cobrar por WhatsApp" en la factura. · D-015
 
 ## Fase 5 · Después de validar
 - [ ] WhatsApp Business API para avisos automáticos. · D-006 etapa C

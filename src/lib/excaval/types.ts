@@ -57,6 +57,24 @@ export interface Invoice {
   issuedOn: ISODate;
   dueOn: ISODate;
   photo: boolean; // ¿tiene foto de factura adjunta?
+  /** Veces que se abrió WhatsApp para cobrarla, la más reciente primero (D-015). */
+  contacts?: CollectionContact[];
+}
+
+export interface CollectionContact {
+  at: string; // timestamptz
+  by: string; // nombre
+  byMe: boolean;
+}
+
+/** Mes cerrado (o reabierto) por un socio. */
+export interface MonthClosure {
+  month: string; // '2026-11'
+  closedBy: string;
+  closedAt: string;
+  reopenedBy: string | null;
+  reopenedAt: string | null;
+  reopenReason: string | null;
 }
 
 /** Factura con todo lo derivado de sus abonos y de la fecha de hoy. */

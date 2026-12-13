@@ -13,6 +13,7 @@ import { formatShortDate } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { Money } from "@/components/shared/money";
 import { AbonoForm } from "./abono-form";
+import { contactHistoryLine } from "@/lib/excaval/whatsapp";
 import { UploadSupportButton, ViewSupportButton, WhatsAppButton } from "@/components/features/anotar/support-buttons";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
@@ -136,6 +137,19 @@ function DetailBody({
               </div>
             ))}
           </div>
+        </div>
+      ) : null}
+
+      {invoice.contacts && invoice.contacts.length > 0 ? (
+        <div>
+          <p className="text-meta font-semibold text-text-2">Gestión de cobro</p>
+          <ul className="mt-1 flex flex-col gap-1">
+            {invoice.contacts.map((c) => (
+              <li key={c.at} className="text-meta text-ink">
+                {contactHistoryLine(c)}
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

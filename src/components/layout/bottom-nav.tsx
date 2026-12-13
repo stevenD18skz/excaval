@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
-import { NAV_MAIN, isActive } from "./nav-items";
+import { NAV_MAIN, NAV_RESUMEN, isActive } from "./nav-items";
 
 /**
  * Nav inferior (D-009): Inicio · Cobros · [＋ Anotar] · Pagos · Máquinas.
@@ -19,7 +19,7 @@ export function BottomNav({ className }: { className?: string }) {
   const role = useExcavalData((d) => d.me.role);
   const writer = canWrite(role);
 
-  const tab = ({ href, label, icon: Icon, also }: (typeof NAV_MAIN)[number]) => {
+  const tab = ({ href, label, icon: Icon, also }: (typeof NAV_MAIN)[number] | typeof NAV_RESUMEN) => {
     const active = [href, ...also].some((h) => isActive(pathname, h));
     return (
       <Link
@@ -58,6 +58,7 @@ export function BottomNav({ className }: { className?: string }) {
         </button>
       ) : null}
       {NAV_MAIN.slice(2).map(tab)}
+      {writer ? null : tab(NAV_RESUMEN)}
     </nav>
   );
 }

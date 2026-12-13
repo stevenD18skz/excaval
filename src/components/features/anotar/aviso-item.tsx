@@ -8,7 +8,7 @@ import type { Aviso } from "@/lib/excaval/avisos";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { formatMoney } from "@/lib/excaval/money";
 import { usePanel } from "./panel-context";
-import { UploadSupportButton, ViewSupportButton, WhatsAppButton } from "./support-buttons";
+import { ContactLine, UploadSupportButton, ViewSupportButton, WhatsAppButton } from "./support-buttons";
 
 const TONE: Record<Aviso["tone"], string> = {
   danger: "text-status-maintenance-text",
@@ -43,6 +43,7 @@ export function AvisoItem({ aviso }: { aviso: Aviso }) {
       <div>
         <p className="text-body font-semibold text-ink">{aviso.title}</p>
         <p className="text-meta text-text-2">{aviso.detail}</p>
+        {aviso.kind === "cobro" ? <ContactLine invoice={aviso.invoice!} compact /> : null}
       </div>
       <AvisoActions aviso={aviso} />
     </li>

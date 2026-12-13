@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { Camera, Eye, Loader2, MessageCircle, Phone } from "lucide-react";
+import { Camera, Check, Eye, Loader2, MessageCircle, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants, Button } from "@/components/ui/button";
 import { showActionToast, showErrorToast } from "@/components/layout/action-toast";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { uploadSupport } from "@/lib/excaval/upload";
-import { supportUrl } from "@/lib/excaval/actions";
-import { cobroMessage, whatsappHref } from "@/lib/excaval/whatsapp";
+import { logCollectionAttempt, supportUrl } from "@/lib/excaval/actions";
+import { cobroMessage, contactLabel, whatsappHref } from "@/lib/excaval/whatsapp";
+import { today } from "@/lib/excaval/dates";
 import type { InvoiceView } from "@/lib/excaval/types";
 import { usePanel } from "./panel-context";
 
@@ -113,7 +114,7 @@ export function ViewSupportButton({ obligationId, className }: { obligationId: s
   );
 }
 
-/** "Cobrar por WhatsApp" con el mensaje escrito (D-006). Sin teléfono, pide agregarlo. */
+/** "Cobrar por WhatsApp" con el mensaje escrito (D-006). Queda registrado (D-015). Sin teléfono, pide agregarlo. */
 export function WhatsAppButton({ invoice, className }: { invoice: InvoiceView; className?: string }) {
   const client = useExcavalData((d) => d.clients.find((c) => c.id === invoice.clientId));
   const me = useExcavalData((d) => d.me);
@@ -145,15 +146,37 @@ export function WhatsAppButton({ invoice, className }: { invoice: InvoiceView; c
       </Button>
     );
   }
+  const already = contactLabel(invoice.contacts, today())?.today ?? false;
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => showActionToast(`Abriendo WhatsApp con ${client.name}.`)}
+      onClick={() => {
+        showActionToast(`Abriendo WhatsApp con ${client.name}.`);
+        // Se registra en paralelo: no frena la apertura de WhatsApp.
+        void logCollectionAttempt(invoice.id).catch(() => null);
+      }}
       className={cn(buttonVariants({ variant: "outline" }), className)}
     >
-      <MessageCircle aria-hidden /> Cobrar por WhatsApp
+      <MessageCircle aria-hidden /> {already ? "Escribir otra vez por WhatsApp" : "Cobrar por WhatsApp"}
     </a>
+  );
+}
+
+/** Línea "Le escribiste hace 2 días" (o "Aún no se le ha escrito" si está vencida). */
+export function ContactLine({ invoice, compact }: { invoice: InvoiceView; compact?: boolean }) {
+  const label = contactLabel(invoice.contacts, today());
+  if (!label && !invoice.overdue) return null;
+  return (
+    <p
+      className={cn(
+        "flex items-center gap-1.5 text-meta",
+        label?.today ? "font-semibold text-status-working-text" : label ? "text-text-2" : "font-semibold text-status-maintenance-text"
+      )}
+    >
+      {label?.today ? <Check aria-hidden className="h-4 w-4 shrink-0" /> : <MessageCircle aria-hidden className="h-4 w-4 shrink-0" />}
+      {label ? label.text : compact ? "Sin cobro por WhatsApp todavía" : "Aún no se le ha escrito"}
+    </p>
   );
 }
