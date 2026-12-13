@@ -2,7 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { Clock, Home, MapPin } from "lucide-react";
+import { usePanel } from "@/components/features/anotar/panel-context";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { canWrite } from "@/lib/excaval/data";
+import { DocumentsTab, MachineIncidents, PerHourBlock, useDocAlerts } from "./machine-extras";
+import { Clock, Gauge, Home, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
@@ -118,15 +123,17 @@ function RendimientoTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="bg-ink p-4 text-paper">
-        <span className="text-label font-semibold text-accent-500">
+      <PerHourBlock machine={machine} />
+      <SectionLabel>Desde el inicio</SectionLabel>
+      <div className="border border-divider bg-surface p-4 text-ink">
+        <span className="text-label font-semibold text-ink">
           {fin.neta >= 0 ? "Facturó más de lo que gastó" : "Gastó más de lo que facturó"}
         </span>
         <div className="tabular mt-1 font-heading text-title font-bold">
           {fin.neta > 0 ? "+" : ""}
-          <Money value={fin.neta} className="text-paper" />
+          <Money value={fin.neta} className="text-ink" />
         </div>
-        <div className="mt-1 text-meta text-text-on-dark">
+        <div className="mt-1 text-meta text-text-2">
           {fin.neta >= 0
             ? `De cada $ 100 que facturó, le quedaron $ ${fin.margen}`
             : "Los gastos de esta máquina superan lo que facturó"}
@@ -234,27 +241,42 @@ function DetailBody({
   onUploadPhoto: (code: string, photo: string) => void;
 }) {
   // Desde una alerta de plata del Inicio se llega directo a Rendimiento.
-  const initialTab = useSearchParams().get("mtab") === "rendimiento" ? "rendimiento" : "semaforo";
-  const [tab, setTab] = useState<"semaforo" | "rendimiento">(initialTab);
+  const mtab = useSearchParams().get("mtab");
+  const initialTab = mtab === "rendimiento" || mtab === "documentos" ? mtab : "semaforo";
+  const [tab, setTab] = useState<"semaforo" | "rendimiento" | "documentos">(initialTab);
+  const { urgentes } = useDocAlerts(machine.code);
+  const role = useExcavalData((d) => d.me.role);
+  const { open } = usePanel();
 
   return (
     <div className="flex flex-col gap-4 overflow-y-auto p-4">
       <Segmented
         label="Sección del detalle"
         value={tab}
-        onChange={(v) => setTab(v as "semaforo" | "rendimiento")}
+        onChange={(v) => setTab(v as "semaforo" | "rendimiento" | "documentos")}
         options={[
           { value: "semaforo", label: "Estado" },
           { value: "rendimiento", label: "Rendimiento" },
+          { value: "documentos", label: urgentes.length ? `Documentos (${urgentes.length})` : "Documentos" },
         ]}
       />
 
       {tab === "semaforo" ? (
-        <SemaforoTab
-          machine={machine}
-          onChangeStatus={onChangeStatus}
-          onUploadPhoto={onUploadPhoto}
-        />
+        <>
+          <SemaforoTab
+            machine={machine}
+            onChangeStatus={onChangeStatus}
+            onUploadPhoto={onUploadPhoto}
+          />
+          {canWrite(role) ? (
+            <Button type="button" variant="outline" onClick={() => open({ kind: "horometro", code: machine.code })}>
+              <Gauge aria-hidden /> Anotar {machine.meterUnit === "km" ? "kilometraje" : "horómetro"}
+            </Button>
+          ) : null}
+          <MachineIncidents machine={machine} />
+        </>
+      ) : tab === "documentos" ? (
+        <DocumentsTab machine={machine} />
       ) : (
         <RendimientoTab
           machine={machine}

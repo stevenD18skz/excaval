@@ -4,6 +4,7 @@ import type { Machine } from "@/lib/excaval/types";
 import { Plate } from "@/components/shared/plate";
 import { TrafficLight } from "@/components/shared/traffic-light";
 import { MachinePhoto } from "./machine-photo";
+import { DocBadge, MeterLine } from "./machine-extras";
 import {
   StatusBadge,
   machineStatusIcon,
@@ -36,6 +37,7 @@ export function MachineCard({ machine, href, priority = false, onChangeStatus }:
           <StatusBadge tone={machineStatusTone(machine.status)} icon={machineStatusIcon(machine.status)}>
             {machineStatusLabel(machine.status)}
           </StatusBadge>
+          <DocBadge code={machine.code} />
         </div>
         <div className="mt-1.5 flex items-center gap-1.5 text-meta text-text-2">
           <MapPin aria-hidden className="h-4 w-4 shrink-0" strokeWidth={1.8} />
@@ -44,6 +46,7 @@ export function MachineCard({ machine, href, priority = false, onChangeStatus }:
         <div className="text-meta text-text-3">
           {machine.client} · {machine.since}
         </div>
+        <MeterLine machine={machine} />
       </div>
       <ChevronRight aria-hidden className="h-5 w-5 shrink-0 self-center text-text-3" strokeWidth={1.8} />
     </Link>

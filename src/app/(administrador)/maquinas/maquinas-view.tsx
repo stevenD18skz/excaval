@@ -13,6 +13,8 @@ import { MaintenanceFormOverlay } from "@/components/features/machines/maintenan
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { EmptyState } from "@/components/shared/empty-state";
+import { Segmented } from "@/components/shared/segmented";
+import { CompareByHour } from "@/components/features/machines/machine-extras";
 import { useExcavalActions, type NewMaintenanceInput } from "@/lib/excaval/use-excaval-actions";
 import { fleetCounts } from "@/lib/excaval/aggregates";
 import { machineStatusLabel } from "@/components/shared/status-badge";
@@ -48,6 +50,7 @@ export function MaquinasView() {
 
   const mfilter = ((searchParams.get("mfilter") as MachineFilter) || "todas") as MachineFilter;
   const selectedCode = searchParams.get("maquina");
+  const vista = searchParams.get("vista") === "hora" ? "hora" : "flota";
   const maintenanceCode = searchParams.get("mantenimiento");
 
   const machines = useExcavalData((d) => d.machines);
@@ -77,7 +80,10 @@ export function MaquinasView() {
   }
 
   function closeDetail() {
-    setParams((params) => params.delete("maquina"));
+    setParams((params) => {
+      params.delete("maquina");
+      params.delete("mtab");
+    });
   }
 
   function closeMaintenanceForm() {
@@ -96,7 +102,10 @@ export function MaquinasView() {
     }
     if (status === "WORKING" && current?.status !== "WORKING") {
       // Poner a trabajar pide cliente y obra (agy §8).
-      setParams((params) => params.delete("maquina"));
+      setParams((params) => {
+      params.delete("maquina");
+      params.delete("mtab");
+    });
       open({ kind: "estado", code, preset: "WORKING" });
       return;
     }
@@ -115,6 +124,19 @@ export function MaquinasView() {
     mfilter === "todas" ? machines : machines.filter((m) => m.status === mfilter);
 
   const fleet = fleetCounts(machines);
+  const vistaSelector = (
+    <Segmented
+      label="Vista de máquinas"
+      value={vista}
+      onChange={(v) => setParams((params) => (v === "hora" ? params.set("vista", "hora") : params.delete("vista")))}
+      options={[
+        { value: "flota", label: "Flota" },
+        { value: "hora", label: "Comparar por hora" },
+      ]}
+      size="desktop"
+      className="w-full shrink-0 lg:w-fit"
+    />
+  );
   const selectedMachine = selectedCode
     ? machines.find((m) => m.code === selectedCode) ?? null
     : null;
@@ -129,7 +151,9 @@ export function MaquinasView() {
         <MobileHeader title="Máquinas" meta={`${machines.length} equipos`} />
 
         <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
-          <div role="group" aria-label="Filtrar máquinas" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {vistaSelector}
+          {vista === "hora" ? <CompareByHour /> : null}
+          <div role="group" aria-label="Filtrar máquinas" hidden={vista === "hora"} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
             {FILTER_ORDER.map((f) => {
               const active = f === mfilter;
               return (
@@ -156,21 +180,21 @@ export function MaquinasView() {
             })}
           </div>
 
-          {actions.canWrite ? (
+          {vista === "flota" && actions.canWrite ? (
             <Button render={<Link href="/presupuesto" />} nativeButton={false} variant="outline" className="w-full">
               <Calculator aria-hidden strokeWidth={1.8} />
               Cotizar un trabajo
             </Button>
           ) : null}
 
-          {filtered.length === 0 ? (
+          {vista === "flota" && filtered.length === 0 ? (
             <EmptyState
               title="No hay máquinas con este filtro"
               text="Ninguna máquina está en ese estado ahora."
               action={{ label: "Ver todas", onClick: () => setFilter("todas") }}
             />
           ) : null}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3" hidden={vista === "hora"}>
             {filtered.map((m, i) => (
               <MachineCard
                 key={m.code}
@@ -182,7 +206,7 @@ export function MaquinasView() {
             ))}
           </div>
 
-          <div className="flex flex-col gap-2 border-t border-divider pt-3 text-meta text-text-2">
+          <div className="flex flex-col gap-2 border-t border-divider pt-3 text-meta text-text-2" hidden={vista === "hora"}>
             <div className="flex items-center gap-2">
               <span aria-hidden className="h-3 w-3 shrink-0 rounded-full border border-ink bg-status-working" />
               Trabajando: está generando plata
@@ -207,7 +231,8 @@ export function MaquinasView() {
         <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
-              <div role="group" aria-label="Filtrar máquinas" className="flex flex-wrap gap-2">
+              {vistaSelector}
+              <div role="group" aria-label="Filtrar máquinas" className="flex flex-wrap gap-2" hidden={vista === "hora"}>
                 {FILTER_ORDER.map((f) => {
                   const active = f === mfilter;
                   return (
@@ -245,14 +270,15 @@ export function MaquinasView() {
               ) : null}
             </div>
 
-            {filtered.length === 0 ? (
+            {vista === "hora" ? <CompareByHour /> : null}
+            {vista === "flota" && filtered.length === 0 ? (
               <EmptyState
                 title="No hay máquinas con este filtro"
                 text="Ninguna máquina está en ese estado ahora."
                 action={{ label: "Ver todas", onClick: () => setFilter("todas") }}
               />
             ) : null}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3" hidden={vista === "hora"}>
               {filtered.map((m, i) => (
                 <MachineCardDesktop
                   key={m.code}
@@ -265,7 +291,7 @@ export function MaquinasView() {
               ))}
             </div>
 
-            <p className="border-t border-divider pt-3 text-meta text-text-3">
+            <p className="border-t border-divider pt-3 text-meta text-text-3" hidden={vista === "hora"}>
               El cambio queda registrado con la hora y se ve igual en el celular.
             </p>
           </div>

@@ -1,4 +1,4 @@
--- EXCAVAL · Pruebas de permisos por rol (Fases 2 y 3).
+-- EXCAVAL · Pruebas de permisos por rol (Fases 2 a 5).
 -- Corre contra la base de desarrollo con los datos de supabase/seed.sql y los tres
 -- usuarios de prueba. Todo pasa dentro de una transacción que se deshace al final:
 -- no deja rastro. Si algo falla, se detiene con "FALLO: …".
@@ -12,7 +12,8 @@ create temp table t_ctx (k text primary key, v text) on commit drop;
 insert into t_ctx
 select 'owner', id::text from auth.users where email = 'socio.prueba@excaval.test'
 union all select 'secretary', id::text from auth.users where email = 'secretaria.prueba@excaval.test'
-union all select 'accountant', id::text from auth.users where email = 'contador.prueba@excaval.test';
+union all select 'accountant', id::text from auth.users where email = 'contador.prueba@excaval.test'
+union all select 'operator', id::text from auth.users where email = 'operario.prueba@excaval.test';
 grant select on t_ctx to authenticated, anon;
 
 -- Ayudante: ¿la sentencia falla con un mensaje que contiene `expected`?
@@ -227,6 +228,28 @@ do $$ begin
     raise exception 'FALLO: el rechazo no anuló con el motivo';
   end if;
 end $$;
+
+-- ── Fase 5: el operario no ve plata y solo toca su máquina (D-038) ──────
+select pg_temp.act_as('operator');
+do $$ begin
+  if (select count(*) from public.obligations) <> 0 then raise exception 'FALLO: el operario ve cuentas'; end if;
+  if (select count(*) from public.settlements) <> 0 then raise exception 'FALLO: el operario ve pagos'; end if;
+  if (select count(*) from public.parties) <> 0 then raise exception 'FALLO: el operario ve clientes y nómina'; end if;
+  if (select count(*) from public.machines) <> 1 then raise exception 'FALLO: el operario ve otras máquinas'; end if;
+  -- Corregir la lectura del mismo día está permitido; bajar respecto a un día anterior no.
+  perform public.record_meter_reading((select id from public.machines limit 1), 10, current_date - 20);
+end $$;
+select pg_temp.expect_error(
+  $q$select public.record_meter_reading((select id from public.machines limit 1), 5, current_date - 10)$q$,
+  'menor que la anterior', 'operario baja el horómetro');
+select pg_temp.expect_error($q$select public.create_expense('OTRO', 'x', 1, gen_random_uuid())$q$, 'rol no permite', 'operario anota gasto de oficina');
+select pg_temp.expect_error(
+  $q$select public.add_machine_document((select id from public.machines limit 1), 'SOAT', current_date)$q$,
+  'rol no permite', 'operario agrega documento');
+select pg_temp.act_as('owner');
+select pg_temp.expect_error(
+  $q$select public.record_meter_reading((select id from public.machines where code = 'EX-01'), 5, current_date - 5)$q$,
+  'menor que la anterior', 'socio baja el horómetro');
 
 reset role;
 select 'todas las pruebas pasaron' as resultado;

@@ -2,7 +2,9 @@
 
 import { AlertTriangle, CircleCheck, ClipboardCheck, Clock3, ImageOff, XCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { MachineFileButton } from "@/components/features/machines/machine-extras";
 import { StatusBadge } from "@/components/shared/status-badge";
 import type { Aviso } from "@/lib/excaval/avisos";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
@@ -16,19 +18,20 @@ const TONE: Record<Aviso["tone"], string> = {
   info: "text-text-2",
 };
 
-const ICONS: Record<"soporte" | "espera" | "rechazo" | "danger" | "warn", LucideIcon> = {
+const ICONS: Record<"soporte" | "espera" | "rechazo" | "danger" | "warn" | "info", LucideIcon> = {
   soporte: ImageOff,
   espera: ClipboardCheck,
   rechazo: XCircle,
   danger: AlertTriangle,
   warn: Clock3,
+  info: Clock3,
 };
 
 function iconKey(a: Aviso): keyof typeof ICONS {
   if (a.kind === "soporte") return "soporte";
   if (a.kind === "aprobar" || a.kind === "revisar") return "espera";
   if (a.kind === "rechazo") return "rechazo";
-  return a.tone === "danger" ? "danger" : "warn";
+  return a.tone === "danger" ? "danger" : a.tone === "info" ? "info" : "warn";
 }
 
 /** Una línea de "Para atender" o de la campana, con su acción directa (agy §2). */
@@ -104,6 +107,27 @@ function AvisoActions({ aviso }: { aviso: Aviso }) {
       );
     case "soporte":
       return <UploadSupportButton obligationId={aviso.expense!.obligationId} />;
+    case "documento":
+      return (
+        <Link
+          href={`/maquinas?maquina=${aviso.document!.machineCode}&mtab=documentos`}
+          className={cn(buttonVariants({ variant: aviso.tone === "danger" ? "default" : "outline" }))}
+        >
+          {aviso.tone === "danger" ? "Renovar ahora" : "Ver y renovar"}
+        </Link>
+      );
+    case "novedad":
+      return (
+        <div className="flex flex-wrap gap-2">
+          {aviso.incident!.hasPhoto ? <MachineFileButton kind="novedad" id={aviso.incident!.id} /> : null}
+          <Link href={`/maquinas?mantenimiento=${aviso.incident!.machineCode}`} className={cn(buttonVariants({ variant: "outline" }))}>
+            Enviar a taller
+          </Link>
+          <Button type="button" onClick={() => open({ kind: "atender", incidentId: aviso.incident!.id })}>
+            Marcar atendida
+          </Button>
+        </div>
+      );
     case "rechazo": {
       const r = aviso.rejection!;
       return (

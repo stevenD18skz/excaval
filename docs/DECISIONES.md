@@ -314,3 +314,49 @@ Se imprime o se guarda en PDF desde el celular, con una cabecera propia y sin lo
 **Buscador** (la lupa en el celular; en escritorio, el campo de arriba o `Ctrl+K`). Busca facturas, clientes, máquinas, cuentas por pagar y proveedores, sin importar tildes ni mayúsculas. Muestra hasta 4 resultados por grupo, guarda las 3 búsquedas recientes en el celular y ofrece atajos útiles.
 
 **"Cobrar por WhatsApp"** queda registrado (D-015): "Le escribiste hoy", "Carlos le escribió hace 2 días" y, si está vencida, "Aún no se le ha escrito". El registro mide que se **abrió** WhatsApp, no que se envió el mensaje (objeción 5). Por eso el historial dice "abrió WhatsApp" y el botón pasa a "Escribir otra vez por WhatsApp". Dos toques seguidos en el mismo minuto cuentan una sola vez.
+
+### D-038 · Operarios: acceso propio y aislado ✅ (dic 2026)
+Nuevo rol **operario** (`operator`). Entra a `/operario`, una pantalla única sin menú: su máquina, tres botones grandes (**Anotar horómetro**, **Anotar tanqueo**, **Reportar novedad**) y sus últimos reportes. Si intenta abrir el panel, vuelve a `/operario`; un socio que abra `/operario` vuelve al panel.
+
+**No ve plata.** La base solo le deja leer su máquina asignada (`memberships.machine_id`), su propia membresía y los soportes que él subió. Cuentas, pagos, clientes, nómina, cotizaciones, saldos y auditoría quedan fuera: las políticas de la oficina ahora usan `private.office_org_ids()` (socio, secretaria y contador). Cada función de escritura revisa que la máquina sea la suya (`assert_machine_access`).
+
+**Tanqueo:** crea una cuenta por pagar de COMBUSTIBLE **por aprobar** ("Tanqueo 45 gal · EX-01"), con la foto del recibo. No cuenta en el balance hasta que un socio la apruebe y se pague. El operario ve si quedó "Por revisar", "Revisado" o "No aprobado".
+
+**Novedad:** falla, daño o accidente, con foto, descripción y "¿La máquina puede seguir trabajando?". Un accidente o una máquina parada manda **push inmediato a los socios** ("Novedad urgente · EX-01") y queda arriba en "Para atender". La oficina la marca atendida con una nota, o manda la máquina al taller.
+
+Pruebas: `operario.mjs` (20 casos) y la sección Fase 5 de `supabase/tests/permisos_por_rol.sql`.
+
+### D-039 · Horómetro y rentabilidad por hora ✅ (dic 2026)
+Tabla `meter_readings`: una lectura por máquina y día (anotarla otra vez el mismo día la corrige). La lectura **no puede bajar** respecto a un día anterior ni superar una posterior. El formulario muestra el avance ("+ 8 h desde la última lectura") y pide confirmar si son más de 24 h por día (1.000 km en volquetas).
+
+**Lo que deja por hora** = (facturado − gastos de la máquina en el periodo) ÷ horas trabajadas. Las horas trabajadas son la última lectura del periodo menos la última antes de empezar. Con menos de dos lecturas se dice "Faltan lecturas" en vez de inventar. **No incluye el sueldo del operario** (se dice en pantalla), porque la nómina no está repartida por máquina.
+
+Dónde se ve: pestaña **Rendimiento** de la máquina (este mes o últimos 3 meses), línea "Horómetro 14.720 h · 120 h este mes" en las tarjetas, y **Máquinas → Comparar por hora**, con maquinaria (por hora) y volquetas (por km) en bloques separados (objeción 4 de agy: no se comparan horas con km).
+
+### D-040 · Documentos de máquina con vencimiento ✅ (dic 2026)
+Tabla `machine_documents`: SOAT, técnico-mecánica, póliza u otro, con fecha de vencimiento y foto o PDF opcional. **Renovar** guarda el nuevo y deja el anterior en "Documentos anteriores" (no se borra). En pantalla no hay botón para borrar documentos; la base solo se lo permitiría a un socio.
+
+Avisos: vencido, hoy y a 7 días van a "Para atender" y al push diario de todos; de 8 a 30 días solo en la campana ("Documentos que vencen en 30 días") y en el push de la secretaria (o de los socios si no hay secretaria), para no tapar cobros urgentes. Las tarjetas muestran "SOAT vence en 5 días". Pagar la renovación se anota aparte como gasto, con un botón directo desde la pestaña Documentos (objeción 3).
+
+### D-041 · WhatsApp Business API: queda pendiente del cliente ⏳ (dic 2026)
+No se construyó. Los avisos internos ya llegan por push (D-035). Para mandarlos también por WhatsApp hace falta que el cliente tenga:
+1. Un número de celular **dedicado** (no puede seguir usándose en WhatsApp normal).
+2. Una cuenta de **Meta Business verificada** a nombre de la empresa (NIT, cámara de comercio).
+3. Una tarjeta para el cobro por conversación de Meta.
+4. Tres **plantillas aprobadas** por Meta: resumen diario, novedad urgente, pago por aprobar.
+
+Alcance cuando se haga: solo avisos internos a socios y secretaria. **No** se escribirá automáticamente a clientes; el cobro por WhatsApp sigue siendo manual (D-015, D-037).
+
+
+### D-042 · Revisión de UX de agy sobre la Fase 5 ✅ (dic 2026)
+agy revisó lo construido (`docs/auditorias/2026-12-antigravity-fase5-revision.md`). Se corrigió:
+- **Horómetro con punto decimal:** "14820.5" (teclado de Android) ya no se lee como 148.205. Solo se toma el punto como separador de miles si va seguido de tres dígitos.
+- Insignias de documentos cortas y sin género ("SOAT venció", "Póliza vence en 5 días"), que pueden partirse en dos líneas. Las pestañas del detalle se parten en dos líneas en vez de desbordarse a 360 px, y el número de "Documentos (N)" cuenta solo lo urgente (vencido o a 7 días).
+- Al cerrar la ficha de una máquina se olvida la pestaña. "Comparar por hora" navega sin recargar y vuelve a la misma vista.
+- El aviso de novedad dice la verdad ("Accidente · Sigue trabajando"), muestra cuándo se reportó y trae **Enviar a taller**. Una novedad enviada solo con foto dice "Sin comentario (ver foto)".
+- El grupo de avisos "Vence en los próximos 3 días" pasa a "Vence pronto" (los documentos avisan a 7 días).
+- Rendimiento sin lecturas suficientes muestra el balance del periodo en pesos. Se distingue "0 h" de "faltan lecturas". "Desde el inicio" pasa a tarjeta secundaria. La tercera lectura muestra su avance.
+- Horómetro: botón también en la pestaña Estado. Al elegir una fecha pasada, se valida contra la lectura siguiente. El salto grande se mide por días transcurridos. El operario puede anotar la lectura de **ayer** si no tuvo señal.
+- Tanqueo de más de 300 galones pide confirmar. El documento con fecha vencida se advierte en caja amarilla.
+
+**Queda para después (no se hizo):** selector de mes en Rendimiento y en Comparar por hora (hoy: este mes o últimos 3 meses), medio de pago del tanqueo (el socio lo define al pagar), foto del tablero del horómetro, subir la foto de un documento después de guardado y llenar automáticamente la máquina en el pago de la renovación.

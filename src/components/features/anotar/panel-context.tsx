@@ -20,7 +20,11 @@ import { ConfirmPanel } from "./confirm-panel";
 import { NuevoClienteForm } from "./nuevo-cliente-form";
 import { BuscarPanel } from "./buscar-panel";
 import { ReabrirForm } from "./reabrir-form";
-import type { MachineStatus } from "@/lib/excaval/types";
+import { HorometroForm } from "./horometro-form";
+import { DocumentoForm } from "./documento-form";
+import { AtenderForm } from "./atender-form";
+import { NovedadForm } from "./novedad-form";
+import type { DocumentKind, MachineStatus } from "@/lib/excaval/types";
 
 /**
  * Todas las hojas del panel en un solo lugar: "＋ Anotar" y sus 5 opciones,
@@ -44,6 +48,10 @@ export type Panel =
   | { kind: "estado"; code: string; preset?: MachineStatus }
   | { kind: "cliente" }
   | { kind: "buscar" }
+  | { kind: "horometro"; code: string }
+  | { kind: "documento"; code: string; docKind?: DocumentKind; label?: string }
+  | { kind: "atender"; incidentId: string }
+  | { kind: "novedad"; code: string }
   | { kind: "reabrir"; month: string; label: string }
   | {
       kind: "confirmar";
@@ -140,6 +148,14 @@ function PanelBody({ panel, api }: { panel: Panel; api: PanelApi }) {
       return <EstadoForm code={panel.code} preset={panel.preset} onDone={close} />;
     case "cliente":
       return <NuevoClienteForm onDone={close} />;
+    case "horometro":
+      return <HorometroForm code={panel.code} onDone={close} />;
+    case "documento":
+      return <DocumentoForm code={panel.code} kind={panel.docKind} label={panel.label} onDone={close} />;
+    case "atender":
+      return <AtenderForm incidentId={panel.incidentId} onDone={close} />;
+    case "novedad":
+      return <NovedadForm code={panel.code} onDone={close} />;
     case "buscar":
       return <BuscarPanel onClose={close} />;
     case "reabrir":

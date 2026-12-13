@@ -7,6 +7,9 @@ import type {
   MaintenanceRecord,
   Member,
   MonthClosure,
+  MeterReading,
+  MachineDocument,
+  Incident,
   Payable,
   Payment,
   PayrollEntry,
@@ -16,7 +19,7 @@ import type {
   Supplier,
 } from "./types";
 
-export type AppRole = "owner" | "secretary" | "accountant";
+export type AppRole = "owner" | "secretary" | "accountant" | "operator";
 
 /** Quién está conectado. El rol decide qué botones se muestran (RLS decide lo demás). */
 export interface CurrentUser {
@@ -51,12 +54,16 @@ export interface ExcavalData {
   members: Member[];
   attachments: Attachment[];
   closures: MonthClosure[];
+  readings: MeterReading[];
+  documents: MachineDocument[];
+  incidents: Incident[];
 }
 
 export const ROLE_LABEL: Record<AppRole, string> = {
   owner: "Socio",
   secretary: "Secretaria",
   accountant: "Contador",
+  operator: "Operario",
 };
 
 /** ¿Puede anotar cobros, gastos y cambios de máquina? (el contador solo mira). */

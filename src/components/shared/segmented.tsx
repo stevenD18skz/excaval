@@ -41,7 +41,7 @@ export function Segmented({
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "min-h-12 flex-1 px-1 text-meta font-semibold whitespace-nowrap",
+              "min-h-12 min-w-0 flex-1 px-2 text-meta leading-tight font-semibold text-balance",
               size === "desktop" && "px-4",
               i > 0 && "border-l border-ink",
               active

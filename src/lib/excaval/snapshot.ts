@@ -15,6 +15,10 @@ import type {
   MachineSpec,
   MaintenanceRecord,
   MonthClosure,
+  MeterReading,
+  MachineDocument,
+  Incident,
+  DocumentKind,
   Payable,
   Payment,
   PayrollEntry,
@@ -39,6 +43,13 @@ async function fetchAll<T>(
     if (!data || data.length < PAGE) return rows;
   }
 }
+
+const DOC_NAME: Record<DocumentKind, string> = {
+  SOAT: "SOAT",
+  TECNOMECANICA: "Técnico-mecánica",
+  POLIZA: "Póliza todo riesgo",
+  OTRO: "Documento",
+};
 
 /** Las cuentas por cobrar no tienen categoría; las de pago siempre (regla de la tabla). */
 function uiCategory(category: ExpenseCat | null): ExpenseCat {
@@ -129,6 +140,9 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     rejectedRows,
     contactRows,
     closureRows,
+    readingRows,
+    documentRows,
+    incidentRows,
   ] = await Promise.all([
     fetchAll<Tables<"parties">>((a, b) =>
       supabase.from("parties").select("*").eq("active", true).order("name").range(a, b)
@@ -182,6 +196,15 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     ),
     fetchAll<Tables<"monthly_closures">>((a, b) =>
       supabase.from("monthly_closures").select("*").order("month_start", { ascending: false }).range(a, b)
+    ),
+    fetchAll<Tables<"meter_readings">>((a, b) =>
+      supabase.from("meter_readings").select("*").order("read_on", { ascending: false }).range(a, b)
+    ),
+    fetchAll<Tables<"machine_documents">>((a, b) =>
+      supabase.from("machine_documents").select("*").order("expires_on").range(a, b)
+    ),
+    fetchAll<Tables<"machine_incidents">>((a, b) =>
+      supabase.from("machine_incidents").select("*").order("created_at", { ascending: false }).limit(200).range(a, b)
     ),
   ]);
 
@@ -335,6 +358,8 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     location: m.location,
     client: (m.assigned_party_id && partyById.get(m.assigned_party_id)?.name) || "Sin asignar",
     hours: meterLabel(m.meter_reading, m.meter_unit),
+    meterReading: m.meter_reading === null ? null : Number(m.meter_reading),
+    meterUnit: m.meter_unit === "km" ? "km" : "h",
     since: `desde ${formatShortDate(dayOf(m.status_since))}`,
     updated: updatedLabel(m.updated_at, m.updated_by ? memberName.get(m.updated_by) : undefined),
     photo: (m.photo_key && photoUrls.get(m.photo_key)) || "",
@@ -421,6 +446,39 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         ? members.map((m) => ({ name: m.display_name, role: m.role, active: m.active }))
         : [],
     attachments,
+    readings: readingRows.map(
+      (r): MeterReading => ({
+        machineCode: machineCode.get(r.machine_id) ?? "—",
+        reading: Number(r.reading),
+        date: r.read_on,
+        by: who(r.recorded_by),
+      })
+    ),
+    documents: documentRows.map(
+      (d): MachineDocument => ({
+        id: d.id,
+        machineCode: machineCode.get(d.machine_id) ?? "—",
+        kind: d.kind as DocumentKind,
+        name: d.kind === "OTRO" ? (d.label ?? "Documento") : DOC_NAME[d.kind as DocumentKind],
+        label: d.label,
+        expiresOn: d.expires_on,
+        hasFile: Boolean(d.object_key),
+        replaced: Boolean(d.replaced_at),
+      })
+    ),
+    incidents: incidentRows.map(
+      (i): Incident => ({
+        id: i.id,
+        machineCode: machineCode.get(i.machine_id) ?? "—",
+        kind: i.kind,
+        description: i.description,
+        at: i.created_at,
+        by: who(i.reported_by),
+        stopped: i.machine_stopped,
+        resolved: Boolean(i.resolved_at),
+        hasPhoto: Boolean(i.object_key),
+      })
+    ),
     closures: closureRows.map(
       (c): MonthClosure => ({
         month: c.month_start.slice(0, 7),

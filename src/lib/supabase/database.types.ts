@@ -232,6 +232,8 @@ export type Database = {
           active: boolean
           created_at: string
           display_name: string
+          machine_id: string | null
+          party_id: string | null
           org_id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
@@ -262,6 +264,60 @@ export type Database = {
           obligation_id: string
           org_id: string
           user_id: string
+        }
+        Insert: { [key: string]: unknown }
+        Update: { [key: string]: unknown }
+        Relationships: []
+      }
+      meter_readings: {
+        Row: {
+          created_at: string
+          id: string
+          machine_id: string
+          note: string | null
+          org_id: string
+          read_on: string
+          reading: number
+          recorded_by: string
+        }
+        Insert: { [key: string]: unknown }
+        Update: { [key: string]: unknown }
+        Relationships: []
+      }
+      machine_documents: {
+        Row: {
+          created_at: string
+          created_by: string
+          expires_on: string
+          id: string
+          kind: Database["public"]["Enums"]["machine_document_kind"]
+          label: string | null
+          machine_id: string
+          mime_type: string | null
+          object_key: string | null
+          org_id: string
+          replaced_at: string | null
+          replaced_by: string | null
+        }
+        Insert: { [key: string]: unknown }
+        Update: { [key: string]: unknown }
+        Relationships: []
+      }
+      machine_incidents: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          kind: Database["public"]["Enums"]["incident_kind"]
+          machine_id: string
+          machine_stopped: boolean
+          mime_type: string | null
+          object_key: string | null
+          org_id: string
+          reported_by: string
+          resolution: string | null
+          resolved_at: string | null
+          resolved_by: string | null
         }
         Insert: { [key: string]: unknown }
         Update: { [key: string]: unknown }
@@ -625,6 +681,47 @@ export type Database = {
       }
     }
     Functions: {
+      add_machine_document: {
+        Args: {
+          p_expires_on: string
+          p_kind: Database["public"]["Enums"]["machine_document_kind"]
+          p_label?: string
+          p_machine_id: string
+          p_mime_type?: string
+          p_object_key?: string
+        }
+        Returns: string
+      }
+      operator_fuel: {
+        Args: {
+          p_amount_cop: number
+          p_gallons: number
+          p_machine_id: string
+          p_mime_type?: string
+          p_object_key?: string
+          p_request_id: string
+          p_size_bytes?: number
+        }
+        Returns: string
+      }
+      operator_home: { Args: Record<PropertyKey, never>; Returns: Json }
+      record_meter_reading: {
+        Args: { p_machine_id: string; p_note?: string; p_read_on?: string; p_reading: number }
+        Returns: string
+      }
+      remove_machine_document: { Args: { p_document_id: string }; Returns: undefined }
+      report_incident: {
+        Args: {
+          p_description: string
+          p_kind: Database["public"]["Enums"]["incident_kind"]
+          p_machine_id: string
+          p_machine_stopped?: boolean
+          p_mime_type?: string
+          p_object_key?: string
+        }
+        Returns: string
+      }
+      resolve_incident: { Args: { p_incident_id: string; p_resolution?: string }; Returns: undefined }
       delete_push_subscription: { Args: { p_endpoint: string }; Returns: undefined }
       log_collection_attempt: {
         Args: { p_channel?: string; p_obligation_id: string }
@@ -807,7 +904,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "owner" | "secretary" | "accountant"
+      app_role: "owner" | "secretary" | "accountant" | "operator"
       expense_category:
         | "REPUESTO"
         | "REPARACION"
@@ -825,6 +922,8 @@ export type Database = {
       party_kind: "client" | "supplier" | "worker" | "other"
       payment_method: "efectivo" | "transferencia" | "otro"
       recurrence_frequency: "biweekly" | "monthly" | "yearly"
+      machine_document_kind: "SOAT" | "TECNOMECANICA" | "POLIZA" | "OTRO"
+      incident_kind: "DANO" | "FALLA" | "ACCIDENTE" | "OTRO"
     }
     CompositeTypes: {
       [_ in never]: never

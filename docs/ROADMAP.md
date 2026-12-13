@@ -90,10 +90,13 @@ Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador
 - [x] Registro de "Cobrar por WhatsApp" en la factura. · D-015
 
 ## Fase 5 · Después de validar
-- [ ] WhatsApp Business API para avisos automáticos. · D-006 etapa C
-- [ ] Rentabilidad por máquina con horas trabajadas (horómetro).
-- [ ] Acceso para operarios (reportar horas, novedades, combustible).
-- [ ] Vencimientos de documentos de máquina (SOAT, técnico-mecánica, pólizas) con aviso.
+
+**Estado:** terminada en la rama `fase-4/avisos-y-contador` (dic 2026), salvo WhatsApp Business API, que necesita la cuenta de Meta del cliente. Diseño y revisión: Antigravity. Decisiones D-038 a D-042.
+
+- [ ] WhatsApp Business API para avisos automáticos. · D-006 etapa C · requisitos del cliente en D-041
+- [x] Rentabilidad por máquina con horas trabajadas (horómetro). · D-039
+- [x] Acceso para operarios (reportar horas, novedades, combustible). · D-038
+- [x] Vencimientos de documentos de máquina (SOAT, técnico-mecánica, pólizas) con aviso. · D-040
 - [ ] **Si llegan usuarios con iPhone:** resumen diario por correo e instrucciones para instalar la app desde Safari. · D-019
 
 ---

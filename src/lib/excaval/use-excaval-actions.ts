@@ -5,6 +5,11 @@ import { showActionToast, showErrorToast } from "@/components/layout/action-toas
 import {
   addAbono,
   approveObligation,
+  addMachineDocument,
+  recordMeterReading,
+  removeMachineDocument,
+  reportIncident,
+  resolveIncident,
   closeMonth,
   reopenMonth,
   attachSupport,
@@ -441,6 +446,68 @@ export function useExcavalActions() {
           onSuccess: (_, id) => {
             onDone?.();
             showActionToast(`${label} se volvió a abrir. Recuerda cerrarlo al terminar.`, undefined, id);
+          },
+        });
+      },
+
+      recordReading(code: string, reading: number, unit: string, delta: number | null, date?: string, onDone?: () => void) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `horometro:${code}`,
+          call: () => recordMeterReading(code, reading, date),
+          onSuccess: (_, id) => {
+            onDone?.();
+            const fmt = reading.toLocaleString("es-CO", { maximumFractionDigits: 1 });
+            showActionToast(
+              `Lectura guardada: ${fmt} ${unit}${delta !== null ? ` (+ ${delta.toLocaleString("es-CO", { maximumFractionDigits: 1 })} ${unit})` : ""}.`,
+              undefined,
+              id
+            );
+          },
+        });
+      },
+
+      addDocument(input: Parameters<typeof addMachineDocument>[0], renewal: boolean, onDone?: () => void) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `documento:${input.machineCode}:${input.kind}`,
+          call: () => addMachineDocument(input),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast(renewal ? "Renovación guardada." : "Documento guardado.", undefined, id);
+          },
+        });
+      },
+
+      removeDocument(documentId: string) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `quitar-doc:${documentId}`,
+          call: () => removeMachineDocument(documentId),
+          onSuccess: (_, id) => showActionToast("Documento quitado de la lista. Queda en el historial.", undefined, id),
+        });
+      },
+
+      reportIncident(input: Parameters<typeof reportIncident>[0], onDone?: () => void) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `novedad:${input.machineCode}`,
+          call: () => reportIncident(input),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast("Novedad registrada.", undefined, id);
+          },
+        });
+      },
+
+      resolveIncident(incidentId: string, note: string, onDone?: () => void) {
+        if (denied()) return Promise.resolve(false);
+        return perform({
+          key: `atender:${incidentId}`,
+          call: () => resolveIncident(incidentId, note),
+          onSuccess: (_, id) => {
+            onDone?.();
+            showActionToast("Novedad marcada como atendida.", undefined, id);
           },
         });
       },

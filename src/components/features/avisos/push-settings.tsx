@@ -150,7 +150,7 @@ export function SetupCard() {
     );
   }
 
-  if (role === "accountant" || state !== "inactivo" || Notification.permission !== "default") return null;
+  if (role === "accountant" || role === "operator" || state !== "inactivo" || Notification.permission !== "default") return null;
   if (dismissedRecently("excaval-avisos-ahora-no")) return null;
 
   return (
@@ -205,7 +205,7 @@ export function PushSettings() {
   };
 
   const avisos =
-    role === "accountant" ? null : (
+    role === "accountant" || role === "operator" ? null : (
       <section aria-label="Avisos en este celular" className="flex flex-col gap-2">
         <h3 className="flex items-center gap-2 text-meta font-semibold text-text-2">
           <BellRing aria-hidden className="h-4 w-4" /> Avisos en este celular

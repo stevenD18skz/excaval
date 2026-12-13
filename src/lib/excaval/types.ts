@@ -189,7 +189,7 @@ export interface Supplier {
 /** Usuario de la empresa (para el menú de perfil del socio). */
 export interface Member {
   name: string;
-  role: "owner" | "secretary" | "accountant";
+  role: "owner" | "secretary" | "accountant" | "operator";
   active: boolean;
 }
 
@@ -213,6 +213,9 @@ export interface Machine {
   location: string; // 'Vía Rionegro–La Ceja · K12+400'
   client: string; // cliente/proyecto asignado, o 'Sin asignar'
   hours: string; // '14.820 h' (horómetro) o '186.400 km' para volquetas
+  /** Última lectura y su unidad (Fase 5). Opcional en la semilla de la portada. */
+  meterReading?: number | null;
+  meterUnit?: "h" | "km";
   since: string; // 'desde 12 mar'
   updated: string; // 'Hoy 06:40 · operario J. Muñoz'
   photo: string; // URL o data URL de la foto de la máquina
@@ -293,3 +296,54 @@ export const METHOD_LABEL: Record<PaymentMethod, string> = {
   efectivo: "Efectivo",
   otro: "Otro",
 };
+
+/** Lectura del horómetro (h) o del kilometraje (km) de una máquina. */
+export interface MeterReading {
+  machineCode: string;
+  reading: number;
+  date: ISODate;
+  by: string;
+}
+
+export type DocumentKind = "SOAT" | "TECNOMECANICA" | "POLIZA" | "OTRO";
+
+export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
+  SOAT: "SOAT",
+  TECNOMECANICA: "Técnico-mecánica",
+  POLIZA: "Póliza todo riesgo",
+  OTRO: "Otro",
+};
+
+/** Documento de una máquina con vencimiento (SOAT, técnico-mecánica, póliza…). */
+export interface MachineDocument {
+  id: string;
+  machineCode: string;
+  kind: DocumentKind;
+  name: string; // "SOAT" o el nombre escrito si es "Otro"
+  label: string | null;
+  expiresOn: ISODate;
+  hasFile: boolean;
+  replaced: boolean;
+}
+
+export type IncidentKind = "DANO" | "FALLA" | "ACCIDENTE" | "OTRO";
+
+export const INCIDENT_LABEL: Record<IncidentKind, string> = {
+  DANO: "Daño",
+  FALLA: "Falla",
+  ACCIDENTE: "Accidente",
+  OTRO: "Novedad",
+};
+
+/** Novedad que reporta un operario (o la oficina) sobre una máquina. */
+export interface Incident {
+  id: string;
+  machineCode: string;
+  kind: IncidentKind;
+  description: string;
+  at: string;
+  by: string;
+  stopped: boolean;
+  resolved: boolean;
+  hasPhoto: boolean;
+}

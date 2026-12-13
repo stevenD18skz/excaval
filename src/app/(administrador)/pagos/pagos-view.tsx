@@ -177,7 +177,7 @@ export function PagosView() {
       >
         <span>
           <span className="block text-body font-semibold text-ink">
-            {esperando.length + reviews.length} pagos esperan tu visto bueno
+            {esperando.length + reviews.length === 1 ? "1 pago espera" : `${esperando.length + reviews.length} pagos esperan`} tu visto bueno
           </span>
           <span className="block text-meta text-text-2">
             {esperando.length} por aprobar · {reviews.length} por revisar

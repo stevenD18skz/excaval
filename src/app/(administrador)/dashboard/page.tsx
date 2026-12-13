@@ -19,6 +19,7 @@ import { AvisoItem } from "@/components/features/anotar/aviso-item";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { SetupCard } from "@/components/features/avisos/push-settings";
 import { useExcavalData } from "@/lib/excaval/data-context";
+import type { AppRole } from "@/lib/excaval/data";
 import {
   computeMonth,
   expenseBreakdown,
@@ -179,7 +180,7 @@ export default function DashboardPage() {
             <ClipboardCheck aria-hidden className="h-6 w-6 shrink-0" />
             <span className="flex-1">
               <span className="block text-body font-semibold text-ink">
-                {porAprobar.length + reviews.length} pagos de la secretaria esperan tu visto bueno
+                {porAprobar.length + reviews.length === 1 ? "1 pago espera" : `${porAprobar.length + reviews.length} pagos esperan`} tu visto bueno
               </span>
               <span className="block text-meta text-text-2">
                 {porAprobar.length} por aprobar · {reviews.length} por revisar
@@ -409,7 +410,7 @@ export default function DashboardPage() {
 }
 
 /** Acceso al resumen del mes (agy Fase 4 §2): principal para el contador. */
-function ResumenLink({ role }: { role: "owner" | "secretary" | "accountant" }) {
+function ResumenLink({ role }: { role: AppRole }) {
   return (
     <Button
       render={<Link href="/resumen" />}

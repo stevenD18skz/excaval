@@ -769,3 +769,151 @@ export async function reopenMonth(month: string, reason: string): Promise<Action
     return null;
   });
 }
+
+// ── Fase 5: horómetro, documentos, novedades y tanqueos ──────────────────
+
+async function machineIdOrThrow(supabase: Supabase, code: string): Promise<string> {
+  return machineIdByCode(supabase, cleanText(code, 20));
+}
+
+/** Lectura del horómetro (o kilometraje). No puede bajar respecto a la anterior. */
+export async function recordMeterReading(
+  machineCode: string,
+  reading: number,
+  date?: string,
+  note?: string
+): Promise<ActionResult> {
+  return run(async (supabase) => {
+    if (typeof reading !== "number" || !Number.isFinite(reading) || reading <= 0) {
+      throw new ActionError("Escribe la lectura que marca el tablero.");
+    }
+    const machineId = await machineIdOrThrow(supabase, machineCode);
+    check(
+      await supabase.rpc("record_meter_reading", {
+        p_machine_id: machineId,
+        p_reading: Math.round(reading * 10) / 10,
+        p_read_on: date ? assertDate(date) : undefined,
+        p_note: cleanText(note, 200) || undefined,
+      })
+    );
+    return null;
+  });
+}
+
+const DOC_KINDS = new Set(["SOAT", "TECNOMECANICA", "POLIZA", "OTRO"]);
+
+export async function addMachineDocument(input: {
+  machineCode: string;
+  kind: "SOAT" | "TECNOMECANICA" | "POLIZA" | "OTRO";
+  label: string;
+  expiresOn: string;
+  file?: UploadedSupport | null;
+}): Promise<ActionResult> {
+  return run(async (supabase) => {
+    if (!DOC_KINDS.has(input.kind)) throw new ActionError("Elige el tipo de documento.");
+    const file = input.file ? assertSupport(input.file) : null;
+    const machineId = await machineIdOrThrow(supabase, input.machineCode);
+    check(
+      await supabase.rpc("add_machine_document", {
+        p_machine_id: machineId,
+        p_kind: input.kind,
+        p_expires_on: assertDate(input.expiresOn, "la fecha de vencimiento"),
+        p_label: cleanText(input.label, 120) || undefined,
+        p_object_key: file?.key,
+        p_mime_type: file?.mime,
+      })
+    );
+    return null;
+  });
+}
+
+export async function removeMachineDocument(documentId: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(await supabase.rpc("remove_machine_document", { p_document_id: assertUuid(documentId) }));
+    return null;
+  });
+}
+
+/** URL temporal (10 min) de la foto de un documento o de una novedad. */
+export async function machineFileUrl(
+  kind: "documento" | "novedad",
+  id: string
+): Promise<ActionResult<{ url: string }>> {
+  const member = await getMember();
+  if (member === null || member === "sin-empresa") return { ok: false, error: SIN_SESION };
+  const supabase = await createClient();
+  const table = kind === "documento" ? "machine_documents" : "machine_incidents";
+  const { data } = await supabase.from(table).select("object_key").eq("id", assertUuidSafe(id)).maybeSingle();
+  if (!data?.object_key) return { ok: false, error: "No encontramos esa foto." };
+  const { data: signed } = await supabase.storage.from("soportes").createSignedUrl(data.object_key, 600);
+  if (!signed?.signedUrl) return { ok: false, error: "No se pudo abrir la foto. Intenta de nuevo." };
+  return { ok: true, data: { url: signed.signedUrl } };
+}
+
+const INCIDENT_KINDS = new Set(["DANO", "FALLA", "ACCIDENTE", "OTRO"]);
+
+export async function reportIncident(input: {
+  machineCode: string;
+  kind: "DANO" | "FALLA" | "ACCIDENTE" | "OTRO";
+  description: string;
+  stopped: boolean;
+  file?: UploadedSupport | null;
+}): Promise<ActionResult> {
+  return run(async (supabase) => {
+    if (!INCIDENT_KINDS.has(input.kind)) throw new ActionError("Elige qué pasó.");
+    const file = input.file ? assertSupport(input.file) : null;
+    const machineId = await machineIdOrThrow(supabase, input.machineCode);
+    check(
+      await supabase.rpc("report_incident", {
+        p_machine_id: machineId,
+        p_kind: input.kind,
+        p_description: cleanText(input.description, 500),
+        p_object_key: file?.key,
+        p_mime_type: file?.mime,
+        p_machine_stopped: Boolean(input.stopped),
+      })
+    );
+    return null;
+  });
+}
+
+export async function resolveIncident(incidentId: string, resolution: string): Promise<ActionResult> {
+  return run(async (supabase) => {
+    check(
+      await supabase.rpc("resolve_incident", {
+        p_incident_id: assertUuid(incidentId),
+        p_resolution: cleanText(resolution, 300) || undefined,
+      })
+    );
+    return null;
+  });
+}
+
+/** Tanqueo del operario: queda "por aprobar" hasta que un socio lo confirme (D-038). */
+export async function operatorFuel(
+  machineCode: string,
+  gallons: number,
+  amount: number,
+  requestId: string,
+  file?: UploadedSupport | null
+): Promise<ActionResult> {
+  return run(async (supabase) => {
+    if (typeof gallons !== "number" || !Number.isFinite(gallons) || gallons <= 0) {
+      throw new ActionError("Escribe cuántos galones tanqueaste.");
+    }
+    const support = file ? assertSupport(file) : null;
+    const machineId = await machineIdOrThrow(supabase, machineCode);
+    check(
+      await supabase.rpc("operator_fuel", {
+        p_machine_id: machineId,
+        p_gallons: Math.round(gallons * 10) / 10,
+        p_amount_cop: assertAmount(amount),
+        p_request_id: assertUuid(requestId),
+        p_object_key: support?.key,
+        p_mime_type: support?.mime,
+        p_size_bytes: support?.size,
+      })
+    );
+    return null;
+  });
+}

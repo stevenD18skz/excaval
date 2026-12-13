@@ -3,6 +3,7 @@ import { BarChart3, Home, MapPin } from "lucide-react";
 import type { Machine, MachineStatus } from "@/lib/excaval/types";
 import { Plate } from "@/components/shared/plate";
 import { TrafficLight } from "@/components/shared/traffic-light";
+import { DocBadge, MeterLine } from "./machine-extras";
 import { MachineStatusControl } from "./machine-status-control";
 import { MachinePhotoUpload } from "./machine-photo-upload";
 import {
@@ -58,10 +59,10 @@ export function MachineCardDesktop({
           <StatusBadge tone={machineStatusTone(machine.status)} icon={machineStatusIcon(machine.status)}>
             {machineStatusLabel(machine.status)}
           </StatusBadge>
-          <span className="text-meta text-text-3">
-            {machine.since} · {machine.hours}
-          </span>
+          <span className="text-meta text-text-3">{machine.since}</span>
+          <DocBadge code={machine.code} />
         </div>
+        <MeterLine machine={machine} />
         <div className="text-meta text-text-3">{machine.type}</div>
 
         <div className="mt-1.5 flex items-center gap-1.5 text-meta text-text-2">

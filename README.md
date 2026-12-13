@@ -82,7 +82,11 @@ supabase/
   select private.add_member('correo@ejemplo.com', 'owner', 'Nombre');      -- socio
   select private.add_member('correo@ejemplo.com', 'secretary', 'Nombre');  -- secretaria
   select private.add_member('correo@ejemplo.com', 'accountant', 'Nombre'); -- contador (solo consulta)
+  select private.add_member('correo@ejemplo.com', 'operator', 'Nombre');   -- operario
+  select private.set_operator_machine('correo@ejemplo.com', 'EX-01');      -- máquina que maneja
   ```
+
+  El operario entra a `/operario`: solo ve su máquina, anota horómetro, tanqueos (quedan por aprobar) y novedades. No ve plata (D-038). Para cambiarlo de máquina se vuelve a llamar `set_operator_machine`.
 
   En Authentication → Sign In / Providers, **desactivar "Allow new users to sign up"**.
 - **Pagos que se repiten:** las cuotas se generan con 45 días de anticipación con `ensure_installments()`. Hoy la llama el panel al abrirse; en la Fase 4 la llamará un trabajo diario (D-030).

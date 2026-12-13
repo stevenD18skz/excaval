@@ -25,7 +25,7 @@ export function AprobacionesPanel() {
 
   return (
     <>
-      <FormHeader title="Aprobaciones" subtitle="Lo que anotó la secretaria y espera a un socio." />
+      <FormHeader title="Aprobaciones" subtitle="Lo que anotaron la secretaria o los operarios y espera a un socio." />
       <div className="flex flex-col gap-6 p-4">
         {porAprobar.length === 0 && porRevisar.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-8 text-center">

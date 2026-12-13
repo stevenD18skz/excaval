@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { verifySession } from "@/lib/auth/dal";
 import { loadSnapshot } from "@/lib/excaval/snapshot";
 import { ExcavalDataProvider } from "@/lib/excaval/data-context";
@@ -22,6 +23,8 @@ export default async function AppLayout({
 }>) {
   // Sesión y empresa: sin sesión va a /login. Los datos se leen con RLS.
   const member = await verifySession();
+  // El operario tiene su propia pantalla, sin nada de plata (D-038).
+  if (member.role === "operator") redirect("/operario");
   const data = await loadSnapshot(member);
 
   return (
