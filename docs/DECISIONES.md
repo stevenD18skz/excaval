@@ -197,3 +197,10 @@ Lo que se construyó a partir de [DATOS.md](./DATOS.md), y en qué se apartó de
 - El proyecto Supabase `EXCAVAL` se reactivó y es **de pruebas**: tiene los datos de ejemplo (`supabase/seed.sql`) y tres usuarios de prueba (socio, secretaria y contador). Sus contraseñas están solo en `.env.local`, que no se sube al repositorio.
 - **Antes de usarlo con datos reales:** crear un proyecto aparte para producción (recomendado), o borrar los datos de ejemplo y los usuarios de prueba. Después, hacer la carga inicial con la secretaria (D-007).
 - `supabase/tests/permisos_por_rol.sql` prueba cada rol dentro de una transacción que se deshace al final.
+
+### D-028 · Revisión de cierre de la Fase 2 ✅ (dic 2026)
+Codex no estuvo disponible; la revisión técnica la hizo Claude. Se corrigió:
+- **Redirección abierta en el login:** `?next=/\\sitio` pasaba el filtro (los navegadores leen `\` como `/`). Ahora solo se aceptan rutas que empiezan con `/` seguido de algo que no sea `/` ni `\`.
+- **Datos inválidos:** si la base rechaza un dato por sus reglas (nombre vacío, vence antes de emitirse), el aviso dice "Revisa los datos…" en vez de "Revisa la señal…", que hacía pensar en un problema de conexión.
+- **Aviso de "Deshacer":** cada acción usa un solo aviso que cambia en el mismo lugar (Guardando… → resultado con Deshacer → Deshaciendo… → Listo). Antes el aviso viejo podía quedarse en pantalla.
+Queda anotado, sin cambio: si un socio anula una factura que ya tenía abonos, esos abonos dejan de contar en "Entró". Lo correcto será pedir primero reversar los abonos; se revisa cuando exista la pantalla de anulaciones.

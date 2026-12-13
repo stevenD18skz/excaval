@@ -43,6 +43,8 @@ Objetivo: pasar la [lista de chequeo de DISENO.md](./DISENO.md#9-lista-de-cheque
 ## Fase 2 · Datos reales (Supabase + modelo nuevo)
 Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador (D-021).
 
+**Estado:** terminada en la rama `fase-2/datos-reales` (dic 2026). Revisión técnica: Claude (Codex no estuvo disponible). Falta solo la carga inicial con la secretaria, que es trabajo humano.
+
 - [x] Supabase Auth + `memberships` + roles; retirar el usuario fijo. · D-002
 - [x] Migraciones versionadas en `supabase/migrations/`; tipos generados.
 - [x] Funciones Postgres: anotar movimiento, reversar ("Deshacer", D-018), solicitar/aprobar anulación, cerrar mes. Cada una en una transacción y con auditoría.

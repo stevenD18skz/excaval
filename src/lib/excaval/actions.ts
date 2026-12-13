@@ -19,8 +19,12 @@ type Supabase = Awaited<ReturnType<typeof createClient>>;
 const SIN_SESION = "Tu sesión se cerró. Vuelve a entrar para guardar.";
 const GENERICO = "No se pudo guardar. Revisa la señal y vuelve a intentar.";
 
+const DATO_INVALIDO = "Revisa los datos: falta algo o un valor no es válido.";
+
 /** Los mensajes que escribimos en las funciones de la base se muestran tal cual. */
 function userMessage(error: { code?: string; message: string }): string {
+  // Restricciones de la tabla (nombre vacío, fecha de vencimiento antes de la emisión…).
+  if (error.code === "23514" || error.code === "23502" || error.code === "22P02") return DATO_INVALIDO;
   const ours =
     error.code === "P0001" ||
     (error.code === "42501" && !/permission denied/i.test(error.message));

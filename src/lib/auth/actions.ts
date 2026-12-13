@@ -3,6 +3,14 @@
 import { redirect } from "next/navigation";
 import { signInWithPassword, signOut } from "./provider";
 
+/**
+ * Solo rutas internas: evita que un `?next=` manipulado lleve a otro dominio.
+ * `//sitio` y `/\sitio` los navegadores los leen como otro dominio.
+ */
+function safeNext(next: string): string {
+  return /^\/(?![\/\\])/.test(next) ? next : "/dashboard";
+}
+
 export interface LoginState {
   error?: string;
   /** Se conserva para no obligar a reescribir el correo tras un fallo. */
@@ -24,8 +32,7 @@ export async function login(_prevState: LoginState, formData: FormData): Promise
     return { error: result.error, email };
   }
 
-  // Solo rutas internas: evita que un `?next=` manipulado lleve a otro dominio.
-  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard");
+  redirect(safeNext(next));
 }
 
 /** Acceso con Google: aún no disponible (ver GOOGLE_HABILITADO). */
