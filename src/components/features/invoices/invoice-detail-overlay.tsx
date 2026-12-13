@@ -36,12 +36,15 @@ function DetailBody({
   payments,
   onMarkPaid,
   onAddAbono,
+  onPartial,
 }: {
   invoice: InvoiceView;
   client: Client;
   payments: Payment[];
   onMarkPaid: (id: string) => void;
   onAddAbono: (id: string, amount: number, note?: string) => void;
+  /** Si se da, "Pagó una parte" abre el flujo completo "Me pagaron" (con fecha, medio y comprobante). */
+  onPartial?: (id: string) => void;
 }) {
   const [showAbonoForm, setShowAbonoForm] = useState(false);
   const writer = canWrite(useExcavalData((d) => d.me.role));
@@ -165,7 +168,7 @@ function DetailBody({
             <Check aria-hidden strokeWidth={2.4} />
             Ya pagó todo
           </Button>
-          <Button type="button" variant="outline" onClick={() => setShowAbonoForm(true)}>
+          <Button type="button" variant="outline" onClick={() => (onPartial ? onPartial(invoice.id) : setShowAbonoForm(true))}>
             Pagó una parte: anotar abono
           </Button>
         </div>
@@ -200,6 +203,8 @@ interface InvoiceDetailOverlayProps {
   onOpenChange: (open: boolean) => void;
   onMarkPaid: (id: string) => void;
   onAddAbono: (id: string, amount: number, note?: string) => void;
+  /** Si se da, "Pagó una parte" abre el flujo completo "Me pagaron" (con fecha, medio y comprobante). */
+  onPartial?: (id: string) => void;
 }
 
 /** Hoja de detalle de factura: Sheet (bottom) en móvil, Dialog centrado en escritorio. */
@@ -211,6 +216,7 @@ export function InvoiceDetailOverlay({
   onOpenChange,
   onMarkPaid,
   onAddAbono,
+  onPartial,
 }: InvoiceDetailOverlayProps) {
   const isDesktop = useIsDesktop();
   if (!invoice || !client) return null;
@@ -231,6 +237,7 @@ export function InvoiceDetailOverlay({
             payments={payments}
             onMarkPaid={onMarkPaid}
             onAddAbono={onAddAbono}
+            onPartial={onPartial}
           />
         </SheetContent>
       </Sheet>
@@ -245,6 +252,7 @@ export function InvoiceDetailOverlay({
             payments={payments}
             onMarkPaid={onMarkPaid}
             onAddAbono={onAddAbono}
+            onPartial={onPartial}
           />
         </DialogContent>
       </Dialog>

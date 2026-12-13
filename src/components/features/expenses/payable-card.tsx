@@ -99,7 +99,7 @@ export function PayableCard({ payable: p, className }: { payable: Payable; class
       {actions.canWrite ? (
         <div className="flex flex-col gap-2">
           {p.awaitingApproval && role === "owner" ? (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
               <Button type="button" variant="outline" onClick={() => open({ kind: "rechazar", payableId: p.id })}>
                 Rechazar
               </Button>

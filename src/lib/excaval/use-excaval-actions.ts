@@ -99,9 +99,9 @@ export function useExcavalActions() {
 
       /** "Ya pagó todo". */
       markInvoicePaid(invoiceId: string, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: `pagar:${invoiceId}`,
           call: () => settleInvoiceInFull(invoiceId, requestId),
           onSuccess: ({ paymentId, amount }, id) => {
@@ -116,9 +116,9 @@ export function useExcavalActions() {
       },
 
       addAbono(invoiceId: string, amount: number, note?: string) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: `abono:${invoiceId}`,
           call: () => addAbono(invoiceId, amount, note, requestId),
           onSuccess: ({ paymentId }, id) =>
@@ -131,9 +131,9 @@ export function useExcavalActions() {
       },
 
       addExpense(input: NewExpenseInput, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: "gasto",
           call: () => createExpense(input, requestId),
           onSuccess: ({ expenseId, amount }, id) => {
@@ -151,10 +151,10 @@ export function useExcavalActions() {
       },
 
       payPayroll(workerId: string, period: PayrollPeriod) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
         const entry = payroll.find((p) => p.id === workerId);
-        void perform({
+        return perform({
           key: `nomina:${workerId}:${period}`,
           call: () => payPayroll(workerId, period, requestId),
           onSuccess: ({ expenseId }, id) =>
@@ -173,8 +173,8 @@ export function useExcavalActions() {
         work?: { clientId: string; clientName: string; location: string },
         onDone?: () => void
       ) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `estado:${code}`,
           call: () =>
             setMachineStatus(code, status, work ? { clientId: work.clientId, location: work.location } : undefined),
@@ -190,8 +190,8 @@ export function useExcavalActions() {
       },
 
       setMachinePhoto(code: string, photoKey: string) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `foto:${code}`,
           call: () => setMachinePhoto(code, photoKey),
           onSuccess: (_, id) => showActionToast(`Foto de ${code} actualizada.`, undefined, id),
@@ -199,9 +199,9 @@ export function useExcavalActions() {
       },
 
       startMaintenance(input: NewMaintenanceInput, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: `taller:${input.machineCode}`,
           call: () => startMaintenance(input, requestId),
           onSuccess: (_, id) => {
@@ -217,8 +217,8 @@ export function useExcavalActions() {
       },
 
       addQuote(input: NewQuoteInput, message = "Cotización guardada en el historial.") {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `cotizacion:${input.machineCode}`,
           call: () => createQuote(input),
           onSuccess: (_, id) => showActionToast(message, undefined, id),
@@ -236,9 +236,9 @@ export function useExcavalActions() {
         details: PaymentDetails,
         onDone?: () => void
       ) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: `cobro:${invoiceId}`,
           call: () => recordInvoicePayment(invoiceId, amount, details, requestId),
           onSuccess: ({ paymentId }, id) => {
@@ -255,9 +255,9 @@ export function useExcavalActions() {
       },
 
       createInvoice(input: NewInvoiceInput, clientName: string, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: "factura",
           call: () => createInvoice(input, requestId),
           onSuccess: ({ invoiceId }, id) => {
@@ -272,9 +272,9 @@ export function useExcavalActions() {
       },
 
       createPayable(input: NewPayableInput, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: "por-pagar",
           call: () => createPayable(input, requestId),
           onSuccess: (_, id) => {
@@ -294,9 +294,9 @@ export function useExcavalActions() {
 
       /** "Ya pagué": total o parcial, con comprobante. */
       payPayable(payable: Payable, amount: number, details: PaymentDetails, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: `pagar-cuenta:${payable.id}`,
           call: () => payPayable(payable.id, amount, details, requestId),
           onSuccess: ({ paymentId }, id) => {
@@ -316,8 +316,8 @@ export function useExcavalActions() {
       },
 
       approve(payable: Payable) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `aprobar:${payable.id}`,
           call: () => approveObligation(payable.id),
           onSuccess: (_, id) =>
@@ -326,8 +326,8 @@ export function useExcavalActions() {
       },
 
       reject(payable: Payable, reason: string, onDone?: () => void) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `rechazar:${payable.id}`,
           call: () => rejectObligation(payable.id, reason),
           onSuccess: (_, id) => {
@@ -338,8 +338,8 @@ export function useExcavalActions() {
       },
 
       review(item: ReviewItem) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `revisar:${item.settlementId}`,
           call: () => reviewSettlement(item.settlementId),
           onSuccess: (_, id) =>
@@ -348,8 +348,8 @@ export function useExcavalActions() {
       },
 
       voidPayment(settlementId: string, amount: number, reason: string, onDone?: () => void) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `anular:${settlementId}`,
           call: () => voidPayment(settlementId, reason),
           onSuccess: (_, id) => {
@@ -360,8 +360,8 @@ export function useExcavalActions() {
       },
 
       stopRecurrence(recurrenceId: string, concept: string) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `detener:${recurrenceId}`,
           call: () => stopRecurrence(recurrenceId),
           onSuccess: (_, id) =>
@@ -370,9 +370,9 @@ export function useExcavalActions() {
       },
 
       payPayrollAll(period: PayrollPeriod, missing: number, total: number, onDone?: () => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
-        void perform({
+        return perform({
           key: `nomina-todos:${period}`,
           call: () => payPayrollAll(period, requestId),
           onSuccess: ({ count }, id) => {
@@ -391,9 +391,9 @@ export function useExcavalActions() {
       },
 
       createParty(input: NewPartyInput, onCreated?: (party: { id: string; name: string }) => void) {
-        if (denied()) return;
+        if (denied()) return Promise.resolve(false);
         const noun = { client: "Cliente", supplier: "Proveedor", worker: "Operario" }[input.kind];
-        void perform({
+        return perform({
           key: `persona:${input.kind}`,
           call: () => createParty(input),
           onSuccess: (party, id) => {
@@ -408,8 +408,8 @@ export function useExcavalActions() {
       },
 
       updateContact(partyId: string, name: string, phone: string, contact: string, onDone?: () => void) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `contacto:${partyId}`,
           call: () => updatePartyContact(partyId, name, phone, contact),
           onSuccess: (_, id) => {
@@ -420,8 +420,8 @@ export function useExcavalActions() {
       },
 
       attachSupport(obligationId: string, support: UploadedSupport) {
-        if (denied()) return;
-        void perform({
+        if (denied()) return Promise.resolve(false);
+        return perform({
           key: `soporte:${obligationId}`,
           call: () => attachSupport(obligationId, support),
           onSuccess: (_, id) => showActionToast("Foto del soporte guardada.", undefined, id),

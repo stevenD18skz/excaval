@@ -98,7 +98,7 @@ export function Field({
       </label>
       <div className="mt-1.5">{children}</div>
       {error ? (
-        <p role="alert" className="mt-1.5 text-meta font-semibold text-status-maintenance-text">
+        <p role="alert" data-form-error className="mt-1.5 text-meta font-semibold text-status-maintenance-text">
           {error}
         </p>
       ) : hint ? (
@@ -189,7 +189,10 @@ export function ChoiceGrid<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("grid gap-2", columns === 2 ? "grid-cols-2" : columns === 3 ? "grid-cols-3" : "grid-cols-2 lg:grid-cols-4")}
+      className={cn(
+        "grid gap-2",
+        columns === 2 ? "grid-cols-2" : columns === 3 ? "grid-cols-1 sm:grid-cols-3" : "grid-cols-2 lg:grid-cols-4"
+      )}
     >
       {options.map((opt) => {
         const active = opt.value === value;
@@ -201,13 +204,21 @@ export function ChoiceGrid<T extends string>({
             aria-checked={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "flex min-h-14 items-center gap-2.5 border px-3 py-2 text-left text-body font-semibold",
+              "relative flex min-h-14 border px-3 py-2 text-left font-semibold",
+              // Con icono: icono arriba y texto abajo, para que la palabra no se parta en 3 líneas.
+              opt.icon ? "flex-col items-start gap-1.5 pr-8 text-meta" : "items-center gap-2.5 text-body",
               active ? "border-ink bg-accent-100 text-ink ring-2 ring-ink ring-inset" : "border-border-control bg-paper text-ink hover:bg-surface"
             )}
           >
             {opt.icon}
             <span className="min-w-0 flex-1">{opt.label}</span>
-            {active ? <Check aria-hidden className="h-5 w-5 shrink-0" strokeWidth={2.4} /> : null}
+            {active ? (
+              <Check
+                aria-hidden
+                className={cn("h-5 w-5 shrink-0", opt.icon ? "absolute top-2 right-2" : "")}
+                strokeWidth={2.4}
+              />
+            ) : null}
           </button>
         );
       })}
@@ -456,7 +467,7 @@ export function SupportPicker({
     <div className="flex flex-col gap-2">
       <label
         className={cn(
-          "flex cursor-pointer items-center justify-center gap-2 border-2 border-dashed border-ink bg-surface px-4 text-body font-semibold text-ink hover:bg-accent-100",
+          "flex cursor-pointer items-center justify-center gap-2 border-2 border-dashed border-ink bg-surface px-4 text-body font-semibold text-ink hover:bg-accent-100 focus-ring-within",
           big ? "min-h-20" : "min-h-14"
         )}
       >
@@ -475,7 +486,7 @@ export function SupportPicker({
       </label>
       <label
         htmlFor={uid}
-        className="flex min-h-12 cursor-pointer items-center justify-center text-meta font-semibold text-ink underline underline-offset-4"
+        className="flex min-h-12 cursor-pointer items-center justify-center text-meta font-semibold text-ink underline underline-offset-4 focus-ring-within"
       >
         Elegir de la galería o PDF
       </label>
@@ -528,7 +539,7 @@ export function PartyPicker({
   const uid = useId();
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options).slice(0, 8);
+    return q ? options.filter((o) => o.name.toLowerCase().includes(q)) : options;
   }, [options, query]);
 
   if (value) {
@@ -687,18 +698,52 @@ export function SubmitBar({
   disabled,
   onClick,
   note,
+  saving = false,
 }: {
   label: string;
   disabled?: boolean;
   onClick: () => void;
   note?: string | null;
+  /** Mientras la base responde: botón bloqueado con "Guardando…" (sin doble envío). */
+  saving?: boolean;
 }) {
   return (
     <div className="sticky bottom-0 border-t border-divider bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       {note ? <p className="mb-2 text-meta text-text-2">{note}</p> : null}
-      <Button type="button" size="lg" className="w-full" disabled={disabled} onClick={onClick}>
-        {label}
+      <Button type="button" size="lg" className="w-full" disabled={disabled || saving} onClick={onClick}>
+        {saving ? <Loader2 aria-hidden className="animate-spin" /> : null}
+        {saving ? "Guardando…" : label}
       </Button>
     </div>
   );
+}
+
+/** Lleva la pantalla al primer error del formulario (el botón está abajo, el error puede estar arriba). */
+export function scrollToFirstError() {
+  requestAnimationFrame(() => {
+    document.querySelector("[data-form-error]")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+}
+
+/**
+ * Envío de formulario: valida, lleva al primer error si falta algo y, si no,
+ * muestra "Guardando…" hasta que la base responde.
+ */
+export function useSubmit() {
+  const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
+  async function submit(valid: boolean, send: () => Promise<boolean>) {
+    setTried(true);
+    if (!valid) {
+      scrollToFirstError();
+      return;
+    }
+    setSaving(true);
+    try {
+      await send();
+    } finally {
+      setSaving(false);
+    }
+  }
+  return { saving, tried, submit };
 }

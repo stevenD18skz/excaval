@@ -18,6 +18,7 @@ import {
   SupportPicker,
   type PartyOption,
   type SupportState,
+  useSubmit,
 } from "@/components/features/forms/form-kit";
 
 /** Nueva factura (cuenta por cobrar). */
@@ -34,7 +35,7 @@ export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId
   const [dueOn, setDueOn] = useState(addDays(today(), 30));
   const [reference, setReference] = useState("");
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
 
   const errors = {
     client: client ? null : "Elige el cliente.",
@@ -45,11 +46,10 @@ export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId
   const valid = Object.values(errors).every((e) => e === null) && !support.uploading;
 
   function submit() {
-    setTried(true);
-    if (!valid || !client) return;
-    actions.createInvoice(
+    void send(!(!valid || !client), () =>
+      actions.createInvoice(
       {
-        clientId: client.id,
+        clientId: client!.id,
         concept,
         machine,
         amount,
@@ -58,8 +58,9 @@ export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId
         reference,
         support: support.file,
       },
-      client.name,
+      client!.name,
       onDone
+    )
     );
   }
 
@@ -126,7 +127,7 @@ export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId
           <SupportPicker label="Tomar foto de la factura" value={support} onChange={setSupport} />
         </Field>
       </FormBody>
-      <SubmitBar
+      <SubmitBar saving={saving}
         label={amount > 0 ? `Guardar factura por ${formatMoney(amount)}` : "Guardar factura"}
         disabled={support.uploading}
         onClick={submit}

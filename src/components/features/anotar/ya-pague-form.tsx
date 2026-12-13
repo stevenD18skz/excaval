@@ -17,6 +17,7 @@ import {
   SubmitBar,
   SupportPicker,
   type SupportState,
+  useSubmit,
 } from "@/components/features/forms/form-kit";
 
 /** "Ya pagué" sobre algo por pagar: total o parcial, foto del comprobante primero. */
@@ -44,7 +45,7 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [note, setNote] = useState("");
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
   const saldo = payable.remaining;
   const blocked = payable.awaitingApproval && me.role !== "owner";
 
@@ -56,9 +57,9 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
         : null;
 
   function submit() {
-    setTried(true);
-    if (error || support.uploading || blocked) return;
-    actions.payPayable(payable, amount, { date, method, note, support: support.file }, onDone);
+    void send(!(error || support.uploading || blocked), () =>
+      actions.payPayable(payable, amount, { date, method, note, support: support.file }, onDone)
+    );
   }
 
   return (
@@ -114,7 +115,7 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
           />
         </Field>
       </FormBody>
-      <SubmitBar
+      <SubmitBar saving={saving}
         label={amount > 0 ? `Registrar pago de ${formatMoney(amount)}` : "Registrar pago"}
         disabled={support.uploading || blocked}
         onClick={submit}

@@ -15,6 +15,7 @@ import { InvoiceCard } from "@/components/features/invoices/invoice-card";
 import { InvoiceRow } from "@/components/features/invoices/invoice-row";
 import { InvoiceDetailOverlay } from "@/components/features/invoices/invoice-detail-overlay";
 import { usePanel } from "@/components/features/anotar/panel-context";
+import { useConfirmPayments } from "@/components/features/anotar/use-confirm";
 import { WhatsAppButton } from "@/components/features/anotar/support-buttons";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useExcavalData } from "@/lib/excaval/data-context";
@@ -50,6 +51,7 @@ export function CobrosView() {
   const invoices = useInvoiceViews();
   const actions = useExcavalActions();
   const { open } = usePanel();
+  const confirm = useConfirmPayments();
 
   const hoy = today();
   const pronto = addDays(hoy, 7);
@@ -125,7 +127,7 @@ export function CobrosView() {
           <Button type="button" variant="outline" onClick={() => open({ kind: "me-pagaron", invoiceId: inv.id })}>
             Abonaron
           </Button>
-          <Button type="button" onClick={() => actions.markInvoicePaid(inv.id)}>
+          <Button type="button" onClick={() => confirm.paidInFull(inv)}>
             Ya pagó todo
           </Button>
         </div>
@@ -135,6 +137,7 @@ export function CobrosView() {
   }
 
   const filtroChips = (
+    <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
     <Segmented
       label="Filtrar por cobrar"
       value={filtro}
@@ -145,8 +148,9 @@ export function CobrosView() {
         { value: "pronto", label: "Por vencer", count: filtroCount.pronto },
         { value: "abono", label: "Con abono", count: filtroCount.abono },
       ]}
-      className="overflow-x-auto"
+      className="min-w-max"
     />
+    </div>
   );
   const periodoChips = (
     <Segmented
@@ -287,7 +291,7 @@ export function CobrosView() {
                         invoice={inv}
                         clientName={clientName(inv.clientId)}
                         detailHref={invoiceHref(inv.id)}
-                        onMarkPaid={(id) => actions.markInvoicePaid(id)}
+                        onMarkPaid={() => confirm.paidInFull(inv)}
                         canWrite={actions.canWrite}
                         extra={
                           <>
@@ -337,8 +341,12 @@ export function CobrosView() {
         onOpenChange={(o) => {
           if (!o) setParam("factura", null);
         }}
-        onMarkPaid={(id) => actions.markInvoicePaid(id, () => setParam("factura", null))}
+        onMarkPaid={() => selectedInvoice && confirm.paidInFull(selectedInvoice, () => setParam("factura", null))}
         onAddAbono={(id, amount, note) => actions.addAbono(id, amount, note)}
+        onPartial={(id) => {
+          setParam("factura", null);
+          open({ kind: "me-pagaron", invoiceId: id });
+        }}
       />
     </>
   );
@@ -366,8 +374,8 @@ function ClientesList({ invoices }: { invoices: InvoiceView[] }) {
     return (
       <EmptyState
         title="Todavía no hay clientes"
-        text="Agrega tu primer cliente al anotar una factura."
-        action={actions.canWrite ? { label: "Anotar nueva factura", onClick: () => open({ kind: "factura" }) } : undefined}
+        text="Agrega tu primer cliente para llevar sus facturas y cobros."
+        action={actions.canWrite ? { label: "Agregar cliente", onClick: () => open({ kind: "cliente" }) } : undefined}
       />
     );
   }
@@ -375,8 +383,8 @@ function ClientesList({ invoices }: { invoices: InvoiceView[] }) {
   return (
     <div className="flex flex-col gap-3">
       {actions.canWrite ? (
-        <Button type="button" variant="outline" onClick={() => open({ kind: "factura" })} className="self-start">
-          <Plus aria-hidden /> Nueva factura (o nuevo cliente)
+        <Button type="button" variant="outline" onClick={() => open({ kind: "cliente" })} className="self-start">
+          <Plus aria-hidden /> Nuevo cliente
         </Button>
       ) : null}
       <div className="flex min-h-14 items-center gap-2 border border-border-control px-3.5 focus-ring-within">
@@ -399,6 +407,13 @@ function ClientesList({ invoices }: { invoices: InvoiceView[] }) {
           { value: "aldia", label: "Al día", count: clients.length - deben },
         ]}
       />
+      {rows.length === 0 ? (
+        <EmptyState
+          title="No hay resultados con esta búsqueda"
+          text="No encontramos clientes que coincidan."
+          action={{ label: "Limpiar búsqueda", onClick: () => { setQuery(""); setSolo("todos"); } }}
+        />
+      ) : null}
       <ul className="flex flex-col gap-2">
         {rows.map((c) => (
           <li key={c.id}>

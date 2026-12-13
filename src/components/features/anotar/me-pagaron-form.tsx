@@ -20,6 +20,7 @@ import {
   SubmitBar,
   SupportPicker,
   type SupportState,
+  useSubmit,
 } from "@/components/features/forms/form-kit";
 
 /** Me pagaron: elegir la factura (si no viene elegida) y anotar abono o pago completo. */
@@ -161,7 +162,7 @@ function PaymentForm({
   const [method, setMethod] = useState<PaymentMethod>("transferencia");
   const [note, setNote] = useState("");
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
   const saldo = invoice.remaining;
 
   const error =
@@ -178,9 +179,9 @@ function PaymentForm({
         : undefined;
 
   function submit() {
-    setTried(true);
-    if (error || support.uploading) return;
-    actions.recordInvoicePayment(invoice.id, client, saldo, amount, { date, method, note, support: support.file }, onDone);
+    void send(!(error || support.uploading), () =>
+      actions.recordInvoicePayment(invoice.id, client, saldo, amount, { date, method, note, support: support.file }, onDone)
+    );
   }
 
   return (
@@ -226,7 +227,7 @@ function PaymentForm({
           />
         </Field>
       </FormBody>
-      <SubmitBar
+      <SubmitBar saving={saving}
         label={
           amount > 0 && amount === saldo
             ? `Anotar pago completo de ${formatMoney(amount)}`

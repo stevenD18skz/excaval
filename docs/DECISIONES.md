@@ -236,8 +236,28 @@ Diseño de Antigravity ([auditoría](./auditorias/2026-12-antigravity-fase3.md))
 - **Taller:** la factura del taller ya no es un interruptor falso: se toma la foto y queda colgada del gasto de reparación.
 
 ### D-033 · Diferencias con la especificación de Antigravity ✅ (dic 2026)
-- **"Ya pagó todo" sin diálogo de confirmación.** Se mantiene el "Deshacer" de 8 s (D-018): un toque menos, y el error se corrige igual.
+- ~~"Ya pagó todo" sin diálogo de confirmación~~. Revertido en D-034: ahora confirma mostrando el monto.
 - **"Cobrar por WhatsApp" no registra el envío en el historial.** Abre WhatsApp con el mensaje escrito y nada más. Medir el tiempo de aviso a acción (D-015) queda para la Fase 4.
 - **"Pagar quincena":** paga a todos los que faltan, después de mostrar sus nombres y pedir confirmación. No tiene casillas por operario ni foto del comprobante. Para pagar a uno solo, cada operario tiene su botón "Pagar".
 - **Facturas cobradas por periodo:** el filtro usa la fecha del último pago.
 - **Factura nueva:** se deshace con el "Deshacer" del aviso, igual que un gasto.
+
+### D-034 · Revisión de UX de Antigravity sobre la Fase 3 construida ✅ (dic 2026)
+[Revisión completa](./auditorias/2026-12-antigravity-fase3-revision.md): 5 bloqueantes, 7 importantes y 3 menores. Se aplicó:
+- **Botones con montos:** ahora pasan a dos líneas en vez de salirse de la pantalla. Los pares de botones (Aprobar/Rechazar…) se apilan en el celular, con la acción principal arriba.
+- **Opciones con icono** (categorías): el icono va arriba y la palabra abajo. "Transferencia / Efectivo / Otro" van en una columna en el celular.
+- **Confirmación con el monto:** "Ya pagó todo" y "Pagar" un sueldo muestran cuánto y piden confirmar antes de anotar. Un toque sin querer en la obra registraba millones. Reemplaza la decisión anterior de D-033.
+- **"Subir foto"** ya no abre directo la cámara: Android ofrece cámara, galería o archivos, así se pueden subir capturas de transferencias y PDF. El foco del teclado se ve en esos botones.
+- **Formularios:** mientras se guarda, el botón muestra "Guardando…" y no deja enviar dos veces. Si falta un dato, la pantalla baja hasta el primer error.
+- **Aprobar a la vista:** "Por aprobar" muestra cuándo vence y su soporte. "Por revisar" avisa "Sin soporte" si no hay foto.
+- **"No aprobados" de la secretaria:** salen en Pagos y con una franja roja en su Inicio.
+- **"＋ Nuevo cliente"** directo en Cobros → Clientes. El buscador de personas ya no corta la lista en 8.
+- **Textos y tamaños:**
+  - Perfil sin jerga ("Supabase", "README") y "Cerrar sesión" grande.
+  - La marca, las iniciales y los montos de la bandeja ya no usan la letra condensada por debajo de 20px.
+  - El campo de motivo tiene el foco del sistema.
+- **Estados vacíos** en Máquinas y Clientes cuando un filtro no deja nada. Una alerta de plata del Inicio abre la máquina en "Rendimiento". El contador ya no ve "Cotizar" en escritorio.
+- **"Ver soporte":** si el celular bloquea abrir otra pestaña, la foto se abre en la misma. Si hay varios soportes, hay un botón para cada uno.
+- **"Pagó una parte"** en el detalle de factura abre el flujo completo de "Me pagaron" (fecha, medio y comprobante). WhatsApp avisa "Abriendo WhatsApp con…".
+
+No se aplicó: **registrar en el historial cada "Cobrar por WhatsApp"** (D-015), que queda para la Fase 4 junto con la medición de avisos.

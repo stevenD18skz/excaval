@@ -15,6 +15,7 @@ import {
   PartyPicker,
   SubmitBar,
   type PartyOption,
+  useSubmit,
 } from "@/components/features/forms/form-kit";
 
 /**
@@ -38,7 +39,7 @@ export function EstadoForm({
   const [target, setTarget] = useState<MachineStatus | null>(preset ?? null);
   const [client, setClient] = useState<PartyOption | null>(null);
   const [location, setLocation] = useState("");
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
   if (!machine) return null;
 
   function pick(status: MachineStatus) {
@@ -62,14 +63,14 @@ export function EstadoForm({
   };
 
   function submit() {
-    setTried(true);
-    if (errors.client || errors.location || !client) return;
-    actions.setMachineStatus(
+    void send(!(errors.client || errors.location || !client), () =>
+      actions.setMachineStatus(
       code,
       "WORKING",
       machineStatusLabel("WORKING"),
-      { clientId: client.id, clientName: client.name, location },
+      { clientId: client!.id, clientName: client!.name, location },
       onDone
+    )
     );
   }
 
@@ -107,7 +108,7 @@ export function EstadoForm({
           </>
         ) : null}
       </FormBody>
-      {target === "WORKING" ? <SubmitBar label="Poner a trabajar" onClick={submit} /> : null}
+      {target === "WORKING" ? <SubmitBar saving={saving} label="Poner a trabajar" onClick={submit} /> : null}
     </>
   );
 }

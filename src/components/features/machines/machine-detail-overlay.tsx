@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import { Clock, Home, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useIsDesktop } from "@/lib/use-is-desktop";
@@ -232,7 +233,9 @@ function DetailBody({
   onChangeStatus: (code: string, status: MachineStatus) => void;
   onUploadPhoto: (code: string, photo: string) => void;
 }) {
-  const [tab, setTab] = useState<"semaforo" | "rendimiento">("semaforo");
+  // Desde una alerta de plata del Inicio se llega directo a Rendimiento.
+  const initialTab = useSearchParams().get("mtab") === "rendimiento" ? "rendimiento" : "semaforo";
+  const [tab, setTab] = useState<"semaforo" | "rendimiento">(initialTab);
 
   return (
     <div className="flex flex-col gap-4 overflow-y-auto p-4">

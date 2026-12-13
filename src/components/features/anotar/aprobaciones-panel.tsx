@@ -55,10 +55,10 @@ export function AprobacionesPanel() {
                         Anotado por {p.createdBy} · {dueLabel(p.dueOn, hoy)}
                       </p>
                     </div>
-                    <p className="tabular font-heading text-section font-bold text-ink">{formatMoney(p.amount)}</p>
+                    <p className="tabular font-heading text-figure font-bold text-ink">{formatMoney(p.amount)}</p>
                   </div>
                   <ViewSupportButton obligationId={p.id} />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                     <Button type="button" variant="outline" onClick={() => open({ kind: "rechazar", payableId: p.id })}>
                       Rechazar
                     </Button>
@@ -93,10 +93,10 @@ export function AprobacionesPanel() {
                         <p className="text-meta font-semibold text-status-maintenance-text">Sin soporte</p>
                       ) : null}
                     </div>
-                    <p className="tabular font-heading text-section font-bold text-ink">{formatMoney(r.amount)}</p>
+                    <p className="tabular font-heading text-figure font-bold text-ink">{formatMoney(r.amount)}</p>
                   </div>
                   <ViewSupportButton obligationId={r.obligationId} />
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                     <Button
                       type="button"
                       variant="outline"

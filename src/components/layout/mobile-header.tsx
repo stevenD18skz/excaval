@@ -11,7 +11,7 @@ export function MobileHeader({ title, meta }: MobileHeaderProps) {
   return (
     <header className="sticky top-0 z-20 bg-ink">
       <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <span className="font-heading text-[19px] font-semibold tracking-[.14em] text-accent-500">EXCAVAL</span>
+        <span className="font-heading text-figure font-semibold tracking-[.14em] text-accent-500">EXCAVAL</span>
         <div className="flex items-center gap-2">
           <BellButton />
           <ProfileButton />

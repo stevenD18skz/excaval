@@ -12,6 +12,7 @@ import { MachineDetailOverlay } from "@/components/features/machines/machine-det
 import { MaintenanceFormOverlay } from "@/components/features/machines/maintenance-form";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { usePanel } from "@/components/features/anotar/panel-context";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useExcavalActions, type NewMaintenanceInput } from "@/lib/excaval/use-excaval-actions";
 import { fleetCounts } from "@/lib/excaval/aggregates";
 import { machineStatusLabel } from "@/components/shared/status-badge";
@@ -162,6 +163,13 @@ export function MaquinasView() {
             </Button>
           ) : null}
 
+          {filtered.length === 0 ? (
+            <EmptyState
+              title="No hay máquinas con este filtro"
+              text="Ninguna máquina está en ese estado ahora."
+              action={{ label: "Ver todas", onClick: () => setFilter("todas") }}
+            />
+          ) : null}
           <div className="flex flex-col gap-3">
             {filtered.map((m, i) => (
               <MachineCard
@@ -229,17 +237,21 @@ export function MaquinasView() {
               <span className="shrink-0 text-meta text-text-3">
                 {fleet.WORKING} trabajando · {fleet.AVAILABLE} disponibles · {fleet.MAINTENANCE} en taller
               </span>
-              <Button
-                render={<Link href="/presupuesto" />}
-                nativeButton={false}
-                variant="outline"
-                className="shrink-0"
-              >
-                <Calculator aria-hidden strokeWidth={1.8} />
-                Calcular una cotización
-              </Button>
+              {actions.canWrite ? (
+                <Button render={<Link href="/presupuesto" />} nativeButton={false} variant="outline" className="shrink-0">
+                  <Calculator aria-hidden strokeWidth={1.8} />
+                  Cotizar un trabajo
+                </Button>
+              ) : null}
             </div>
 
+            {filtered.length === 0 ? (
+              <EmptyState
+                title="No hay máquinas con este filtro"
+                text="Ninguna máquina está en ese estado ahora."
+                action={{ label: "Ver todas", onClick: () => setFilter("todas") }}
+              />
+            ) : null}
             <div className="grid grid-cols-2 gap-3">
               {filtered.map((m, i) => (
                 <MachineCardDesktop

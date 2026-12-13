@@ -21,6 +21,7 @@ import {
   SupportPicker,
   type PartyOption,
   type SupportState,
+  useSubmit,
 } from "@/components/features/forms/form-kit";
 
 export interface PorPagarPrefill {
@@ -54,7 +55,7 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
   const [concept, setConcept] = useState(prefill?.concept ?? "");
   const [repeat, setRepeat] = useState<RepeatChoice>(prefill?.frequency ?? "no");
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
 
   const errors = {
     party: party ? null : "Elige a quién le debes pagar.",
@@ -66,11 +67,10 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
   const day = Number(dueOn.slice(8, 10));
 
   function submit() {
-    setTried(true);
-    if (!valid || !cat) return;
-    actions.createPayable(
+    void send(!(!valid || !cat), () =>
+      actions.createPayable(
       {
-        cat,
+        cat: cat!,
         concept,
         amount,
         dueOn,
@@ -81,6 +81,7 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
         support: support.file,
       },
       onDone
+    )
     );
   }
 
@@ -163,7 +164,7 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
           <SupportPicker label="Tomar foto del soporte" value={support} onChange={setSupport} />
         </Field>
       </FormBody>
-      <SubmitBar
+      <SubmitBar saving={saving}
         label={
           me.role === "secretary"
             ? amount > 0

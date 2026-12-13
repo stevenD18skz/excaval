@@ -50,7 +50,7 @@ export function ProfileButton() {
       type="button"
       onClick={() => open({ kind: "perfil" })}
       aria-label="Tu cuenta"
-      className="flex h-12 w-12 items-center justify-center border border-ink-dim bg-ink-soft font-heading text-section font-bold text-accent-500"
+      className="flex h-12 w-12 items-center justify-center border border-ink-dim bg-ink-soft font-sans text-section font-bold text-accent-500"
     >
       {initials(name)}
     </button>

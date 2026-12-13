@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, ChevronRight, ClipboardCheck, PartyPopper, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronDown, ChevronRight, ClipboardCheck, PartyPopper, TrendingDown, TrendingUp, XCircle } from "lucide-react";
 import { Blueprint } from "@/components/shared/blueprint";
 import { Plate } from "@/components/shared/plate";
 import { CategoryIcon } from "@/components/shared/category-icon";
@@ -77,6 +77,7 @@ export default function DashboardPage() {
   const meDebenVencidas = vencidas(invoices);
   const porAprobar = payables.filter((p) => p.awaitingApproval);
   const misEsperando = porAprobar.filter((p) => p.createdByMe).length;
+  const misRechazos = useExcavalData((d) => d.rejections).length;
   const top = topAvisos(avisos, hoy);
 
   const balanceLabel =
@@ -92,15 +93,15 @@ export default function DashboardPage() {
   // Máquinas con alerta: gastan más de lo que facturan, o llevan más días en taller de lo estimado.
   const alertas = machines.flatMap((m) => {
     const fin = machineFin.find((f) => f.code === m.code);
-    const out: { code: string; name: string; reason: string }[] = [];
+    const out: { code: string; name: string; reason: string; plata: boolean }[] = [];
     if (fin && fin.egresos > fin.ingresos && fin.egresos > 0) {
-      out.push({ code: m.code, name: m.name, reason: `Gastó ${formatMoney(fin.egresos - fin.ingresos)} más de lo que facturó` });
+      out.push({ code: m.code, name: m.name, reason: `Gastó ${formatMoney(fin.egresos - fin.ingresos)} más de lo que facturó`, plata: true });
     }
     const parada = maintenance.find((r) => r.machineCode === m.code && r.status === "EN_CURSO");
     if (parada) {
       const dias = daysBetween(parada.startDate, hoy);
       if (dias > parada.estimatedDays) {
-        out.push({ code: m.code, name: m.name, reason: `Lleva ${dias} días en taller (se estimaron ${parada.estimatedDays})` });
+        out.push({ code: m.code, name: m.name, reason: `Lleva ${dias} días en taller (se estimaron ${parada.estimatedDays})`, plata: false });
       }
     }
     return out;
@@ -185,6 +186,16 @@ export default function DashboardPage() {
             </span>
             <span className="text-meta font-semibold underline underline-offset-4">Revisar</span>
           </button>
+        ) : null}
+
+        {me.role === "secretary" && misRechazos > 0 ? (
+          <Link
+            href="/pagos"
+            className="flex min-h-12 items-center gap-2 border-2 border-status-maintenance bg-status-maintenance-bg px-3 py-2 text-body font-semibold text-status-maintenance-text"
+          >
+            <XCircle aria-hidden className="h-5 w-5 shrink-0" />
+            {misRechazos} pago{misRechazos === 1 ? "" : "s"} no aprobado{misRechazos === 1 ? "" : "s"}: mira el motivo
+          </Link>
         ) : null}
 
         {me.role === "secretary" && misEsperando > 0 ? (
@@ -288,7 +299,7 @@ export default function DashboardPage() {
         <ul className="mt-3 flex flex-col gap-2">
           {alertas.map((a) => (
             <li key={`${a.code}-${a.reason}`}>
-              <Link href={`/maquinas?maquina=${a.code}`} className="flex min-h-16 items-center gap-3 border border-divider p-3 hover:bg-surface">
+              <Link href={`/maquinas?maquina=${a.code}${a.plata ? "&mtab=rendimiento" : ""}`} className="flex min-h-16 items-center gap-3 border border-divider p-3 hover:bg-surface">
                 <Plate>{a.code}</Plate>
                 <span className="min-w-0 flex-1">
                   <span className="block text-body font-semibold text-ink">{a.name}</span>

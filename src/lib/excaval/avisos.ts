@@ -57,7 +57,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "aprobar",
         group: "espera",
         title: p.partyName || p.concept,
-        detail: `${p.concept} · ${formatMoney(p.remaining)}`,
+        detail: `${p.concept} · ${formatMoney(p.remaining)} · ${dueLabel(p.dueOn, hoy)}`,
         status: `Por aprobar · ${p.createdBy}`,
         tone: "warn",
         amount: p.remaining,

@@ -18,6 +18,7 @@ import {
   SubmitBar,
   SupportPicker,
   type SupportState,
+  useSubmit,
 } from "@/components/features/forms/form-kit";
 
 /** Anotar gasto (D-010): una pantalla, foto primero. Meta: ≤ 4 toques + el monto. */
@@ -32,7 +33,7 @@ export function GastoForm({ onDone }: { onDone: () => void }) {
   const [note, setNote] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("efectivo");
   const [date, setDate] = useState(today());
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
 
   const hasPhoto = support.file !== null;
   const errors = {
@@ -43,11 +44,11 @@ export function GastoForm({ onDone }: { onDone: () => void }) {
   const valid = !errors.amount && !errors.cat && !errors.note && !support.uploading;
 
   function submit() {
-    setTried(true);
-    if (!valid || !cat) return;
-    actions.addExpense(
-      { cat, desc: note.trim(), amount, machine, photo: hasPhoto, method, date, support: support.file },
+    void send(!(!valid || !cat), () =>
+      actions.addExpense(
+      { cat: cat!, desc: note.trim(), amount, machine, photo: hasPhoto, method, date, support: support.file },
       onDone
+    )
     );
   }
 
@@ -93,7 +94,7 @@ export function GastoForm({ onDone }: { onDone: () => void }) {
           <PaymentDetailsField date={date} method={method} onDate={setDate} onMethod={setMethod} />
         </Field>
       </FormBody>
-      <SubmitBar
+      <SubmitBar saving={saving}
         label={amount > 0 ? `Guardar gasto de ${formatMoney(amount)}` : "Guardar gasto"}
         disabled={support.uploading}
         onClick={submit}

@@ -15,6 +15,8 @@ import { ReasonForm } from "./reason-form";
 import { TelefonoForm } from "./telefono-form";
 import { OperarioForm } from "./operario-form";
 import { EstadoForm } from "./estado-form";
+import { ConfirmPanel } from "./confirm-panel";
+import { NuevoClienteForm } from "./nuevo-cliente-form";
 import type { MachineStatus } from "@/lib/excaval/types";
 
 /**
@@ -36,7 +38,16 @@ export type Panel =
   | { kind: "anular"; settlementId: string; amount: number }
   | { kind: "telefono"; clientId: string }
   | { kind: "operario" }
-  | { kind: "estado"; code: string; preset?: MachineStatus };
+  | { kind: "estado"; code: string; preset?: MachineStatus }
+  | { kind: "cliente" }
+  | {
+      kind: "confirmar";
+      title: string;
+      text: string;
+      confirmLabel: string;
+      /** Se cierra la hoja si sale bien. */
+      onConfirm: () => Promise<boolean>;
+    };
 
 interface PanelApi {
   open: (panel: Panel) => void;
@@ -108,5 +119,21 @@ function PanelBody({ panel, api }: { panel: Panel; api: PanelApi }) {
       return <OperarioForm onDone={close} />;
     case "estado":
       return <EstadoForm code={panel.code} preset={panel.preset} onDone={close} />;
+    case "cliente":
+      return <NuevoClienteForm onDone={close} />;
+    case "confirmar":
+      return (
+        <ConfirmPanel
+          title={panel.title}
+          text={panel.text}
+          confirmLabel={panel.confirmLabel}
+          onCancel={close}
+          onConfirm={async () => {
+            const ok = await panel.onConfirm();
+            if (ok) close();
+            return ok;
+          }}
+        />
+      );
   }
 }

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
-import { Field, FormBody, FormHeader, MoneyInput, SubmitBar } from "@/components/features/forms/form-kit";
+import { Field, FormBody, FormHeader, MoneyInput, SubmitBar, useSubmit } from "@/components/features/forms/form-kit";
 
 /** Nuevo operario en nómina (agy §9): nombre y sueldo por quincena; lo demás opcional. */
 export function OperarioForm({ onDone }: { onDone: () => void }) {
@@ -13,16 +13,16 @@ export function OperarioForm({ onDone }: { onDone: () => void }) {
   const [payroll, setPayroll] = useState(0);
   const [job, setJob] = useState("");
   const [phone, setPhone] = useState("");
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
   const errors = {
     name: name.trim() ? null : "Escribe el nombre del operario.",
     payroll: payroll > 0 ? null : "Escribe el sueldo por quincena.",
   };
 
   function submit() {
-    setTried(true);
-    if (errors.name || errors.payroll) return;
-    actions.createParty({ kind: "worker", name, payroll, jobTitle: job, phone }, () => onDone());
+    void send(!(errors.name || errors.payroll), () =>
+      actions.createParty({ kind: "worker", name, payroll, jobTitle: job, phone }, () => onDone())
+    );
   }
 
   return (
@@ -42,7 +42,7 @@ export function OperarioForm({ onDone }: { onDone: () => void }) {
           <Input id={`${uid}-t`} inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Ej: 314 552 8890" />
         </Field>
       </FormBody>
-      <SubmitBar label="Guardar operario" onClick={submit} />
+      <SubmitBar saving={saving} label="Guardar operario" onClick={submit} />
     </>
   );
 }

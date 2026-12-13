@@ -13,6 +13,9 @@ import { ExpenseCard } from "@/components/features/expenses/expense-card";
 import { PayableCard } from "@/components/features/expenses/payable-card";
 import { PayrollRow } from "@/components/features/expenses/payroll-row";
 import { usePanel } from "@/components/features/anotar/panel-context";
+import { useConfirmPayments } from "@/components/features/anotar/use-confirm";
+import { AvisoItem } from "@/components/features/anotar/aviso-item";
+import { useAvisos } from "@/lib/excaval/use-views";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { computeMonth, payrollStatus } from "@/lib/excaval/aggregates";
@@ -63,6 +66,9 @@ export function PagosView() {
   const reviews = useExcavalData((d) => d.reviews);
   const actions = useExcavalActions();
   const { open } = usePanel();
+  const confirm = useConfirmPayments();
+  // La secretaria ve aquí lo que un socio no aprobó, con el motivo (D-031).
+  const rechazos = useAvisos().filter((a) => a.kind === "rechazo");
 
   const hoy = today();
   const semana = addDays(hoy, 7);
@@ -173,6 +179,16 @@ export function PagosView() {
 
   const porPagarSection = (
     <>
+      {rechazos.length > 0 ? (
+        <section aria-label="No aprobados" className="flex flex-col gap-2">
+          <h2 className="text-meta font-semibold text-status-maintenance-text">No aprobados · {rechazos.length}</h2>
+          <ul className="flex flex-col gap-2">
+            {rechazos.map((a) => (
+              <AvisoItem key={a.key} aviso={a} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {payables.length > 0 ? (
         <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
           <Segmented
@@ -315,7 +331,7 @@ export function PagosView() {
               confirmando ? (
                 <div className="mt-3 flex flex-col gap-2">
                   <p className="text-meta text-text-2">Se pagará a: {faltan.map((p) => p.name).join(", ")}.</p>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
                     <Button type="button" variant="outline" onClick={() => setConfirmando(false)}>
                       Cancelar
                     </Button>
@@ -342,7 +358,7 @@ export function PagosView() {
               <PayrollRow
                 key={entry.id}
                 entry={entry}
-                onPay={actions.canWrite ? (id) => actions.payPayroll(id, quincena) : undefined}
+                onPay={actions.canWrite ? () => confirm.payroll(entry, quincena) : undefined}
               />
             ))}
           </div>

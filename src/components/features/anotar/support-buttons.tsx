@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Camera, Eye, Loader2, MessageCircle, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants, Button } from "@/components/ui/button";
-import { showErrorToast } from "@/components/layout/action-toast";
+import { showActionToast, showErrorToast } from "@/components/layout/action-toast";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { uploadSupport } from "@/lib/excaval/upload";
@@ -12,6 +12,9 @@ import { supportUrl } from "@/lib/excaval/actions";
 import { cobroMessage, whatsappHref } from "@/lib/excaval/whatsapp";
 import type { InvoiceView } from "@/lib/excaval/types";
 import { usePanel } from "./panel-context";
+
+let toastSeq = 0;
+const nextToastId = () => `soporte-${++toastSeq}`;
 
 /** "Subir foto": abre la cámara directo y cuelga el soporte de la cuenta (D-010). */
 export function UploadSupportButton({
@@ -35,7 +38,7 @@ export function UploadSupportButton({
       const uploaded = await uploadSupport(file, me.orgId);
       actions.attachSupport(obligationId, uploaded);
     } catch (err) {
-      showErrorToast(`foto-${Date.now()}`, err instanceof Error ? err.message : "No se pudo subir la foto.");
+      showErrorToast(nextToastId(), err instanceof Error ? err.message : "No se pudo subir la foto.");
     } finally {
       setBusy(false);
     }
@@ -46,6 +49,7 @@ export function UploadSupportButton({
       className={cn(
         buttonVariants({ variant: "outline" }),
         busy ? "pointer-events-none opacity-60" : "cursor-pointer",
+        "focus-ring-within",
         className
       )}
     >
@@ -54,7 +58,6 @@ export function UploadSupportButton({
       <input
         type="file"
         accept="image/*,application/pdf"
-        capture="environment"
         className="sr-only"
         disabled={busy}
         onChange={(e) => {
@@ -66,34 +69,47 @@ export function UploadSupportButton({
   );
 }
 
-/** "Ver soporte": abre la foto o el PDF con un enlace temporal (el bucket es privado). */
+/**
+ * "Ver soporte": abre la foto o el PDF con un enlace temporal (el bucket es
+ * privado). Si la cuenta tiene varios, un botón por cada uno.
+ */
 export function ViewSupportButton({ obligationId, className }: { obligationId: string; className?: string }) {
-  const attachment = useExcavalData((d) => {
-    const own = d.attachments.filter((a) => a.obligationId === obligationId);
-    return own[own.length - 1];
-  });
-  const [busy, setBusy] = useState(false);
-  if (!attachment) return null;
+  const attachments = useExcavalData((d) => d.attachments.filter((a) => a.obligationId === obligationId));
+  const [busy, setBusy] = useState<string | null>(null);
+  if (attachments.length === 0) return null;
 
-  async function open() {
+  async function open(id: string) {
     // Se abre la pestaña antes de esperar: si no, el navegador la bloquea.
     const tab = window.open("", "_blank");
-    setBusy(true);
-    const res = await supportUrl(attachment!.id).catch(() => null);
-    setBusy(false);
-    if (res?.ok && tab) {
-      tab.location.href = res.data.url;
+    setBusy(id);
+    const res = await supportUrl(id).catch(() => null);
+    setBusy(null);
+    if (res?.ok) {
+      if (tab) tab.location.href = res.data.url;
+      // Sin pestañas (algunas apps de Android): se abre aquí mismo.
+      else window.location.assign(res.data.url);
     } else {
       tab?.close();
-      showErrorToast(`soporte-${Date.now()}`, res && !res.ok ? res.error : "No se pudo abrir el soporte.");
+      showErrorToast(nextToastId(), res && !res.ok ? res.error : "No se pudo abrir el soporte.");
     }
   }
 
   return (
-    <Button type="button" variant="outline" className={className} disabled={busy} onClick={() => void open()}>
-      {busy ? <Loader2 aria-hidden className="animate-spin" /> : <Eye aria-hidden />}
-      Ver soporte
-    </Button>
+    <>
+      {attachments.map((a, i) => (
+        <Button
+          key={a.id}
+          type="button"
+          variant="outline"
+          className={className}
+          disabled={busy !== null}
+          onClick={() => void open(a.id)}
+        >
+          {busy === a.id ? <Loader2 aria-hidden className="animate-spin" /> : <Eye aria-hidden />}
+          {attachments.length > 1 ? `Ver soporte ${i + 1}` : "Ver soporte"}
+        </Button>
+      ))}
+    </>
   );
 }
 
@@ -130,7 +146,13 @@ export function WhatsAppButton({ invoice, className }: { invoice: InvoiceView; c
     );
   }
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ variant: "outline" }), className)}>
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => showActionToast(`Abriendo WhatsApp con ${client.name}.`)}
+      className={cn(buttonVariants({ variant: "outline" }), className)}
+    >
       <MessageCircle aria-hidden /> Cobrar por WhatsApp
     </a>
   );

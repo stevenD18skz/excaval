@@ -85,6 +85,7 @@ supabase/
   ```
 
   En Authentication → Sign In / Providers, **desactivar "Allow new users to sign up"**.
+- **Pagos que se repiten:** las cuotas se generan con 45 días de anticipación con `ensure_installments()`. Hoy la llama el panel al abrirse; en la Fase 4 la llamará un trabajo diario (D-030).
 - **Pruebas de permisos:** pegar `supabase/tests/permisos_por_rol.sql` en el editor SQL de la base de desarrollo. Debe responder "todas las pruebas pasaron" y no deja rastro.
 
 ## Despliegue

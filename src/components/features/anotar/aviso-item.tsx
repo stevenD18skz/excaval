@@ -3,6 +3,7 @@
 import { AlertTriangle, CircleCheck, ClipboardCheck, Clock3, ImageOff, XCircle, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { StatusBadge } from "@/components/shared/status-badge";
 import type { Aviso } from "@/lib/excaval/avisos";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { formatMoney } from "@/lib/excaval/money";
@@ -73,19 +74,28 @@ function AvisoActions({ aviso }: { aviso: Aviso }) {
       );
     case "aprobar":
       return (
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant="outline" onClick={() => open({ kind: "rechazar", payableId: aviso.payable!.id })}>
-            Rechazar
-          </Button>
-          <Button type="button" onClick={() => actions.approve(aviso.payable!)}>
-            Aprobar ({formatMoney(aviso.amount)})
-          </Button>
+        <div className="flex flex-col gap-2">
+          {aviso.payable!.photo ? <ViewSupportButton obligationId={aviso.payable!.id} /> : null}
+          <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
+            <Button type="button" variant="outline" onClick={() => open({ kind: "rechazar", payableId: aviso.payable!.id })}>
+              Rechazar
+            </Button>
+            <Button type="button" onClick={() => actions.approve(aviso.payable!)}>
+              Aprobar ({formatMoney(aviso.amount)})
+            </Button>
+          </div>
         </div>
       );
     case "revisar":
       return (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <ViewSupportButton obligationId={aviso.review!.obligationId} />
+          {aviso.review!.photo ? (
+            <ViewSupportButton obligationId={aviso.review!.obligationId} />
+          ) : (
+            <StatusBadge tone="maintenance" className="self-center">
+              Sin soporte
+            </StatusBadge>
+          )}
           <Button type="button" onClick={() => actions.review(aviso.review!)}>
             Marcar revisado
           </Button>

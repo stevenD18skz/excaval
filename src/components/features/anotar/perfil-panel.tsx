@@ -34,12 +34,12 @@ export function PerfilPanel() {
               ))}
             </ul>
             <p className="mt-2 text-meta text-text-2">
-              Para crear o cambiar usuarios, se hace en Supabase (ver README del proyecto).
+              Para crear o cambiar usuarios, pídeselo a quien administra el sistema.
             </p>
           </section>
         ) : null}
         <div className="border border-ink bg-ink">
-          <LogoutButton />
+          <LogoutButton variant="panel" />
         </div>
       </div>
     </>

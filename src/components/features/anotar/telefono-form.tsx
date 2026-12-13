@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { Field, FormBody, FormHeader, SubmitBar } from "@/components/features/forms/form-kit";
+import { Field, FormBody, FormHeader, SubmitBar, useSubmit } from "@/components/features/forms/form-kit";
 
 /** Agregar o corregir el teléfono de un cliente (para "Cobrar por WhatsApp"). */
 export function TelefonoForm({ clientId, onDone }: { clientId: string; onDone: () => void }) {
@@ -13,14 +13,14 @@ export function TelefonoForm({ clientId, onDone }: { clientId: string; onDone: (
   const client = useExcavalData((d) => d.clients.find((c) => c.id === clientId));
   const [phone, setPhone] = useState(client?.phone ?? "");
   const [contact, setContact] = useState(client?.contact ?? "");
-  const [tried, setTried] = useState(false);
+  const { saving, tried, submit: send } = useSubmit();
   if (!client) return null;
   const error = phone.replace(/\D/g, "").length === 10 ? null : "Escribe un número de 10 dígitos.";
 
   function submit() {
-    setTried(true);
-    if (error || !client) return;
-    actions.updateContact(client.id, client.name, phone, contact, onDone);
+    void send(!(error || !client), () =>
+      actions.updateContact(client!.id, client!.name, phone, contact, onDone)
+    );
   }
 
   return (
@@ -41,7 +41,7 @@ export function TelefonoForm({ clientId, onDone }: { clientId: string; onDone: (
           <Input id={`${uid}-c`} value={contact} onChange={(e) => setContact(e.target.value)} placeholder="Ej: Carlos Gómez" />
         </Field>
       </FormBody>
-      <SubmitBar label="Guardar teléfono" onClick={submit} />
+      <SubmitBar saving={saving} label="Guardar teléfono" onClick={submit} />
     </>
   );
 }

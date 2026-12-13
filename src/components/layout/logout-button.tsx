@@ -5,7 +5,7 @@ import { LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { logout } from "@/lib/auth/actions";
 
-function Boton({ variant }: { variant: "sidebar" | "icon" }) {
+function Boton({ variant }: { variant: "sidebar" | "icon" | "panel" }) {
   const { pending } = useFormStatus();
 
   if (variant === "icon") {
@@ -17,6 +17,19 @@ function Boton({ variant }: { variant: "sidebar" | "icon" }) {
         className="flex h-12 w-12 items-center justify-center border border-ink-dim text-paper disabled:opacity-50"
       >
         <LogOut className="h-5 w-5" strokeWidth={1.6} />
+      </button>
+    );
+  }
+
+  if (variant === "panel") {
+    return (
+      <button
+        type="submit"
+        disabled={pending}
+        className="flex min-h-14 w-full items-center justify-center gap-2 px-4 text-body font-semibold text-paper hover:text-accent-500 disabled:opacity-50"
+      >
+        <LogOut className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+        {pending ? "Saliendo…" : "Cerrar sesión"}
       </button>
     );
   }
@@ -41,7 +54,7 @@ export function LogoutButton({
   variant = "sidebar",
   className,
 }: {
-  variant?: "sidebar" | "icon";
+  variant?: "sidebar" | "icon" | "panel";
   className?: string;
 }) {
   return (
