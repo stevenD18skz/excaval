@@ -15,9 +15,14 @@ interface PerformOptions<T> {
   /** Evita envíos dobles de lo mismo, p. ej. `pagar:<factura>`. */
   key: string;
   call: () => Promise<ActionResult<T>>;
-  /** Se llama cuando sale bien, también si fue en un reintento. */
-  onSuccess?: (data: T) => void;
+  /**
+   * Se llama cuando sale bien, también si fue en un reintento. Recibe el id del
+   * aviso para mostrar el resultado en ese mismo aviso (no uno nuevo encima).
+   */
+  onSuccess?: (data: T, toastId: string) => void;
   saving?: string;
+  /** Reusa un aviso que ya está en pantalla (p. ej. el que tenía "Deshacer"). */
+  toastId?: string;
 }
 
 /**
@@ -26,10 +31,15 @@ interface PerformOptions<T> {
  * misma llamada (mismo requestId): la base no la anota dos veces.
  * Devuelve true si salió bien al primer intento.
  */
-export async function perform<T>({ key, call, onSuccess, saving = "Guardando…" }: PerformOptions<T>): Promise<boolean> {
+export async function perform<T>({
+  key,
+  call,
+  onSuccess,
+  saving = "Guardando…",
+  toastId = `accion-${++counter}`,
+}: PerformOptions<T>): Promise<boolean> {
   if (inFlight.has(key)) return false;
   inFlight.add(key);
-  const toastId = `accion-${++counter}`;
   showSavingToast(toastId, saving);
 
   let result: ActionResult<T>;
@@ -42,12 +52,12 @@ export async function perform<T>({ key, call, onSuccess, saving = "Guardando…"
   }
 
   if (result.ok) {
-    toast.dismiss(toastId);
-    onSuccess?.(result.data);
+    if (onSuccess) onSuccess(result.data, toastId);
+    else toast.dismiss(toastId);
     return true;
   }
   showErrorToast(toastId, result.error, () => {
-    void perform({ key, call, onSuccess, saving });
+    void perform({ key, call, onSuccess, saving, toastId });
   });
   return false;
 }

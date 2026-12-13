@@ -3,8 +3,16 @@
 import { toast } from "sonner";
 import { AlertTriangle, Check, Loader2 } from "lucide-react";
 
-/** Toast negro/amarillo del sistema, con Deshacer opcional. Con Deshacer dura 8 s: hay que alcanzar a leerlo y tocarlo. */
-export function showActionToast(message: string, onUndo?: () => void, id?: string | number) {
+/**
+ * Toast negro/amarillo del sistema, con Deshacer opcional. Con Deshacer dura 8 s:
+ * hay que alcanzar a leerlo y tocarlo. Deshacer no cierra el aviso: le pasa su id
+ * a `onUndo`, que lo reemplaza por "Deshaciendo…" y luego por el resultado.
+ */
+export function showActionToast(
+  message: string,
+  onUndo?: (toastId: string | number) => void,
+  id?: string | number
+) {
   toast.custom(
     (toastId) => (
       <div className="flex items-center gap-3 border-l-[5px] border-accent-500 bg-ink p-3 text-paper shadow-[0_12px_30px_rgba(20,20,20,.3)]">
@@ -13,10 +21,7 @@ export function showActionToast(message: string, onUndo?: () => void, id?: strin
         {onUndo ? (
           <button
             type="button"
-            onClick={() => {
-              onUndo();
-              toast.dismiss(toastId);
-            }}
+            onClick={() => onUndo(toastId)}
             className="min-h-12 shrink-0 border border-accent-500 px-4 text-meta font-semibold text-accent-500"
           >
             Deshacer

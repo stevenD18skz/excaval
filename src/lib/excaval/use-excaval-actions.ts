@@ -26,21 +26,24 @@ import { newRequestId, perform } from "./use-actions";
 
 export type { NewExpenseInput, NewMaintenanceInput, NewQuoteInput };
 
-function undoPaymentNow(paymentId: string) {
+/** Deshacer usa el mismo aviso: "Deshaciendo…" y luego "Listo". */
+function undoPaymentNow(paymentId: string, toastId: string | number) {
   void perform({
     key: `deshacer:${paymentId}`,
     call: () => undoPayment(paymentId),
-    onSuccess: () => showActionToast("Listo: se deshizo el pago."),
+    onSuccess: (_, id) => showActionToast("Listo: se deshizo el pago.", undefined, id),
     saving: "Deshaciendo…",
+    toastId: String(toastId),
   });
 }
 
-function undoExpenseNow(expenseId: string) {
+function undoExpenseNow(expenseId: string, toastId: string | number) {
   void perform({
     key: `deshacer:${expenseId}`,
     call: () => undoExpense(expenseId),
-    onSuccess: () => showActionToast("Listo: se deshizo el gasto."),
+    onSuccess: (_, id) => showActionToast("Listo: se deshizo el gasto.", undefined, id),
     saving: "Deshaciendo…",
+    toastId: String(toastId),
   });
 }
 
@@ -73,10 +76,11 @@ export function useExcavalActions() {
         void perform({
           key: `pagar:${invoiceId}`,
           call: () => settleInvoiceInFull(invoiceId, requestId),
-          onSuccess: ({ paymentId, amount }) => {
+          onSuccess: ({ paymentId, amount }, id) => {
             showActionToast(
               `Pago de ${formatMoney(amount)} anotado. La factura ${reference(invoiceId)} quedó pagada.`,
-              () => undoPaymentNow(paymentId)
+              (t) => undoPaymentNow(paymentId, t),
+              id
             );
             onDone?.();
           },
@@ -89,9 +93,11 @@ export function useExcavalActions() {
         void perform({
           key: `abono:${invoiceId}`,
           call: () => addAbono(invoiceId, amount, note, requestId),
-          onSuccess: ({ paymentId }) =>
-            showActionToast(`Abono de ${formatMoney(amount)} anotado. Saldo actualizado.`, () =>
-              undoPaymentNow(paymentId)
+          onSuccess: ({ paymentId }, id) =>
+            showActionToast(
+              `Abono de ${formatMoney(amount)} anotado. Saldo actualizado.`,
+              (t) => undoPaymentNow(paymentId, t),
+              id
             ),
         });
       },
@@ -102,11 +108,12 @@ export function useExcavalActions() {
         void perform({
           key: "gasto",
           call: () => createExpense(input, requestId),
-          onSuccess: ({ expenseId, amount }) => {
+          onSuccess: ({ expenseId, amount }, id) => {
             onDone?.();
             showActionToast(
               `Gasto anotado: ${EXPENSE_CAT_META[input.cat].label}, ${formatMoney(amount)}.`,
-              () => undoExpenseNow(expenseId)
+              (t) => undoExpenseNow(expenseId, t),
+              id
             );
           },
         });
@@ -119,10 +126,11 @@ export function useExcavalActions() {
         void perform({
           key: `nomina:${workerId}:${period}`,
           call: () => payPayroll(workerId, period, requestId),
-          onSuccess: ({ expenseId }) =>
+          onSuccess: ({ expenseId }, id) =>
             showActionToast(
               `Sueldo de ${entry?.name ?? "operario"} (${payrollPeriodLabel(period)}) pagado: ${formatMoney(entry?.amount ?? 0)}.`,
-              () => undoExpenseNow(expenseId)
+              (t) => undoExpenseNow(expenseId, t),
+              id
             ),
         });
       },
@@ -132,7 +140,7 @@ export function useExcavalActions() {
         void perform({
           key: `estado:${code}`,
           call: () => setMachineStatus(code, status),
-          onSuccess: () => showActionToast(`${code} ahora está: ${label}.`),
+          onSuccess: (_, id) => showActionToast(`${code} ahora está: ${label}.`, undefined, id),
         });
       },
 
@@ -141,7 +149,7 @@ export function useExcavalActions() {
         void perform({
           key: `foto:${code}`,
           call: () => setMachinePhoto(code, photoKey),
-          onSuccess: () => showActionToast(`Foto de ${code} actualizada.`),
+          onSuccess: (_, id) => showActionToast(`Foto de ${code} actualizada.`, undefined, id),
         });
       },
 
@@ -151,11 +159,13 @@ export function useExcavalActions() {
         void perform({
           key: `taller:${input.machineCode}`,
           call: () => startMaintenance(input, requestId),
-          onSuccess: () => {
+          onSuccess: (_, id) => {
             onDone?.();
             showActionToast(
               `${input.machineCode} quedó en el taller, ${input.estimatedDays} días estimados.` +
-                (input.cost > 0 ? ` El costo (${formatMoney(input.cost)}) quedó en Salidas.` : "")
+                (input.cost > 0 ? ` El costo (${formatMoney(input.cost)}) quedó en Salidas.` : ""),
+              undefined,
+              id
             );
           },
         });
@@ -166,7 +176,7 @@ export function useExcavalActions() {
         void perform({
           key: `cotizacion:${input.machineCode}`,
           call: () => createQuote(input),
-          onSuccess: () => showActionToast(message),
+          onSuccess: (_, id) => showActionToast(message, undefined, id),
         });
       },
     };
