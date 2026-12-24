@@ -123,7 +123,10 @@ export interface Expense {
   /** Quién lo anotó (nombre corto). */
   recordedBy?: string;
   /** Proveedor o tercero, si se sabe. */
+  partyId?: string | null;
   partyName?: string;
+  /** La serie a la que pertenece, si es una cuota de algo que se repite. */
+  recurrenceId?: string | null;
 }
 
 /** Algo por pagar que todavía tiene saldo (cuota, factura de proveedor, SOAT…). */
@@ -323,6 +326,8 @@ export interface MachineDocument {
   label: string | null;
   expiresOn: ISODate;
   hasFile: boolean;
+  /** El archivo es un PDF (no se puede mostrar en miniatura). */
+  isPdf: boolean;
   replaced: boolean;
 }
 

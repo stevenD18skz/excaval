@@ -6,6 +6,8 @@ import { ChartCard } from "@/components/shared/charts/chart-card";
 import { DivergingBars } from "@/components/shared/charts/bars";
 import { ChipFilter } from "@/components/shared/chip-filter";
 import { EmptyState } from "@/components/shared/empty-state";
+import { MachineGlyph, machineShape } from "@/components/icons/excaval-icon";
+import { ListGroup, ListRow } from "@/components/shared/list";
 import { Plate } from "@/components/shared/plate";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { monthName, type MonthKey } from "@/lib/excaval/dates";
@@ -37,7 +39,10 @@ export function MachineResults({ month }: { month: MonthKey }) {
     .map((m) => ({ m, s: hourStats(m.code, readings, invoices, expenses, start, end) }))
     .sort((a, b) => b.s.neta - a.s.neta);
   const activas = rows.filter((r) => r.s.ingresos > 0 || r.s.egresos > 0);
-  const quietas = rows.filter((r) => r.s.ingresos === 0 && r.s.egresos === 0);
+  const sinPlata = rows.filter((r) => r.s.ingresos === 0 && r.s.egresos === 0);
+  // Trabajó y no hay ni una factura: o falta cobrarla o falta anotarle la máquina (D-053).
+  const sinFacturar = rows.filter((r) => r.s.ingresos === 0 && (r.s.worked ?? 0) > 0);
+  const quietas = sinPlata.filter((r) => !sinFacturar.includes(r));
   const facturo = activas.reduce((a, r) => a + r.s.ingresos, 0);
   const gasto = activas.reduce((a, r) => a + r.s.egresos, 0);
   const neta = facturo - gasto;
@@ -50,9 +55,31 @@ export function MachineResults({ month }: { month: MonthKey }) {
   ]
     .map((g) => ({
       ...g,
-      items: rows.filter((r) => r.s.perUnit !== null && (r.m.meterUnit ?? "h") === g.unit).sort((a, b) => b.s.perUnit! - a.s.perUnit!),
+      items: activas.filter((r) => r.s.perUnit !== null && (r.m.meterUnit ?? "h") === g.unit).sort((a, b) => b.s.perUnit! - a.s.perUnit!),
     }))
     .filter((g) => g.items.length > 0);
+
+  const trabajaronSinFacturar =
+    sinFacturar.length > 0 ? (
+      <ListGroup title="Trabajaron sin facturar" meta={String(sinFacturar.length)}>
+        {sinFacturar.map(({ m, s }) => (
+          <ListRow
+            key={m.code}
+            href={ficha(m.code)}
+            leading={
+              <span className="flex w-16 flex-col items-center gap-1">
+                <MachineGlyph shape={machineShape(m)} className="h-8 w-13" />
+                <Plate>{m.code}</Plate>
+              </span>
+            }
+            title={m.name}
+            sub={`${m.meterUnit === "km" ? "Recorrió" : "Trabajó"} ${horas(s.worked!)} ${m.meterUnit ?? "h"}`}
+            note={`Sin factura ${texto}`}
+            noteTone="warn"
+          />
+        ))}
+      </ListGroup>
+    ) : null;
 
   return (
     <>
@@ -64,10 +91,13 @@ export function MachineResults({ month }: { month: MonthKey }) {
         options={PERIODOS.map((p) => ({ value: p.value, label: p.label(month) }))}
       />
       {activas.length === 0 ? (
-        <EmptyState
-          title={`Sin movimientos de máquinas ${texto}`}
-          text="Cuando anotes una factura o un gasto y elijas la máquina, aquí verás cuánto deja cada una."
-        />
+        <>
+          <EmptyState
+            title={`Sin movimientos de máquinas ${texto}`}
+            text="Cuando anotes una factura o un gasto y elijas la máquina, aquí verás cuánto deja cada una."
+          />
+          {trabajaronSinFacturar}
+        </>
       ) : (
         <>
           <Hero
@@ -79,7 +109,7 @@ export function MachineResults({ month }: { month: MonthKey }) {
               { key: "out", label: "Gastaron", amount: gasto, value: formatMoney(gasto), tone: "out" },
             ]}
           />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start 3xl:grid-cols-3">
             <ChartCard title="Cuánto dejó cada máquina">
               <p className="mb-2 text-meta text-text-3">
                 Lo que facturó menos lo que gastó. A la izquierda de la línea, gastó más de lo que facturó. Toca una para ver su detalle.
@@ -107,7 +137,7 @@ export function MachineResults({ month }: { month: MonthKey }) {
                       leading: <Plate>{m.code}</Plate>,
                       title: m.name,
                       amount: s.perUnit!,
-                      value: formatSigned(s.perUnit!),
+                      value: `${formatSigned(s.perUnit!)}/${g.unit}`,
                       left: g.unit === "km" ? `Recorrió ${horas(s.worked!)} km` : `Trabajó ${horas(s.worked!)} h`,
                     }))}
                   />
@@ -117,6 +147,7 @@ export function MachineResults({ month }: { month: MonthKey }) {
                 <EmptyState title="Faltan lecturas del horómetro" text="Con dos lecturas por máquina ya se puede ver cuánto deja por hora." />
               ) : null}
             </div>
+            {trabajaronSinFacturar}
           </div>
           {quietas.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5 px-1 text-meta text-text-2">

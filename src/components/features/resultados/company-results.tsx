@@ -10,12 +10,13 @@ import { CategoryIcon } from "@/components/shared/category-icon";
 import { EmptyState } from "@/components/shared/empty-state";
 import { InitialsTile } from "@/components/shared/item-card";
 import { ListGroup, ListRow } from "@/components/shared/list";
-import { balanceLabel, computeMonth, expenseBreakdown, porCobrar } from "@/lib/excaval/aggregates";
+import { balanceLabel, computeMonth, expenseBreakdown, payrollStatus, porCobrar, sumAmounts } from "@/lib/excaval/aggregates";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { monthKey, monthName, monthYearLabel, today, type MonthKey } from "@/lib/excaval/dates";
+import { monthKey, monthName, monthYearLabel, payrollPeriodOf, today, type MonthKey } from "@/lib/excaval/dates";
 import { formatMoney, formatSigned } from "@/lib/excaval/money";
 import { daySeries, monthSeries, paidByClient, previousPeriod } from "@/lib/excaval/resultados";
 import { useInvoiceViews } from "@/lib/excaval/use-views";
+import { TwoAccounts } from "./two-accounts";
 import { plural } from "@/lib/utils";
 
 const MESES = 6;
@@ -26,6 +27,7 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
   const payments = useExcavalData((d) => d.payments);
   const expenses = useExcavalData((d) => d.expenses);
   const clients = useExcavalData((d) => d.clients);
+  const payroll = useExcavalData((d) => d.payroll);
   const views = useInvoiceViews();
   const hoy = today();
   const nombre = monthName(mes);
@@ -36,13 +38,16 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
   const gastos = expenseBreakdown(m.expenses);
   const pagaron = paidByClient(mes, invoices, payments, clients);
   const conSaldo = views.filter((i) => i.remaining > 0).length;
+  // Solo en el mes de hoy: lo que falta de una quincena vieja no cambia lo que queda ahora.
+  const nominaPendiente = mes === monthKey(hoy) ? sumAmounts(payrollStatus(payroll, expenses, payrollPeriodOf(hoy)).filter((p) => !p.paid)) : 0;
+  const nuevas = invoices.filter((i) => monthKey(i.issuedOn) === mes).length;
   const quieto = m.entro === 0 && m.salio === 0;
 
   const facturas = (
     <ListGroup title="Facturas">
       <ListRow
         title={`Facturado en ${nombre}`}
-        sub={plural(invoices.filter((i) => monthKey(i.issuedOn) === mes).length, "factura nueva", "facturas nuevas")}
+        sub={plural(nuevas, "factura nueva", "facturas nuevas")}
         amount={formatMoney(m.facturado)}
       />
       <ListRow title={`Cobrado en ${nombre}`} sub={plural(m.pagosRecibidos, "pago recibido", "pagos recibidos")} amount={formatMoney(m.entro)} />
@@ -50,10 +55,15 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
     </ListGroup>
   );
 
+  const cuentas = (
+    <TwoAccounts mes={nombre} entro={m.entro} pagos={m.pagosRecibidos} salio={m.salio} facturado={m.facturado} porPagarNomina={nominaPendiente} />
+  );
+
   if (quieto) {
     return (
       <>
         <EmptyState title={`No hay movimientos en ${monthYearLabel(mes)}`} text="Todavía no se anotaron cobros ni gastos en este mes." />
+        {m.facturado > 0 || nominaPendiente > 0 ? cuentas : null}
         {facturas}
       </>
     );
@@ -68,6 +78,11 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
       <Hero
         label={`${balanceLabel(m)} en ${nombre}`}
         value={formatSigned(m.balance)}
+        stats={[
+          { label: `Facturado en ${nombre}`, value: formatMoney(m.facturado), note: plural(nuevas, "factura nueva", "facturas nuevas") },
+          { label: "Te deben hoy", value: formatMoney(porCobrar(views)), note: `${plural(conSaldo, "factura", "facturas")} con saldo`, href: "/cobros" },
+          ...(nominaPendiente > 0 ? [{ label: "Falta de la quincena", value: formatMoney(nominaPendiente), note: "Sueldos por pagar", href: "/pagos?tab=nomina" }] : []),
+        ]}
         aside={<DayChart key={mes} series={daySeries(mes, hoy, payments, expenses)} />}
       >
         {hayAnterior && diferencia !== 0 ? (
@@ -82,7 +97,9 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
         ) : null}
       </Hero>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+      {cuentas}
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start 3xl:grid-cols-3">
         <ChartCard title="Mes a mes">
           <MonthColumns key={mes} months={meses} />
         </ChartCard>
@@ -102,7 +119,6 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
             />
           </ChartCard>
         ) : null}
-        <div className="flex min-w-0 flex-col gap-6">
           {pagaron.length > 0 ? (
             <ChartCard title="Quién pagó">
               <RankBars
@@ -118,8 +134,6 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
               />
             </ChartCard>
           ) : null}
-          {facturas}
-        </div>
       </div>
       <p className="px-1 text-meta text-text-3">Cuenta solo la plata que entró o salió. No es el saldo del banco.</p>
     </>

@@ -8,13 +8,16 @@ import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
 import { createClient } from "@/lib/supabase/client";
 import { showErrorToast } from "@/components/layout/action-toast";
+import type { Machine } from "@/lib/excaval/types";
 import { MachinePhoto } from "./machine-photo";
 
 interface MachinePhotoUploadProps {
-  src: string;
-  alt: string;
+  machine: Machine;
   /** Recibe la ruta del archivo ya subido al Storage (`<empresa>/<id>.jpg`). */
   onUpload: (photoKey: string) => void;
+  /** Solo la cámara, para la tarjeta. */
+  compact?: boolean;
+  priority?: boolean;
   className?: string;
 }
 
@@ -24,9 +27,10 @@ interface MachinePhotoUploadProps {
  * después se guarda en la máquina (Server Action).
  */
 export function MachinePhotoUpload({
-  src,
-  alt,
+  machine,
   onUpload,
+  compact = false,
+  priority,
   className,
 }: MachinePhotoUploadProps) {
   const me = useExcavalData((d) => d.me);
@@ -57,26 +61,29 @@ export function MachinePhotoUpload({
   }
 
   if (!canWrite(me.role)) {
-    return <MachinePhoto src={src} alt={alt} className={cn("h-full w-full", className)} />;
+    return <MachinePhoto machine={machine} alt={machine.name} priority={priority} className={cn("h-full w-full", className)} />;
   }
 
   return (
     <div className={cn("relative", className)}>
-      <MachinePhoto src={src} alt={alt} className="h-full w-full" />
+      <MachinePhoto machine={machine} alt={machine.name} priority={priority} className={cn("h-full w-full", compact && "rounded-none")} />
       <label
         className={cn(
-          "absolute right-1 bottom-1 flex items-center gap-1.5 rounded-lg border border-ink bg-paper text-label font-semibold text-ink",
-          "min-h-12 px-3",
+          "focus-ring-within absolute right-2 bottom-2 z-10 flex items-center gap-1.5 rounded-md border border-ink bg-paper text-label font-semibold text-ink",
+          compact ? "h-12 w-12 justify-center" : "min-h-12 px-3",
           loading ? "opacity-60" : "cursor-pointer"
         )}
-        title={src ? "Cambiar foto" : "Tomar foto"}
+        title={machine.photo ? "Cambiar foto" : "Tomar foto"}
       >
         {loading ? (
           <Loader2 aria-hidden className="h-5 w-5 animate-spin" strokeWidth={1.8} />
         ) : (
           <Camera aria-hidden className="h-5 w-5" strokeWidth={1.8} />
         )}
-        {loading ? "Subiendo…" : src ? "Cambiar foto" : "Tomar foto"}
+        <span className={compact ? "sr-only" : undefined}>
+          {loading ? "Subiendo…" : machine.photo ? "Cambiar foto" : "Tomar foto"}
+          {compact ? ` de ${machine.name}` : null}
+        </span>
         <input
           type="file"
           accept="image/*"

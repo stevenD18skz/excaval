@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { FormBody, FormHeader, FormOverlay } from "@/components/features/forms/form-kit";
+import { FormBody, FormHeader, FormOverlay, type OverlaySize } from "@/components/features/forms/form-kit";
 import { usePanelOpen } from "@/components/features/anotar/panel-context";
 
 /**
@@ -13,17 +13,17 @@ import { usePanelOpen } from "@/components/features/anotar/panel-context";
 export function DetailOverlay({
   open,
   onClose,
-  wide,
+  size = "ficha",
   children,
 }: {
   open: boolean;
   onClose: () => void;
-  wide?: boolean;
+  size?: OverlaySize;
   children: ReactNode;
 }) {
   const tapada = usePanelOpen();
   return (
-    <FormOverlay open={open && !tapada} onOpenChange={(o) => (o ? null : onClose())} wide={wide}>
+    <FormOverlay open={open && !tapada} onOpenChange={(o) => (o ? null : onClose())} size={size}>
       {open ? children : null}
     </FormOverlay>
   );

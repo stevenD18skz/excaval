@@ -57,6 +57,8 @@
   --status-maintenance: #b3341f;
   --status-maintenance-bg: #fae7e3;
   --status-maintenance-text: #8a2716;
+  /* Bombillo apagado del semáforo. */
+  --status-off: #55554f;
 
   /* Gráficas con los colores de la marca: lo que entra en amarillo, lo que sale en negro (gris sobre negro), rojo solo lo que se pierde. */
   --chart-in: #ffc20a;
@@ -105,6 +107,22 @@
     --fs-field: 16px;
     --fs-meta: 14px;
   }
+}
+
+/* Pantalla de escritorio grande: letra un punto mayor para leer a la distancia del monitor. */
+@media (min-width: 1792px) {
+  :root {
+    --fs-hero: 60px;
+    --fs-section: 22px;
+    --fs-body: 17px;
+    --fs-field: 17px;
+    --fs-meta: 15px;
+  }
+}
+
+@theme {
+  /* Monitores grandes: aparece la tercera columna. */
+  --breakpoint-3xl: 112rem;
 }
 
 @theme inline {
@@ -297,7 +315,7 @@
   }
   .page > *:not(.band),
   .band > * {
-    max-width: var(--page-w, 1176px);
+    max-width: var(--page-w, none);
   }
   .band {
     position: relative;
@@ -332,6 +350,42 @@
   @media (min-width: 1024px) {
     .page {
       --gutter: 32px;
+    }
+  }
+
+  /*
+   * Tarjetas: caben tantas columnas como permita el ancho (`--card` es lo mínimo
+   * de una). Nunca queda media pantalla vacía ni una tarjeta estirada (D-052).
+   */
+  .cards {
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--card, 400px)), 1fr));
+  }
+  .cards > * {
+    max-width: 960px;
+  }
+  /* Tableros: bloques de distinta altura que se acomodan en columnas parejas. */
+  .board {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  @media (min-width: 1024px) {
+    .board {
+      display: block;
+      columns: 2;
+      column-gap: 24px;
+    }
+    .board > * {
+      break-inside: avoid;
+      margin-bottom: 24px;
+      padding: 1px;
+    }
+  }
+  @media (min-width: 1792px) {
+    .board {
+      columns: 3;
     }
   }
 

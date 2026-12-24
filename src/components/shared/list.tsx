@@ -91,7 +91,7 @@ interface ListRowProps {
 }
 
 /** La placa y el teléfono no se parten entre dos renglones, y ningún renglón empieza por "·". */
-function keep(text: ReactNode): ReactNode {
+export function keep(text: ReactNode): ReactNode {
   return typeof text === "string"
     ? text.replaceAll(" · ", "\u00a0· ").replace(/\b([A-Z]{2,3})-(\d)/g, "$1\u2060-\u2060$2").replace(/\b(\d{3}) (\d{3}) (\d{4})\b/g, "$1\u00a0$2\u00a0$3")
     : text;

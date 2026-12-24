@@ -275,7 +275,9 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         payrollPeriod: payrollPeriodOf(o.payroll_period),
         needsReview: s.needs_review && !s.reviewed_at,
         recordedBy: who(s.recorded_by),
+        partyId: o.party_id,
         partyName: partyName(o.party_id) || undefined,
+        recurrenceId: o.recurrence_id,
       },
     ];
   });
@@ -463,6 +465,7 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         label: d.label,
         expiresOn: d.expires_on,
         hasFile: Boolean(d.object_key),
+        isPdf: d.mime_type === "application/pdf",
         replaced: Boolean(d.replaced_at),
       })
     ),

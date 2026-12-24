@@ -17,3 +17,7 @@ export function matches(query: string, ...fields: (string | null | undefined)[])
   const q = norm(query.trim());
   return !q || fields.some((f) => f && norm(f).includes(q));
 }
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+}

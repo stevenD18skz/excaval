@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ExcavalIcon } from "@/components/icons/excaval-icon";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
@@ -19,7 +20,7 @@ export function BottomNav({ className }: { className?: string }) {
   const role = useExcavalData((d) => d.me.role);
   const writer = canWrite(role);
 
-  const tab = ({ href, label, icon: Icon, also }: (typeof NAV_MAIN)[number] | typeof NAV_RESUMEN) => {
+  const tab = ({ href, label, icon, also = [] }: (typeof NAV_MAIN)[number]) => {
     const active = [href, ...also].some((h) => isActive(pathname, h));
     return (
       <Link
@@ -32,7 +33,7 @@ export function BottomNav({ className }: { className?: string }) {
         )}
       >
         {active ? <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-accent-500" /> : null}
-        <Icon className="h-6 w-6" strokeWidth={active ? 2.3 : 1.8} aria-hidden />
+        <ExcavalIcon name={icon} className={active ? "text-paper" : "[--icon-2:var(--text-on-dark)]"} />
         {/* Única excepción de 13px (DISENO §3): 5 pestañas a 375px. */}
         <span className={cn("text-nav", active ? "font-bold" : "font-medium")}>{label}</span>
       </Link>

@@ -22,6 +22,7 @@ export function AvisosPanel() {
         {groups.length === 0 ? (
           <EmptyState title="Todo al día" text="No hay nada vencido ni por aprobar, y todos los gastos tienen su foto." />
         ) : null}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {groups.map(({ group, items }) => (
           <ListGroup
             key={group}
@@ -34,6 +35,7 @@ export function AvisosPanel() {
             ))}
           </ListGroup>
         ))}
+        </div>
       </FormBody>
     </>
   );

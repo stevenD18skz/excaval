@@ -22,11 +22,14 @@ export function DocumentoForm({
   code,
   kind: initialKind,
   label: initialLabel,
+  renewal = false,
   onDone,
 }: {
   code: string;
   kind?: DocumentKind;
   label?: string;
+  /** Reemplaza al que ya estaba. Sin esto, se guarda como nuevo aunque el tipo venga elegido. */
+  renewal?: boolean;
   onDone: () => void;
 }) {
   const uid = useId();
@@ -37,7 +40,6 @@ export function DocumentoForm({
   const [kind, setKind] = useState<DocumentKind | null>(initialKind ?? null);
   const [label, setLabel] = useState(initialLabel ?? "");
   const [expires, setExpires] = useState("");
-  const renewal = Boolean(initialKind);
   if (!machine) return null;
 
   const errors = {

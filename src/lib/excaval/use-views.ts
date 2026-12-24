@@ -18,15 +18,29 @@ export function useInvoiceViews(): InvoiceView[] {
   return useMemo(() => buildInvoiceViews(invoices, payments, hoy), [invoices, payments, hoy]);
 }
 
-/** Cada cliente con lo que debe (cuenta los abonos): primero quien debe más. */
-export function useClientBalances(): { client: Client; debe: number }[] {
+export interface ClientBalance {
+  client: Client;
+  debe: number;
+  /** Lo que debe de facturas que ya vencieron. */
+  vencido: number;
+  /** Facturas que todavía tienen saldo. */
+  conSaldo: number;
+  facturado: number;
+  servicios: number;
+}
+
+/** Cada cliente con lo que debe (cuenta los abonos), lo facturado y sus servicios: primero quien debe más. */
+export function useClientBalances(): ClientBalance[] {
   const clients = useExcavalData((d) => d.clients);
   const invoices = useInvoiceViews();
   return useMemo(() => {
-    const saldo = new Map<string, number>();
-    for (const i of invoices) saldo.set(i.clientId, (saldo.get(i.clientId) ?? 0) + i.remaining);
+    const totals = new Map<string, Omit<ClientBalance, "client">>();
+    for (const i of invoices) {
+      const t = totals.get(i.clientId) ?? { debe: 0, vencido: 0, conSaldo: 0, facturado: 0, servicios: 0 };
+      totals.set(i.clientId, { debe: t.debe + i.remaining, vencido: t.vencido + (i.overdue ? i.remaining : 0), conSaldo: t.conSaldo + (i.remaining > 0 ? 1 : 0), facturado: t.facturado + i.amount, servicios: t.servicios + 1 });
+    }
     return clients
-      .map((client) => ({ client, debe: saldo.get(client.id) ?? 0 }))
+      .map((client) => ({ client, ...(totals.get(client.id) ?? { debe: 0, vencido: 0, conSaldo: 0, facturado: 0, servicios: 0 }) }))
       .sort((a, b) => b.debe - a.debe || a.client.name.localeCompare(b.client.name));
   }, [clients, invoices]);
 }

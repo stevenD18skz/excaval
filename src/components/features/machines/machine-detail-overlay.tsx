@@ -1,30 +1,34 @@
 "use client";
 
-import { AlertTriangle, Gauge } from "lucide-react";
+import { AlertTriangle, Clock3, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { usePanel } from "@/components/features/anotar/panel-context";
-import { FactList } from "@/components/shared/detail";
+import { ExcavalIcon } from "@/components/icons/excaval-icon";
+import { DetailColumn, DetailColumns, FactList, FactTiles } from "@/components/shared/detail";
 import { DetailMissing, DetailOverlay } from "@/components/shared/detail-overlay";
 import { Plate } from "@/components/shared/plate";
 import { SectionLabel } from "@/components/shared/section-label";
 import { Segmented } from "@/components/shared/segmented";
-import { machineStatusLabel } from "@/components/shared/status-badge";
+import { TrafficLight } from "@/components/shared/traffic-light";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import type { Machine, MachineStatus } from "@/lib/excaval/types";
+import type { Machine } from "@/lib/excaval/types";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { DocumentsTab, MachineIncidents, useDocAlerts } from "./machine-extras";
 import { MachinePerformance } from "./machine-performance";
 import { MachinePhotoUpload } from "./machine-photo-upload";
 import { MachineStatusControl } from "./machine-status-control";
+import { MeterGauge } from "./meter-gauge";
+import { PapersStrip } from "./papers";
+import { useChangeMachineStatus } from "./use-machine-status";
 
 type Tab = "estado" | "rendimiento" | "documentos";
 
 /** Ficha de una máquina (`?maquina=`): estado, lo que deja y sus documentos. */
 export function MachineDetailOverlay({ code, onClose }: { code: string | null; onClose: () => void }) {
   return (
-    <DetailOverlay open={!!code} onClose={onClose} wide>
+    <DetailOverlay open={!!code} onClose={onClose}>
       {code ? <MachineDetail key={code} code={code} onClose={onClose} /> : null}
     </DetailOverlay>
   );
@@ -72,57 +76,52 @@ function MachineDetail({ code, onClose }: { code: string; onClose: () => void })
 function Estado({ machine: m }: { machine: Machine }) {
   const actions = useExcavalActions();
   const { open } = usePanel();
+  const changeStatus = useChangeMachineStatus();
+  const { href } = useUrlParams("/maquinas");
   const medidor = m.meterUnit === "km" ? "kilometraje" : "horómetro";
 
-  function changeStatus(status: MachineStatus) {
-    // Trabajar pide cliente y obra (también si ya trabaja: así se pasa a otra obra); el taller, motivo y días. Disponible borra la obra actual: se confirma.
-    if (status === "WORKING") open({ kind: "trabajar", code: m.code });
-    else if (status === "MAINTENANCE" && m.status !== "MAINTENANCE") open({ kind: "taller", code: m.code });
-    else if (status === "AVAILABLE" && m.status !== "AVAILABLE") {
-      open({
-        kind: "confirmar",
-        title: `¿${m.code} quedó disponible?`,
-        text: m.status === "MAINTENANCE" ? "Se da por terminado el mantenimiento en curso." : `Deja de estar trabajando en ${m.location}.`,
-        confirmLabel: "Sí, quedó disponible",
-        onConfirm: () => actions.setMachineStatus(m.code, status, machineStatusLabel(status)),
-      });
-    }
-  }
-
   return (
-    <>
-      <MachineIncidents machine={m} />
-      <MachineStatusControl status={m.status} onChange={changeStatus} />
-      <FactList
-        items={[
-          { label: "Ubicación", value: m.location },
-          { label: "Cliente", value: m.client },
-          { label: m.meterUnit === "km" ? "Kilometraje" : "Horómetro", value: m.hours },
-          { label: "Último cambio", value: m.updated },
-        ]}
-      />
-      {actions.canWrite ? (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button type="button" variant="outline" onClick={() => open({ kind: "horometro", code: m.code })}>
-            <Gauge aria-hidden /> Anotar {medidor}
-          </Button>
+    <DetailColumns>
+      <DetailColumn>
+        <div className="flex h-48 overflow-hidden rounded-lg sm:h-64 lg:h-72">
+          <MachinePhotoUpload machine={m} onUpload={(key) => void actions.setMachinePhoto(m.code, key)} className="min-w-0 flex-1 [&>div]:rounded-none" />
+          <TrafficLight status={m.status} size="lg" className="rounded-none px-3" />
+        </div>
+        <MachineStatusControl status={m.status} onChange={(s) => changeStatus(m, s)} />
+        <section className="rounded-lg p-4 shadow-card">
+          <MeterGauge machine={m} />
+          {actions.canWrite ? (
+            <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => open({ kind: "horometro", code: m.code })}>
+              <Gauge aria-hidden /> Anotar {medidor}
+            </Button>
+          ) : null}
+        </section>
+      </DetailColumn>
+      <DetailColumn>
+        <MachineIncidents machine={m} />
+        <FactTiles
+          items={[
+            { icon: <ExcavalIcon name="obra" />, label: "Ubicación", value: m.location },
+            { icon: <ExcavalIcon name="clientes" />, label: "Cliente", value: m.client },
+            { icon: <Clock3 aria-hidden />, label: "Último cambio", value: m.updated, wide: true },
+          ]}
+        />
+        <section className="flex flex-col gap-2">
+          <SectionLabel as="h3">Papeles</SectionLabel>
+          <PapersStrip machine={m} href={href({ mtab: "documentos" })} />
+        </section>
+        {actions.canWrite ? (
           <Button type="button" variant="outline" onClick={() => open({ kind: "novedad", code: m.code })}>
             <AlertTriangle aria-hidden /> Reportar novedad
           </Button>
-        </div>
-      ) : null}
-      <MachinePhotoUpload
-        src={m.photo}
-        alt={m.name}
-        onUpload={(key) => void actions.setMachinePhoto(m.code, key)}
-        className={m.photo ? "h-52 w-full" : "h-28 w-full"}
-      />
-      {m.specs.length > 0 ? (
-        <div>
-          <SectionLabel as="h3">Ficha técnica</SectionLabel>
-          <FactList items={m.specs} />
-        </div>
-      ) : null}
-    </>
+        ) : null}
+        {m.specs.length > 0 ? (
+          <section>
+            <SectionLabel as="h3">Ficha técnica</SectionLabel>
+            <FactList items={m.specs} />
+          </section>
+        ) : null}
+      </DetailColumn>
+    </DetailColumns>
   );
 }

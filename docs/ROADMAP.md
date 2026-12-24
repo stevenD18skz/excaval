@@ -101,10 +101,12 @@ Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador
 
 ## Rediseño
 
-**Estado:** primera versión publicada (dic 2026, D-043 a D-049). Segunda versión, tarjetas y gráficas, publicada (D-050). Tercera, vuelve la identidad negra y amarilla con cinta de peligro (D-051), construida en `develop`.
+**Estado:** primera versión publicada (dic 2026, D-043 a D-049). Segunda versión, tarjetas y gráficas, publicada (D-050). Tercera, vuelve la identidad negra y amarilla con cinta de peligro (D-051), con tarjetas completas (D-052). Cuarta, revisada por tres socios: fichas gráficas e iconos propios (D-053).
 
 - [x] Identidad, listas y hojas nuevas en toda la app, operario, login y portada.
 - [x] Tarjetas en Pagos y Cobros, Resultados de la empresa y de cada máquina con gráficas. · D-050
+- [x] Revisión de los tres socios: fichas gráficas, papeles, iconos propios y pagos repetidos. · D-053
+- [ ] Cambiar las fotos, recibos y PDF de prueba por los reales antes de operar. · D-053
 - [ ] Fotos reales de obras y máquinas, y textos de la empresa (los entrega el cliente). · D-047
 - [ ] Probarlo a pleno sol con un socio en su propio celular.
 

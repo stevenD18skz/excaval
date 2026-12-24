@@ -107,9 +107,17 @@ Reglas:
 | `PageShell` | Armazón de toda pantalla | Un solo árbol para celular y escritorio |
 | `.band` + `HazardTape` | La franja negra y la cinta que la cierra | `Segmented`, `ChipFilter` y `Hero` se vuelven franja con `band` |
 | `Hero` / `DebtPanel` | La cifra que responde la pantalla y su reparto | Uno por pantalla. Sus casillas pueden filtrar la lista |
-| `CardGroup` + `ItemCard` | Facturas y pagos por hacer | Quién y cuánto arriba, etiquetas en medio, máximo una acción |
+| `CardGroup` + `ItemCard` | Facturas, pagos y gastos | Quién y cuánto arriba, etiquetas en medio, acciones del día a día abajo. Una sola en amarillo, si urge (D-052) |
+| `MachineCard` + `TrafficLight` | Cada máquina | Foto a lo ancho, placa, semáforo, horómetro, papeles y los tres botones de estado. Franja roja si hay un papel vencido |
+| `ExcavalIcon` / `MachineGlyph` | Iconos propios y siluetas de máquina | Para lo que es del negocio. Siempre con su palabra. Lucide solo para acciones comunes |
+| `ActionTile` | Elegir entre pocas opciones | Icono grande y palabra. Anotar y accesos de Buscar; los resultados siguen en filas |
+| `DetailColumns` + `FactTiles` | Las fichas | Dos columnas en escritorio, una en celular. Un dato, un icono, una casilla |
+| `DueTimeline` | La vida de una cuenta | Sobre negro, bajo la cifra. Atraso en rojo |
+| `PapersStrip` / `PapersGrid` | Papeles de una máquina | Icono, barra y estado en palabras |
+| `FilePreview` | Un recibo o documento guardado | Se ve ahí mismo; tocarlo lo abre completo |
+| `.cards` / `.board` | Repartir el ancho | Agregan columnas solas; nada queda con media pantalla vacía |
 | `Chip` / `DueChip` | Un dato corto / cuándo vence | Icono + palabra. `DueChip`: rojo vencido, ámbar esta semana, neutro después |
-| `ChipFilter` | Filtrar una lista o elegir periodo | Una fila que se desliza |
+| `ChipFilter` | Filtrar una lista o elegir periodo | Hasta 5 pasan al otro renglón; con más, la fila se desliza. No repite lo que ya filtran las casillas de `Hero` |
 | `charts/DayChart` | El mes día a día | Entró y salió acumulados. Se desliza para ver cada día |
 | `charts/MonthColumns` | Mes a mes | Tocar un mes muestra sus cifras |
 | `charts/RankBars` | De mayor a menor | Un solo color; cifra siempre escrita |
@@ -118,7 +126,7 @@ Reglas:
 | `CollapsibleGroup` | Lo que no urge | 5 filas y "Ver N más" |
 | `FormOverlay` + `FormHeader` + `FormBody` | Toda hoja o ventana | `ground` si adentro hay listas. Nunca dos encimadas |
 | `ActionBar` / `SubmitBar` | Acciones de una hoja | Fijas abajo. El botón lleva el monto escrito |
-| `DetailFigure` + `FactList` | Detalle | Una cifra y los datos en filas. Los vacíos no se muestran |
+| `DetailFigure` + `FactList` | Detalle | Una cifra; `FactList` solo para la ficha técnica. Los vacíos no se muestran |
 | `Segmented` | Vistas de una pantalla | Máximo 3 opciones |
 | `Plate` | **Solo** placas de máquina | Los números de factura van como texto secundario |
 | `StatusBadge` | Estado | Color + icono + palabra |
@@ -168,26 +176,29 @@ Reglas: tú; frases ≤ 12 palabras; verbos de acción en botones ("Anotar gasto
 - [ ] ¿Montos completos con `$` y separador de miles?
 - [ ] ¿Estado vacío con explicación y botón de acción? ¿Estado de carga? ¿Estado de error con qué hacer?
 - [ ] ¿Se probó a 375px de ancho y con zoom del sistema al 130 %?
+- [ ] ¿Usa todo el ancho a 1366, 1920 y 2540px? (D-052)
+- [ ] ¿Conserva los datos y acciones que ya tenía? Si se quita algo, se pregunta antes (D-052)
 - [ ] Lighthouse (accesibilidad) en 100 y axe-core sin hallazgos, también con hojas abiertas y errores a la vista (D-048)
 - [ ] Con solo el teclado: se abre, se cierra con Escape y el foco vuelve a donde estaba
 
 ## 10. Pantallas clave
 
 ### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009, D-051)
-Responde, en este orden: **¿cuánto me deben y cuánto debo? → ¿qué atiendo hoy? → ¿cómo va el mes? → ¿cuánto deja cada máquina? → ¿dónde están?**
+Responde, en este orden: **¿cuánto me deben y cuánto debo? → ¿qué atiendo hoy? → ¿cómo va el mes? → ¿dónde están las máquinas y cuánto dejan? → ¿en qué se fue la plata?**
 
 1. Franja negra: "Te deben" y "Debes", cada uno con su barra y lo vencido.
 2. Accesos a Resultados, Clientes y Cotizar (solo celular: no están en la barra de abajo).
 3. Pendientes de hoy: pocos, y el resto en "Ver todos los avisos".
 4. Cómo va el mes: resultado y gráfica día a día.
-5. Qué dejó cada máquina, dónde están y cuáles tienen alerta.
-6. Últimos movimientos.
+5. Dónde están las máquinas, qué dejó cada una y cuáles tienen alerta.
+6. A dónde se fue la plata y mes a mes.
+7. Últimos movimientos.
 
-### Resultados (D-050)
-**Empresa:** entró menos salió, comparado con el mes anterior a la misma fecha; día a día; mes a mes; en qué se fue; quién pagó. **Máquinas:** cuánto dejó cada una, en total y por hora; tocar una abre su ficha. **Detalle:** lo que falta revisar, descargas y cierre.
+### Resultados (D-050, D-053)
+**Empresa:** entró menos salió, comparado con el mes anterior a la misma fecha; las dos cuentas (la plata que se movió y el trabajo del mes); día a día; mes a mes; en qué se fue; quién pagó. **Máquinas:** cuánto dejó cada una, en total y por hora, y cuáles trabajaron sin facturar; tocar una abre su ficha. **Detalle:** lo que falta revisar, descargas y cierre.
 
-### Anotar gasto (D-010)
-Una pantalla: **[📷 Tomar foto del recibo]** → monto → categoría (botones grandes) → máquina (opcional) → nota (opcional) → **[Guardar gasto de $ 1.200.000]**. Meta: ≤ 4 toques + el monto, < 60 s.
+### Anotar gasto (D-010, D-053)
+Una pantalla: monto → **[Tomar foto] [Galería o PDF]** → categoría (botones grandes) → máquina (opcional) → nota (opcional) → **[Guardar gasto de $ 1.200.000]**. Meta: ≤ 4 toques + el monto, < 60 s.
 
-### Tarjeta de factura o de pago (D-050)
-Arriba, **quién** y **cuánto falta**; debajo, el concepto en un renglón. Si hay abonos, barra con "Abonó $ X de $ Y". Etiquetas: cuándo vence, placa, número de factura o "Cada mes". Lo vencido deja a la vista una acción ("Cobrar", "Ya pagué"). Tocar la tarjeta abre el detalle.
+### Tarjeta de factura o de pago (D-050, D-052, D-053)
+Arriba, **quién** y **cuánto falta**; debajo, el concepto. Si hay abonos, barra con "Abonó $ X de $ Y". Etiquetas: cuándo vence, placa, número de factura o "Cada mes". Abajo, las acciones completas: "Cobrar", "Ya pagó todo", "Abonaron", "Ver factura". La que urge va en amarillo; las demás, en gris con icono. El teléfono y lo que debe en total van a la vista. Tocar la tarjeta abre la ficha.

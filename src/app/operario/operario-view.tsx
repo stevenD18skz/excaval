@@ -1,8 +1,9 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight, Fuel, Gauge, MapPin } from "lucide-react";
+import { ChevronRight, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ExcavalIcon } from "@/components/icons/excaval-icon";
 import { Input } from "@/components/ui/input";
 import { Plate } from "@/components/shared/plate";
 import { StatusBadge, machineStatusLabel } from "@/components/shared/status-badge";
@@ -159,19 +160,19 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
               <div className="flex flex-col gap-2.5">
                 <BigButton
                   primary
-                  icon={<Gauge aria-hidden className="h-8 w-8 shrink-0" />}
+                  icon={<ExcavalIcon name="horometro" className="h-9 w-9 [--icon-2:var(--accent-500)]" />}
                   title={km ? "Anotar kilometraje" : "Anotar horómetro"}
                   sub="Al terminar el turno"
                   onClick={() => abrir("horometro")}
                 />
                 <BigButton
-                  icon={<Fuel aria-hidden className="h-8 w-8 shrink-0" />}
+                  icon={<ExcavalIcon name="acpm" className="h-9 w-9" />}
                   title="Anotar tanqueo"
                   sub="Foto del recibo y galones"
                   onClick={() => abrir("tanqueo")}
                 />
                 <BigButton
-                  icon={<AlertTriangle aria-hidden className="h-8 w-8 shrink-0 text-status-maintenance" />}
+                  icon={<ExcavalIcon name="novedad" className="h-9 w-9" />}
                   title="Reportar novedad"
                   sub="Daño, falla o accidente"
                   onClick={() => abrir("novedad")}

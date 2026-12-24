@@ -1,34 +1,20 @@
-import {
-  ArrowDownLeft,
-  Building2,
-  CircleParking,
-  Fuel,
-  HardHat,
-  Landmark,
-  Package,
-  Plug,
-  Receipt,
-  ShieldCheck,
-  Wallet,
-  Wrench,
-  type LucideIcon,
-} from "lucide-react";
+import { ExcavalIcon, type IconName } from "@/components/icons/excaval-icon";
 import { cn } from "@/lib/utils";
 import type { ExpenseCat } from "@/lib/excaval/types";
 
-/** Icono de cada categoría de gasto: reemplaza los códigos REP, CMB, SUE… (D-012). */
-const CAT_ICON: Record<ExpenseCat, LucideIcon> = {
-  REPUESTO: Package,
-  REPARACION: Wrench,
-  COMBUSTIBLE: Fuel,
-  OTRO: Receipt,
-  SUELDO: HardHat,
-  PARQUEADERO: CircleParking,
-  CUOTA_CREDITO: Wallet,
-  SEGURO_SOAT: ShieldCheck,
-  ARRIENDO: Building2,
-  SERVICIOS: Plug,
-  IMPUESTO: Landmark,
+/** Icono propio de cada categoría de gasto (D-053): reemplaza los códigos REP, CMB, SUE… (D-012). */
+const CAT_ICON: Record<ExpenseCat, IconName> = {
+  REPUESTO: "repuestos",
+  REPARACION: "taller",
+  COMBUSTIBLE: "acpm",
+  OTRO: "otro",
+  SUELDO: "sueldos",
+  PARQUEADERO: "parqueadero",
+  CUOTA_CREDITO: "cuota",
+  SEGURO_SOAT: "soat",
+  ARRIENDO: "arriendo",
+  SERVICIOS: "servicios",
+  IMPUESTO: "impuesto",
 };
 
 interface CategoryIconProps {
@@ -38,22 +24,19 @@ interface CategoryIconProps {
   className?: string;
 }
 
-/** Icono de la categoría: verde con flecha entrando si entró plata; negro y amarillo con el icono de la categoría si salió. */
+/** Lo que salió: su categoría en negro, blanco y amarillo. Lo que entró: el recibo con la flecha, sobre verde. */
 export function CategoryIcon({ kind, size = "md", className }: CategoryIconProps) {
-  const Icon = kind === "income" ? ArrowDownLeft : CAT_ICON[kind];
   return (
     <span
       aria-hidden
       className={cn(
         "flex shrink-0 items-center justify-center rounded-md",
-        size === "lg" ? "h-12 w-12" : "h-11 w-11",
-        kind === "income"
-          ? "bg-status-working-bg text-status-working-text"
-          : "bg-ink text-accent-500",
+        size === "lg" ? "h-14 w-14" : "h-11 w-11",
+        kind === "income" ? "bg-status-working-bg text-status-working-text [--icon-2:var(--status-working)]" : "bg-ink text-paper",
         className
       )}
     >
-      <Icon className={size === "lg" ? "h-6 w-6" : "h-5 w-5"} strokeWidth={1.8} />
+      <ExcavalIcon name={kind === "income" ? "cobros" : CAT_ICON[kind]} className={size === "lg" ? "h-8 w-8" : "h-6 w-6"} />
     </span>
   );
 }

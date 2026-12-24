@@ -389,7 +389,7 @@ Antes cada tarjeta traía 3 o 4 botones. Ahora **la fila completa se toca y abre
 - Lo que no urge se muestra de a 5 filas, con "Ver N más".
 
 ### D-045 · Una sola versión de cada pantalla ✅ (dic 2026)
-Celular y escritorio usan el mismo árbol (`layout/page-shell.tsx`); solo cambia la distribución. Antes cada vista estaba escrita dos veces y se podían contradecir. Clientes deja de tener panel fijo en escritorio: la ficha se abre igual que en el celular.
+Celular y escritorio usan el mismo árbol (`layout/page-shell.tsx`); solo cambia la distribución. Antes cada vista estaba escrita dos veces y se podían contradecir. Clientes deja de tener panel fijo en escritorio: la ficha se abre igual que en el celular (esto último lo reemplaza D-052).
 
 ### D-046 · Palabras ✅ (dic 2026)
 - "Te deben" y "Debes" en los letreros. **"Sin foto"** en vez de "Sin soporte" en toda la app. "Cuánto deja" en vez de "Rendimiento". "Papeles" en vez de "Documentos" en la ficha de la máquina.
@@ -448,3 +448,39 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 **La franja** (`.band` en `globals.css`): encabezado, pestañas, mes y cifra forman un solo bloque negro. Las franjas seguidas se unen solas y la última lleva la cinta.
 
 **Prueba antes de cambiar el aspecto:** si se tapa el nombre, ¿todavía se nota que es la empresa de la maquinaria amarilla? Si no, no se publica.
+
+### D-052 · Tarjetas completas y pantalla ancha ✅ (dic 2026)
+**Pedido del cliente** tras ver D-051: gustaron los colores y el menú, pero al simplificar se perdieron funciones que valoraba, las vistas quedaron casi vacías y en un monitor grande el contenido ocupaba solo la mitad izquierda. Reemplaza "una acción por tarjeta" (D-044 y D-050) y el cliente sin panel en escritorio (D-045). La identidad de D-051 no cambia.
+
+**Tarjetas completas.** Lo que se consulta o se hace a diario va en la tarjeta, sin abrir la ficha:
+- **Máquina:** foto con cámara, semáforo, línea de color por estado, placa, desde cuándo, horómetro y lo del mes, ubicación, cliente, alertas, los tres botones de estado y "Ver cuánto deja".
+- **Factura:** Cobrar, Ya pagó todo, Abonaron y Ver factura, más cuándo se le escribió.
+- **Pago:** Ya pagué, foto del recibo, No repetir más y Ver detalle, más quién anotó y quién aprobó. Si falta aprobar: Aprobar y No aprobar.
+- **Gasto y nómina** también son tarjetas, con foto, quién anotó y su acción.
+- **Solo una acción va en amarillo**, y solo si urge. Las demás van con borde.
+
+**Clientes en escritorio:** lista a la izquierda y ficha a la derecha, con lo que debe, lo facturado, lo pagado y el historial. En el celular la ficha se abre encima.
+
+**Pantalla ancha:** el contenido usa todo el ancho. Las tarjetas agregan columnas (`.cards`), Inicio pasa a dos y tres columnas (`.board`) y desde 1792 px la letra crece un poco. Se revisa a 390, 1366, 1920 y 2540 px; `e2e/pantalla-ancha.spec.ts` falla si una pantalla vuelve a quedar a medias.
+
+**Antes de quitar algo de una pantalla** se compara con la versión publicada y se pregunta. Simplificar es ordenar, no borrar.
+
+### D-053 · Se entiende de una mirada ✅ (dic 2026)
+**Pedido del cliente:** que los tres agentes usaran la app como socios que la abren por primera vez, comentaran entre ellos y la mejoraran: menos renglones de texto, más elementos gráficos, mejor jerarquía, vacíos aprovechados e iconos propios. Informes y votación: [tres socios](./auditorias/2026-12-tres-socios.md). La identidad de D-051 y las tarjetas completas de D-052 no cambian: **no se quitó ningún dato ni acción**.
+
+- **Fichas en dos columnas** (una en el celular). La cifra sobre negro con su barra y una **línea de tiempo**: cuándo empezó, cuándo vence y dónde vamos hoy, con los abonos como rombos y el atraso en rojo. Al lado, a quién llamar, la máquina con su foto y el recibo a la vista.
+- **Tarjetas de cobro y pago:** siguen las cuatro acciones. La que urge va en amarillo; las demás, en gris con su icono. Se agregan el teléfono y "Debe $ X en N facturas", que abre al cliente.
+- **Tarjeta de máquina:** foto a lo ancho con placa, semáforo grande y los tres estados. Si trabaja con un papel vencido, **franja roja** antes que cualquier otro dato. Los papeles van con icono, barra y estado.
+- **El horómetro se compara con el mes pasado de la misma máquina.** Porqué: unas miden horas y otras kilómetros; compararlas entre sí engaña. Sin mes pasado no hay barra.
+- **Papeles:** SOAT y póliza siempre tienen su casilla (en volquetas, también técnico-mecánica). Si falta, se ve y se puede subir ahí. La barra es una ayuda sobre 365 días; lo que manda es la fecha escrita.
+- **"Puede estar repetido":** avisa si hay otro pago igual cercano. No bloquea, porque dos tanqueos iguales pueden ser reales. En Aprobaciones los recibos se ven lado a lado.
+- **Inicio y Pagos cuentan igual:** vencido es lo aprobado que ya pasó de fecha; lo que espera aprobación se dice aparte.
+- **Dos cuentas en Resultados:** la plata que se movió (entró menos salió) y el trabajo del mes (se facturó menos se gastó). Pueden dar distinto y las dos son ciertas. Ninguna se llama utilidad. Se dice lo que falta de la quincena.
+- **"Trabajaron sin facturar":** máquinas con horas anotadas y ninguna factura en el periodo. Antes salían como "$ 0".
+- **Anotar gasto:** primero cuánto, enseguida la foto (una fila), luego la categoría y la máquina con su silueta. Si no hay foto, el botón dice "sin foto". Cambia el orden de D-010.
+- **Filtros:** las casillas de la franja ya filtran, así que abajo solo queda lo que ellas no tienen. Máquinas gana "Con alertas".
+- **Iconos propios** (`components/icons`): 29 iconos y 6 siluetas de máquina, dibujados por Codex para Excaval. Negro y amarillo; sobre negro, blanco y amarillo. Los de Lucide quedan para acciones comunes (cerrar, buscar, cámara).
+- **Los archivos se abren por `/api/archivo/…`:** revisa la sesión, la empresa y los permisos cada vez (sin caché), y redirige a un enlace temporal. Así una foto se puede mostrar en la página sin hacerla pública.
+- **Datos de prueba:** fotos de máquina marcadas "FOTO DE PRUEBA (IA)", y PDF y recibos marcados como prueba, sin validez. Se reemplazan por los reales antes de operar.
+
+**No se hizo, y por qué:** agrupar Cobros por cliente (Clientes ya lo hace), pasar acciones a "Más" (contradice D-052) y quitar los botones de estado de la tarjeta (se usan a diario; "Disponible" pide confirmación).
