@@ -52,7 +52,10 @@ Otros scripts:
 pnpm build   # build de producción
 pnpm start   # sirve el build de producción
 pnpm lint    # eslint
+pnpm test:e2e  # accesibilidad, teclado e inicio de sesión en Chrome
 ```
+
+`pnpm test:e2e` compila y levanta la app sola. Necesita Google Chrome y los usuarios `TEST_*` en `.env.local` (ver [D-049](./docs/DECISIONES.md)). Para revisar lo publicado: `PLAYWRIGHT_BASE_URL=https://… pnpm test:e2e`.
 
 ## Variables de entorno
 
