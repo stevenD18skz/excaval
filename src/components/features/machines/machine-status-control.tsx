@@ -1,58 +1,29 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MachineStatus } from "@/lib/excaval/types";
-import {
-  StatusBadge,
-  machineStatusIcon,
-  machineStatusLabel,
-  machineStatusTone,
-} from "@/components/shared/status-badge";
+import { StatusBadge, machineStatusIcon, machineStatusLabel, machineStatusTone } from "@/components/shared/status-badge";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
-
-const ORDER: MachineStatus[] = ["WORKING", "AVAILABLE", "MAINTENANCE"];
+import { MACHINE_STATUS_ORDER, StatusIcon } from "./status-icon";
 
 const HINT: Record<MachineStatus, string> = {
-  WORKING: "genera plata",
-  AVAILABLE: "sin obra",
-  MAINTENANCE: "parada",
+  WORKING: "En una obra, genera plata",
+  AVAILABLE: "Lista, sin obra asignada",
+  MAINTENANCE: "Parada por mantenimiento",
 };
 
-const DOT_VAR: Record<MachineStatus, string> = {
-  WORKING: "var(--status-working)",
-  AVAILABLE: "var(--status-available)",
-  MAINTENANCE: "var(--status-maintenance)",
-};
-
-const TINT_VAR: Record<MachineStatus, string> = {
-  WORKING: "var(--status-working-bg)",
-  AVAILABLE: "var(--status-available-bg)",
-  MAINTENANCE: "var(--status-maintenance-bg)",
-};
-
-const TEXT_VAR: Record<MachineStatus, string> = {
-  WORKING: "var(--status-working-text)",
-  AVAILABLE: "var(--status-available-text)",
-  MAINTENANCE: "var(--status-maintenance-text)",
-};
-
-interface MachineStatusControlProps {
-  status: MachineStatus;
-  onChange: (status: MachineStatus) => void;
-  /** "sheet": columna con hint, botones grandes (hoja móvil). "inline": fila compacta (tarjeta escritorio). */
-  variant?: "sheet" | "inline";
-  className?: string;
-}
-
-/** Los 3 botones de cambio de estado — un toque cambia el estado, sin confirmación. */
+/** Los 3 estados de la máquina, con lo que significa cada uno. */
 export function MachineStatusControl({
   status,
   onChange,
-  variant = "sheet",
   className,
-}: MachineStatusControlProps) {
-  const isSheet = variant === "sheet";
+}: {
+  status: MachineStatus;
+  onChange: (status: MachineStatus) => void;
+  className?: string;
+}) {
   const role = useExcavalData((d) => d.me.role);
 
   // El contador solo consulta: ve el estado, sin botones para cambiarlo.
@@ -67,15 +38,9 @@ export function MachineStatusControl({
   }
 
   return (
-    <div
-      className={cn(
-        isSheet ? "flex flex-col gap-2" : "flex flex-wrap gap-2 border-t border-divider pt-3",
-        className
-      )}
-    >
-      {ORDER.map((s) => {
+    <div role="group" aria-label="Estado de la máquina" className={cn("flex flex-col gap-2", className)}>
+      {MACHINE_STATUS_ORDER.map((s) => {
         const active = s === status;
-        const Icon = machineStatusIcon(s);
         return (
           <button
             key={s}
@@ -83,28 +48,18 @@ export function MachineStatusControl({
             aria-pressed={active}
             onClick={() => onChange(s)}
             className={cn(
-              "flex min-h-12 items-center border font-semibold",
-              active && "border-2",
-              isSheet
-                ? "justify-between px-3 text-body"
-                : "flex-1 justify-center gap-1.5 px-3 text-meta",
-              !active && "border-border-control bg-paper text-text-2 hover:bg-surface"
+              "flex min-h-16 items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors duration-150",
+              active ? "border-ink bg-ink text-paper" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface"
             )}
-            style={
-              active
-                ? {
-                    backgroundColor: TINT_VAR[s],
-                    borderColor: DOT_VAR[s],
-                    color: TEXT_VAR[s],
-                  }
-                : undefined
-            }
           >
-            <span className="flex items-center gap-2">
-              <Icon aria-hidden className="h-5 w-5 shrink-0" strokeWidth={1.8} />
-              {machineStatusLabel(s)}
+            <StatusIcon status={s} />
+            <span className="min-w-0 flex-1">
+              <span className="block text-body font-bold">{machineStatusLabel(s)}</span>
+              <span className={cn("block text-meta", active ? "text-text-on-dark" : "text-text-2")}>
+                {active && s === "WORKING" ? "Tócalo para cambiar de cliente u obra" : HINT[s]}
+              </span>
             </span>
-            {isSheet ? <span className="text-meta font-normal">{HINT[s]}</span> : null}
+            {active ? <Check aria-hidden className="h-6 w-6 shrink-0" strokeWidth={2.6} /> : null}
           </button>
         );
       })}

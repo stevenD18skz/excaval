@@ -3,11 +3,12 @@
 import { useMemo } from "react";
 import { useExcavalData } from "./data-context";
 
-const useContextData = () => useExcavalData((d) => d);
 import { buildInvoiceViews } from "./aggregates";
 import { buildAvisos, type Aviso } from "./avisos";
 import { today } from "./dates";
-import type { InvoiceView } from "./types";
+import type { Client, InvoiceView } from "./types";
+
+const useContextData = () => useExcavalData((d) => d);
 
 /** Facturas con estado, saldo y mora calculados. */
 export function useInvoiceViews(): InvoiceView[] {
@@ -15,6 +16,19 @@ export function useInvoiceViews(): InvoiceView[] {
   const payments = useExcavalData((d) => d.payments);
   const hoy = today();
   return useMemo(() => buildInvoiceViews(invoices, payments, hoy), [invoices, payments, hoy]);
+}
+
+/** Cada cliente con lo que debe (cuenta los abonos): primero quien debe más. */
+export function useClientBalances(): { client: Client; debe: number }[] {
+  const clients = useExcavalData((d) => d.clients);
+  const invoices = useInvoiceViews();
+  return useMemo(() => {
+    const saldo = new Map<string, number>();
+    for (const i of invoices) saldo.set(i.clientId, (saldo.get(i.clientId) ?? 0) + i.remaining);
+    return clients
+      .map((client) => ({ client, debe: saldo.get(client.id) ?? 0 }))
+      .sort((a, b) => b.debe - a.debe || a.client.name.localeCompare(b.client.name));
+  }, [clients, invoices]);
 }
 
 /** Avisos de "Para atender" y la campana (mismo cálculo en los dos lugares). */

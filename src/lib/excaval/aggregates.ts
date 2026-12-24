@@ -110,6 +110,13 @@ export function monthSummary(
 }
 
 /** Resumen de un mes: base caja, solo movimientos reales (D-005). */
+/** El mes en una frase: "no hay movimientos", "entró más de lo que salió"… */
+export function balanceLabel({ entro, salio }: { entro: number; salio: number }): string {
+  if (entro === 0 && salio === 0) return "Todavía no hay movimientos";
+  if (entro === salio) return "Entró lo mismo que salió";
+  return entro > salio ? "Entró más de lo que salió" : "Salió más de lo que entró";
+}
+
 export function computeMonth(
   key: MonthKey,
   invoices: Invoice[],
@@ -189,7 +196,6 @@ export interface BreakdownItem {
   pct: number;
   /** Participación sobre la categoría de mayor gasto — controla el ancho de la barra. */
   barPct: number;
-  fill: string;
 }
 
 const BREAKDOWN_ORDER: ExpenseCat[] = [
@@ -206,30 +212,15 @@ const BREAKDOWN_ORDER: ExpenseCat[] = [
   "OTRO",
 ];
 
-/** Las 5 de siempre se muestran aunque estén en cero; las demás, solo si hubo gasto. */
-const BREAKDOWN_ALWAYS = new Set<ExpenseCat>(["SUELDO", "COMBUSTIBLE", "REPUESTO", "REPARACION", "OTRO"]);
-
-const BREAKDOWN_FILL: Record<ExpenseCat, string> = {
-  SUELDO: "var(--ink)",
-  COMBUSTIBLE: "var(--accent-500)",
-  REPUESTO: "var(--text-3)",
-  REPARACION: "var(--accent-700)",
-  OTRO: "#c9c9c4",
-  CUOTA_CREDITO: "var(--ink)",
-  PARQUEADERO: "var(--text-3)",
-  SEGURO_SOAT: "var(--accent-700)",
-  ARRIENDO: "var(--ink)",
-  SERVICIOS: "var(--text-3)",
-  IMPUESTO: "var(--accent-700)",
-};
-
-/** "A dónde se fue el dinero": desglose de egresos por categoría, en orden fijo. */
+/** "A dónde se fue el dinero": gastos por categoría, de mayor a menor. */
 export function expenseBreakdown(expenses: Expense[]): BreakdownItem[] {
   const total = sumAmounts(expenses);
   const byCat = BREAKDOWN_ORDER.map((cat) => ({
     cat,
     amount: sumAmounts(expenses.filter((e) => e.cat === cat)),
-  })).filter((c) => BREAKDOWN_ALWAYS.has(c.cat) || c.amount > 0);
+  }))
+    .filter((c) => c.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
   const max = Math.max(...byCat.map((c) => c.amount), 1);
 
   return byCat.map(({ cat, amount }) => ({
@@ -238,7 +229,6 @@ export function expenseBreakdown(expenses: Expense[]): BreakdownItem[] {
     amount,
     pct: total > 0 ? Math.round((amount / total) * 100) : 0,
     barPct: Math.round((amount / max) * 100),
-    fill: BREAKDOWN_FILL[cat],
   }));
 }
 

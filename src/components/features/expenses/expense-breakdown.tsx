@@ -4,14 +4,12 @@ import { formatMoney } from "@/lib/excaval/money";
 
 interface ExpenseBreakdownProps {
   items: BreakdownItem[];
-  barHeight?: number;
   className?: string;
 }
 
-/** "A dónde se fue la plata": barra por categoría de egreso, orden fijo. */
+/** "A dónde se fue la plata": barra por categoría, de la que más se llevó a la que menos. */
 export function ExpenseBreakdown({
   items,
-  barHeight = 9,
   className,
 }: ExpenseBreakdownProps) {
   return (
@@ -25,12 +23,11 @@ export function ExpenseBreakdown({
             </span>
           </div>
           <div
-            className="mt-1 border border-border-control"
-            style={{ height: barHeight }}
+            className="mt-1 h-[9px] overflow-hidden rounded-full bg-surface"
           >
             <div
-              className="h-full"
-              style={{ width: `${item.barPct}%`, backgroundColor: item.fill }}
+              className="h-full rounded-full bg-ink"
+              style={{ width: `${item.barPct}%` }}
             />
           </div>
         </div>

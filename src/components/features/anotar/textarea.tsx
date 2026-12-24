@@ -7,7 +7,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
     <textarea
       rows={3}
       className={cn(
-        "w-full border border-border-control bg-paper px-3.5 py-3 text-field text-ink placeholder:text-text-4",
+        "w-full rounded-md border border-border-control bg-paper px-3.5 py-3 text-field text-ink placeholder:text-text-4",
         className
       )}
       {...props}

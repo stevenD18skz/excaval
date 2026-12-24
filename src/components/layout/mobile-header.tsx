@@ -1,28 +1,32 @@
-import { HazardTape } from "./hazard-tape";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { BellButton, ProfileButton, SearchButton } from "./header-actions";
 
-interface MobileHeaderProps {
-  title: string;
-  meta: string;
+export interface BackLink {
+  href: string;
+  label: string;
 }
 
-/** Header negro fijo arriba: marca, campana y perfil; título de la pantalla debajo. */
-export function MobileHeader({ title, meta }: MobileHeaderProps) {
+/** Encabezado fijo del celular: dónde estoy, buscar, avisos y mi cuenta. */
+export function MobileHeader({ title, back, className }: { title: string; back?: BackLink; className?: string }) {
   return (
-    <header className="sticky top-0 z-20 bg-ink">
-      <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <span className="font-heading text-figure font-semibold tracking-[.14em] text-accent-500">EXCAVAL</span>
-        <div className="flex items-center gap-2">
-          <SearchButton />
-          <BellButton />
-          <ProfileButton />
-        </div>
+    <header className={cn("sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 bg-accent-500 pr-2 pl-4", className)}>
+      {back ? (
+        <Link
+          href={back.href}
+          aria-label={`Volver a ${back.label}`}
+          className="-ml-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-accent-300 active:bg-accent-300"
+        >
+          <ArrowLeft aria-hidden className="h-6 w-6" strokeWidth={2.2} />
+        </Link>
+      ) : null}
+      <h1 className="min-w-0 flex-1 text-title font-extrabold tracking-[-.01em] text-ink">{title}</h1>
+      <div className="flex shrink-0 items-center gap-1">
+        <SearchButton />
+        <BellButton />
+        <ProfileButton />
       </div>
-      <div className="flex items-end justify-between gap-3 px-4 pb-3">
-        <h1 className="font-heading text-title font-bold text-paper">{title}</h1>
-        <span className="pb-0.5 text-right text-meta font-medium text-text-on-dark">{meta}</span>
-      </div>
-      <HazardTape />
     </header>
   );
 }

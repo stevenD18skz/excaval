@@ -11,27 +11,28 @@
   --ink-line: #2c2c2a;
   --ink-dim: #4a4a46;
   --paper: #ffffff;
-  --surface: #f6f6f4;
+  /* Suelo de la app: gris claro para que las listas blancas se separen solas, sin borde. */
+  --surface: #f0f0eb;
+  --surface-strong: #dfdfd8;
 
-  /* EXCAVAL — hairlines */
-  --divider: rgba(20, 20, 20, 0.16);
+  /* EXCAVAL: líneas entre filas */
+  --divider: rgba(20, 20, 20, 0.14);
   --divider-strong: rgba(20, 20, 20, 0.24);
-  --divider-dash: rgba(20, 20, 20, 0.2);
 
   /* EXCAVAL — texto */
   --text: #141414;
   --text-2: #3a3a38;
   --text-3: #4d4d4a; /* 8,5:1 sobre blanco (D-011) */
-  --text-4: #8a8a86; /* SOLO deshabilitado / placeholder: 3,5:1 no alcanza para información */
+  --text-4: #6b6b67; /* SOLO deshabilitado / placeholder: 5,4:1 */
   --text-on-dark: #d6d6d0;
   --nav-inactive: #d6d6d0;
   --border-control: #595955; /* borde de lo que se toca: inputs, chips, botones secundarios */
 
   /* Tamaños: móvil primero; escritorio en el @media de abajo */
-  --fs-hero: 40px;
-  --fs-title: 28px;
-  --fs-figure: 24px;
-  --fs-section: 18px;
+  --fs-hero: 42px;
+  --fs-title: 27px;
+  --fs-figure: 23px;
+  --fs-section: 19px;
   --fs-body: 17px;
   --fs-field: 18px;
   --fs-meta: 15px;
@@ -44,7 +45,6 @@
   --accent-500: #ffc20a;
   --accent-600: #e0a800;
   --accent-700: #a87c00;
-  --accent-800: #6e5100;
   --accent-900: #3d2d00;
   --accent-ink: #5c4400;
 
@@ -55,11 +55,9 @@
   --status-available: #ffc20a;
   --status-available-bg: #fff6d9;
   --status-available-text: #5c4400;
-  --status-available-border: #8a6500;
   --status-maintenance: #b3341f;
   --status-maintenance-bg: #fae7e3;
   --status-maintenance-text: #8a2716;
-  --status-off: #d7d7d2;
 
   /* shadcn — remapeado a la paleta EXCAVAL */
   --background: var(--paper);
@@ -68,8 +66,8 @@
   --card-foreground: var(--ink);
   --popover: var(--paper);
   --popover-foreground: var(--ink);
-  --primary: var(--accent-500);
-  --primary-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
   --secondary: var(--ink);
   --secondary-foreground: var(--paper);
   --muted: var(--surface);
@@ -81,7 +79,7 @@
   --border: var(--divider);
   --input: var(--border-control);
   --ring: var(--accent-500);
-  --radius: 0px;
+  --radius: 10px;
 }
 
 @media (min-width: 1024px) {
@@ -103,10 +101,10 @@
   --color-ink-dim: var(--ink-dim);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-surface-strong: var(--surface-strong);
 
   --color-divider: var(--divider);
   --color-divider-strong: var(--divider-strong);
-  --color-divider-dash: var(--divider-dash);
 
   --color-text: var(--text);
   --color-text-2: var(--text-2);
@@ -145,7 +143,6 @@
   --color-accent-500: var(--accent-500);
   --color-accent-600: var(--accent-600);
   --color-accent-700: var(--accent-700);
-  --color-accent-800: var(--accent-800);
   --color-accent-900: var(--accent-900);
   --color-accent-ink: var(--accent-ink);
 
@@ -155,11 +152,9 @@
   --color-status-available: var(--status-available);
   --color-status-available-bg: var(--status-available-bg);
   --color-status-available-text: var(--status-available-text);
-  --color-status-available-border: var(--status-available-border);
   --color-status-maintenance: var(--status-maintenance);
   --color-status-maintenance-bg: var(--status-maintenance-bg);
   --color-status-maintenance-text: var(--status-maintenance-text);
-  --color-status-off: var(--status-off);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -181,19 +176,19 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --font-heading: "Barlow Condensed", "Barlow Condensed Fallback", ui-sans-serif,
-    system-ui, sans-serif;
-  --font-sans: "Barlow", "Barlow Fallback", ui-sans-serif, system-ui, sans-serif;
+  /* Overpass: la letra de las señales de carretera, hecha para leerse de lejos y al sol (D-043). */
+  --font-heading: var(--font-overpass), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-overpass), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
-  /* Firma del sistema: cero radios en todo */
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
-  --radius-3xl: 0px;
-  --radius-4xl: 0px;
+  /* Radios (D-043): 6 placas y etiquetas · 10 lo que se toca · 14 superficies · 20 hojas */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 20px;
+  --radius-4xl: 20px;
 }
 
 @layer base {
@@ -210,6 +205,33 @@
   body {
     font-size: var(--fs-body);
     line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  ::selection {
+    background: var(--accent-300);
+    color: var(--ink);
+  }
+  input,
+  textarea {
+    caret-color: var(--ink);
+  }
+  a[href],
+  button,
+  summary,
+  select,
+  label[for],
+  [role="button"],
+  [role="radio"],
+  [role="tab"] {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: not-allowed;
   }
   /* Foco con anillo doble: negro pegado + amarillo por fuera. Se ve sobre
      blanco (18:1) y sobre negro (el amarillo). D-011. */
@@ -240,36 +262,16 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
-  .hazard-tape {
-    background: repeating-linear-gradient(
-      135deg,
-      var(--accent-500) 0 8px,
-      var(--ink) 8px 16px
-    );
+  /* El anillo lo lleva la caja completa, no también el campo de adentro. */
+  .focus-ring-within :is(input, textarea):focus-visible {
+    outline: none;
+    box-shadow: none;
   }
-  @keyframes ex-up {
-    from {
-      opacity: 0;
-      transform: translateY(14px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-  @keyframes ex-fade {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  .animate-ex-up {
-    animation: ex-up 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-  .animate-ex-fade {
-    animation: ex-fade 0.15s ease-out;
+  /* Foco hacia adentro: filas dentro de una lista con las esquinas recortadas. */
+  .focus-inset:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: -3px;
+    box-shadow: inset 0 0 0 6px var(--accent-500);
   }
 }
 

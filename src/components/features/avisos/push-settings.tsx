@@ -92,8 +92,8 @@ function InstallBlock({ onLater }: { onLater?: () => void }) {
   const event = useInstallEvent();
   const [showSteps, setShowSteps] = useState(false);
   return (
-    <div className="border border-ink bg-surface p-4">
-      <p className="flex items-center gap-2 text-section font-semibold text-ink">
+    <div className="rounded-lg bg-paper p-4">
+      <p className="flex items-center gap-2 text-section font-bold text-ink">
         <Smartphone aria-hidden className="h-6 w-6 shrink-0" /> Pon EXCAVAL en tu pantalla de inicio
       </p>
       <p className="mt-1 text-body text-text-2">Ábrela con un toque, igual que WhatsApp, sin buscar la página en Chrome.</p>
@@ -154,8 +154,8 @@ export function SetupCard() {
   if (dismissedRecently("excaval-avisos-ahora-no")) return null;
 
   return (
-    <div className="border-2 border-ink bg-accent-100 p-4">
-      <p className="flex items-center gap-2 text-section font-semibold text-ink">
+    <div className="rounded-lg bg-paper p-4">
+      <p className="flex items-center gap-2 text-section font-bold text-ink">
         <BellRing aria-hidden className="h-6 w-6 shrink-0" /> Recibe un aviso a las 6:00 a. m.
       </p>
       <p className="mt-1 text-body text-text-2">
@@ -206,9 +206,9 @@ export function PushSettings() {
 
   const avisos =
     role === "accountant" || role === "operator" ? null : (
-      <section aria-label="Avisos en este celular" className="flex flex-col gap-2">
-        <h3 className="flex items-center gap-2 text-meta font-semibold text-text-2">
-          <BellRing aria-hidden className="h-4 w-4" /> Avisos en este celular
+      <section aria-label="Avisos en este celular" className="flex flex-col gap-3 rounded-lg bg-paper p-4">
+        <h3 className="flex items-center gap-2 text-section font-bold text-ink">
+          <BellRing aria-hidden className="h-6 w-6 shrink-0" /> Avisos en este celular
         </h3>
         {state === null ? (
           <p className="text-meta text-text-2">Revisando…</p>

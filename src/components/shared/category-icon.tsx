@@ -38,18 +38,18 @@ interface CategoryIconProps {
   className?: string;
 }
 
-/** Cuadro con icono: verde con flecha entrando si entró plata; negro con el icono de la categoría si salió. */
+/** Icono de la categoría: verde con flecha entrando si entró plata; gris con el icono de la categoría si salió. */
 export function CategoryIcon({ kind, size = "md", className }: CategoryIconProps) {
   const Icon = kind === "income" ? ArrowDownLeft : CAT_ICON[kind];
   return (
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center border",
+        "flex shrink-0 items-center justify-center rounded-md",
         size === "lg" ? "h-12 w-12" : "h-11 w-11",
         kind === "income"
-          ? "border-status-working bg-status-working-bg text-status-working-text"
-          : "border-ink bg-surface text-ink",
+          ? "bg-status-working-bg text-status-working-text"
+          : "bg-surface text-ink",
         className
       )}
     >

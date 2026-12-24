@@ -86,7 +86,7 @@ export function DocumentoForm({
           <Input id={`${uid}-v`} type="date" value={expires} onChange={(e) => setExpires(e.target.value)} className="h-14" />
         </Field>
         {expires && expires < today() ? (
-          <p className="border-2 border-status-available-border bg-status-available-bg p-3 text-body text-ink">
+          <p className="rounded-lg bg-status-available-bg p-3 text-body text-ink">
             Esta fecha ya pasó: el documento quedará como vencido y saldrá en los avisos.
           </p>
         ) : null}

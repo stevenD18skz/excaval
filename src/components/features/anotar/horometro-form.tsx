@@ -19,7 +19,7 @@ export function HorometroForm({ code, onDone }: { code: string; onDone: () => vo
   const { saving, tried, submit } = useSubmit();
   const [value, setValue] = useState("");
   const [date, setDate] = useState(today());
-  const [confirmado, setConfirmado] = useState(false);
+  const [confirmadoPara, setConfirmadoPara] = useState("");
   if (!machine) return null;
 
   const unit = machine.meterUnit ?? "h";
@@ -32,6 +32,9 @@ export function HorometroForm({ code, onDone }: { code: string; onDone: () => vo
   const reading = parseReading(value);
   const valid = value.trim() !== "" && Number.isFinite(reading) && reading > 0;
   const delta = valid && last ? reading - last.reading : null;
+  // La confirmación vale para ese número y esa fecha: si cambian, se vuelve a pedir.
+  const clave = `${value}|${date}`;
+  const confirmado = confirmadoPara === clave;
   const dias = last ? Math.max(1, daysBetween(last.date, date)) : 1;
   const salto = delta !== null && delta > (km ? 1000 : 24) * dias;
 
@@ -49,7 +52,7 @@ export function HorometroForm({ code, onDone }: { code: string; onDone: () => vo
     <>
       <FormHeader title={km ? "Anotar kilometraje" : "Anotar horómetro"} subtitle={`${machine.code} · ${machine.name}`} />
       <FormBody>
-        <div className="border border-divider bg-surface p-3 text-body text-ink">
+        <div className="rounded-lg border border-divider bg-surface p-3 text-body text-ink">
           {last ? (
             <>
               Última lectura: <strong className="tabular">{fmt(last.reading)} {unit}</strong>
@@ -83,8 +86,8 @@ export function HorometroForm({ code, onDone }: { code: string; onDone: () => vo
           />
         </Field>
         {salto ? (
-          <label className="flex min-h-12 items-center gap-3 border-2 border-status-available-border bg-status-available-bg p-3 text-body text-ink">
-            <input type="checkbox" className="h-6 w-6 shrink-0" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} />
+          <label className="flex min-h-12 items-center gap-3 rounded-lg bg-status-available-bg p-3 text-body text-ink">
+            <input type="checkbox" className="h-6 w-6 shrink-0" checked={confirmado} onChange={(e) => setConfirmadoPara(e.target.checked ? clave : "")} />
             Son {fmt(delta!)} {unit} en {dias} día{dias === 1 ? "" : "s"}. Confirmo que el número está bien.
           </label>
         ) : null}

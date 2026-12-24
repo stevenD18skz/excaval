@@ -1,183 +1,87 @@
 "use client";
 
-import { useState, useId } from "react";
-import { cn } from "@/lib/utils";
-import { useIsDesktop } from "@/lib/use-is-desktop";
-import { Button } from "@/components/ui/button";
+import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { SupportPicker, type SupportState } from "@/components/features/forms/form-kit";
 import { Plate } from "@/components/shared/plate";
-import type { NewMaintenanceInput } from "@/lib/excaval/actions";
-import type { Machine } from "@/lib/excaval/types";
+import {
+  ChoiceGrid,
+  Field,
+  FormBody,
+  FormHeader,
+  MoneyInput,
+  SubmitBar,
+  SupportPicker,
+  useSubmit,
+  type SupportState,
+} from "@/components/features/forms/form-kit";
+import { useExcavalData } from "@/lib/excaval/data-context";
+import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 
-const DAY_OPTIONS = [1, 2, 3, 5, 8, 15];
+const DAY_OPTIONS = ["1", "2", "3", "5", "8", "15"].map((d) => ({ value: d, label: d === "1" ? "1 día" : `${d} días` }));
 
-function digitsToAmount(digits: string): number {
-  return digits ? parseInt(digits, 10) : 0;
-}
-
-function formatDigits(digits: string): string {
-  return digits ? digitsToAmount(digits).toLocaleString("es-CO") : "";
-}
-
-function MaintenanceFormBody({
-  machine,
-  onSubmit,
-}: {
-  machine: Machine;
-  onSubmit: (input: NewMaintenanceInput) => void;
-}) {
+/** Enviar una máquina al taller: qué le pasa, cuántos días y, si ya se pagó algo, cuánto. */
+export function MaintenanceForm({ code, onDone }: { code: string; onDone: () => void }) {
   const uid = useId();
+  const actions = useExcavalActions();
+  const machine = useExcavalData((d) => d.machines.find((m) => m.code === code));
   const [reason, setReason] = useState("");
-  const [days, setDays] = useState(3);
-  const [costDigits, setCostDigits] = useState("");
+  const [days, setDays] = useState("3");
+  const [cost, setCost] = useState(0);
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
+  const { saving, tried, submit } = useSubmit();
+  if (!machine) return null;
 
-  const cost = digitsToAmount(costDigits);
-  const valid = reason.trim().length > 2 && days > 0 && !support.uploading;
-
-  function handleSubmit() {
-    if (!valid) return;
-    onSubmit({
-      machineCode: machine.code,
-      reason: reason.trim(),
-      estimatedDays: days,
-      cost,
-      hasInvoice: support.file !== null,
-      support: cost > 0 ? support.file : null,
-    });
-  }
+  const error = reason.trim().length > 2 ? null : "Escribe qué le pasa a la máquina.";
 
   return (
-    <div className="flex flex-col gap-0">
-      <div className="flex min-h-16 items-center gap-2.5 border-b border-divider py-3 pr-16 pl-4">
-        <Plate variant="dark">{machine.code}</Plate>
-        <span className="text-meta font-semibold text-text-2">Mandar al taller</span>
-      </div>
-
-      <div className="flex flex-col gap-4 overflow-y-auto p-4">
-        <div>
-          <h2 className="font-heading text-figure font-bold text-ink">¿Qué le pasa a la máquina?</h2>
-          <p className="mt-1 text-meta text-text-2">{machine.name}</p>
-        </div>
-
-        <div>
-          <label htmlFor={`${uid}-motivo`} className="text-meta font-semibold text-ink">
-            Motivo
-          </label>
+    <>
+      <FormHeader leading={<Plate>{machine.code}</Plate>} title="Enviar a taller" subtitle={machine.name} />
+      <FormBody>
+        <Field label="¿Qué le pasa?" htmlFor={`${uid}-motivo`} error={tried ? error : null}>
           <Input
             id={`${uid}-motivo`}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Ej: cambio de orugas, reparación de motor"
-            className="mt-1.5"
-            autoFocus
+            placeholder="Ej: cambio de orugas"
           />
-        </div>
-
-        <fieldset>
-          <legend className="text-meta font-semibold text-ink">¿Cuántos días va a estar parada?</legend>
-          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-            {DAY_OPTIONS.map((d) => {
-              const active = d === days;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setDays(d)}
-                  className={cn(
-                    "min-h-12 min-w-12 border text-body font-semibold",
-                    active
-                      ? "border-ink bg-ink text-accent-500"
-                      : "border-border-control bg-paper text-text-2 hover:bg-surface"
-                  )}
-                >
-                  {d}
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        <div>
-          <label htmlFor={`${uid}-costo`} className="text-meta font-semibold text-ink">
-            ¿Cuánto ya pagaste? <span className="font-normal text-text-3">(opcional)</span>
-          </label>
-          <div className="mt-1.5 flex min-h-14 items-center gap-1.5 border border-border-control bg-paper px-3.5 focus-ring-within">
-            <span aria-hidden className="font-heading text-figure font-bold text-ink">$</span>
-            <input
-              id={`${uid}-costo`}
-              aria-describedby={`${uid}-costo-ayuda`}
-              inputMode="numeric"
-              value={formatDigits(costDigits)}
-              onChange={(e) => setCostDigits(e.target.value.replace(/\D/g, ""))}
-              className="tabular w-full bg-transparent text-right font-heading text-figure font-bold text-ink outline-none"
-              placeholder="0"
-            />
-          </div>
-          <p id={`${uid}-costo-ayuda`} className="mt-1.5 text-meta text-text-2">
-            Se anota como gasto de Reparaciones. Si el taller todavía no ha cobrado, déjalo en 0.
-          </p>
-        </div>
-
-        {cost > 0 ? (
-          <div>
-            <p className="text-meta font-semibold text-ink">
-              Foto de la factura del taller <span className="font-normal text-text-3">(opcional)</span>
-            </p>
-            <div className="mt-1.5">
-              <SupportPicker label="Tomar foto de la factura del taller" value={support} onChange={setSupport} />
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      <div className="border-t border-divider p-4">
-        <Button type="button" size="lg" className="w-full" disabled={!valid} onClick={handleSubmit}>
-          Mandar al taller
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-interface MaintenanceFormOverlayProps {
-  machine: Machine | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onSubmit: (input: NewMaintenanceInput) => void;
-}
-
-/** Mini-form al enviar una máquina a mantenimiento: motivo, días y costo. Sheet en móvil, Dialog en escritorio. */
-export function MaintenanceFormOverlay({
-  machine,
-  open,
-  onOpenChange,
-  onSubmit,
-}: MaintenanceFormOverlayProps) {
-  const isDesktop = useIsDesktop();
-  if (!machine) return null;
-
-  return (
-    <>
-      <Sheet open={open && isDesktop === false} onOpenChange={onOpenChange}>
-        <SheetContent
-            overlayClassName="lg:hidden"
-          side="bottom"
-          className="max-h-[92%] gap-0 rounded-none border-t-[3px] border-accent-500 bg-paper p-0 shadow-none lg:hidden"
+        </Field>
+        <Field label="¿Cuántos días va a estar parada?">
+          <ChoiceGrid label="Días en taller" value={days} onChange={setDays} options={DAY_OPTIONS} />
+        </Field>
+        <Field
+          label="¿Ya pagaste algo?"
+          optional
+          htmlFor={`${uid}-costo`}
+          hint="Se anota como gasto de reparaciones. Si el taller todavía no ha cobrado, déjalo vacío."
         >
-          <MaintenanceFormBody key={machine.code} machine={machine} onSubmit={onSubmit} />
-        </SheetContent>
-      </Sheet>
-
-      <Dialog open={open && isDesktop === true} onOpenChange={onOpenChange}>
-        <DialogContent overlayClassName="hidden lg:block" className="hidden max-h-[88%] w-full max-w-[520px] gap-0 overflow-y-auto rounded-none border border-ink border-t-[3px] border-t-accent-500 bg-paper p-0 shadow-[0_24px_60px_rgba(20,20,20,.35)] ring-0 sm:max-w-[520px] lg:block">
-          <MaintenanceFormBody key={machine.code} machine={machine} onSubmit={onSubmit} />
-        </DialogContent>
-      </Dialog>
+          <MoneyInput id={`${uid}-costo`} value={cost} onChange={setCost} />
+        </Field>
+        {cost > 0 ? (
+          <Field label="Foto de la factura del taller" optional>
+            <SupportPicker label="Tomar foto de la factura" value={support} onChange={setSupport} />
+          </Field>
+        ) : null}
+      </FormBody>
+      <SubmitBar
+        label="Enviar a taller"
+        saving={saving}
+        disabled={support.uploading}
+        onClick={() =>
+          void submit(!error && !support.uploading, () =>
+            actions.startMaintenance(
+              {
+                machineCode: machine.code,
+                reason: reason.trim(),
+                estimatedDays: Number(days),
+                cost,
+                hasInvoice: support.file !== null,
+                support: cost > 0 ? support.file : null,
+              },
+              onDone
+            )
+          )
+        }
+      />
     </>
   );
 }

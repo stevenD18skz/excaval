@@ -108,6 +108,27 @@ async function attach(
   );
 }
 
+/** Una foto ya subida que no se pudo vincular a su movimiento: con esto se reintenta (`attachSupport`). */
+export interface PendingSupport {
+  obligationId: string;
+  file: UploadedSupport;
+  settlementId?: string;
+}
+
+/**
+ * El movimiento ya quedó guardado: si la foto no se pudo vincular, no se dice
+ * "No se pudo guardar" (se anotaría dos veces). Se avisa aparte, con "Reintentar".
+ */
+async function tryAttach(supabase: Supabase, obligationId: string, file: UploadedSupport, settlementId?: string): Promise<PendingSupport | null> {
+  try {
+    await attach(supabase, obligationId, file, settlementId);
+    return null;
+  } catch (err) {
+    console.error("[excaval] movimiento guardado sin su soporte", err);
+    return { obligationId, file, settlementId };
+  }
+}
+
 /** Lanza un error con mensaje para el usuario si la llamada a la base falló. */
 function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {
   if (result.error) {
@@ -169,25 +190,6 @@ export async function settleInvoiceInFull(
   });
 }
 
-export async function addAbono(
-  invoiceId: string,
-  amount: number,
-  note: string | undefined,
-  requestId: string
-): Promise<ActionResult<{ paymentId: string; amount: number }>> {
-  return run(async (supabase) => {
-    const paymentId = checkId(
-      await supabase.rpc("record_settlement", {
-        p_obligation_id: assertUuid(invoiceId),
-        p_amount_cop: assertAmount(amount),
-        p_request_id: assertUuid(requestId),
-        p_note: note?.slice(0, 500),
-      })
-    );
-    return { paymentId, amount };
-  });
-}
-
 /** "Deshacer" un pago o abono: se anota un movimiento contrario. */
 export async function undoPayment(paymentId: string): Promise<ActionResult> {
   return run(async (supabase) => {
@@ -214,7 +216,7 @@ const EXPENSE_CATS = new Set<string>(Object.keys(EXPENSE_CAT_META).filter((c) =>
 export async function createExpense(
   input: NewExpenseInput,
   requestId: string
-): Promise<ActionResult<{ expenseId: string; amount: number }>> {
+): Promise<ActionResult<{ expenseId: string; amount: number; pendingSupport?: PendingSupport | null }>> {
   return run(async (supabase) => {
     if (!EXPENSE_CATS.has(input.cat)) throw new ActionError("Elige en qué se gastó.");
     const support = input.support ? assertSupport(input.support) : null;
@@ -230,13 +232,14 @@ export async function createExpense(
         p_amount_cop: assertAmount(input.amount),
         p_request_id: assertUuid(requestId),
         p_machine_id: machineId,
-        p_paper_support: Boolean(support) || Boolean(input.photo),
+        // Con foto, la bandera la pone add_attachment: si la foto falla, sigue "Sin foto" y se puede volver a subir.
+        p_paper_support: !support && Boolean(input.photo),
         p_method: assertMethod(input.method),
         p_occurred_on: input.date ? assertDate(input.date) : undefined,
       })
     );
-    if (support) await attach(supabase, expenseId, support);
-    return { expenseId, amount: input.amount };
+    const pendingSupport = support ? await tryAttach(supabase, expenseId, support) : null;
+    return { expenseId, amount: input.amount, pendingSupport };
   });
 }
 
@@ -324,7 +327,7 @@ export interface NewMaintenanceInput {
 export async function startMaintenance(
   input: NewMaintenanceInput,
   requestId: string
-): Promise<ActionResult> {
+): Promise<ActionResult<{ pendingSupport: PendingSupport | null }>> {
   return run(async (supabase) => {
     const reason = String(input.reason ?? "").trim().slice(0, 300);
     if (!reason) throw new ActionError("Escribe qué le van a hacer.");
@@ -342,19 +345,20 @@ export async function startMaintenance(
         p_reason: reason,
         p_estimated_days: days,
         p_cost_cop: cost,
-        p_paper_support: Boolean(support) || Boolean(input.hasInvoice),
+        p_paper_support: !support && Boolean(input.hasInvoice), // igual que en createExpense
         p_request_id: assertUuid(requestId),
       })
     );
+    let pendingSupport: PendingSupport | null = null;
     if (support && cost > 0) {
       const { data } = await supabase
         .from("maintenance_records")
         .select("obligation_id")
         .eq("id", recordId)
         .maybeSingle();
-      if (data?.obligation_id) await attach(supabase, data.obligation_id, support);
+      if (data?.obligation_id) pendingSupport = await tryAttach(supabase, data.obligation_id, support);
     }
-    return null;
+    return { pendingSupport };
   });
 }
 
@@ -399,7 +403,7 @@ export async function recordInvoicePayment(
   amount: number,
   details: PaymentDetails,
   requestId: string
-): Promise<ActionResult<{ paymentId: string; amount: number }>> {
+): Promise<ActionResult<{ paymentId: string; amount: number; pendingSupport?: PendingSupport | null }>> {
   return run(async (supabase) => {
     const support = details.support ? assertSupport(details.support) : null;
     const obligationId = assertUuid(invoiceId);
@@ -413,8 +417,8 @@ export async function recordInvoicePayment(
         p_occurred_on: details.date ? assertDate(details.date) : undefined,
       })
     );
-    if (support) await attach(supabase, obligationId, support, paymentId);
-    return { paymentId, amount };
+    const pendingSupport = support ? await tryAttach(supabase, obligationId, support, paymentId) : null;
+    return { paymentId, amount, pendingSupport };
   });
 }
 
@@ -432,7 +436,7 @@ export interface NewInvoiceInput {
 export async function createInvoice(
   input: NewInvoiceInput,
   requestId: string
-): Promise<ActionResult<{ invoiceId: string }>> {
+): Promise<ActionResult<{ invoiceId: string; pendingSupport?: PendingSupport | null }>> {
   return run(async (supabase) => {
     const support = input.support ? assertSupport(input.support) : null;
     const concept = cleanText(input.concept);
@@ -448,12 +452,12 @@ export async function createInvoice(
         p_due_on: assertDate(input.dueOn, "cuándo vence"),
         p_reference: cleanText(input.reference, 40) || undefined,
         p_machine_id: machineId,
-        p_paper_support: Boolean(support),
+        p_paper_support: false, // la pone add_attachment, igual que en createExpense
         p_request_id: assertUuid(requestId),
       })
     );
-    if (support) await attach(supabase, invoiceId, support);
-    return { invoiceId };
+    const pendingSupport = support ? await tryAttach(supabase, invoiceId, support) : null;
+    return { invoiceId, pendingSupport };
   });
 }
 
@@ -477,7 +481,7 @@ export interface NewPayableInput {
 export async function createPayable(
   input: NewPayableInput,
   requestId: string
-): Promise<ActionResult<{ obligationId: string }>> {
+): Promise<ActionResult<{ obligationId: string; pendingSupport?: PendingSupport | null }>> {
   return run(async (supabase) => {
     if (!EXPENSE_CATS.has(input.cat)) throw new ActionError("Elige una categoría.");
     if (input.frequency !== null && !FREQUENCIES.has(input.frequency)) throw new ActionError(GENERICO);
@@ -499,8 +503,8 @@ export async function createPayable(
         p_frequency: input.frequency ?? undefined,
       })
     );
-    if (support) await attach(supabase, obligationId, support);
-    return { obligationId };
+    const pendingSupport = support ? await tryAttach(supabase, obligationId, support) : null;
+    return { obligationId, pendingSupport };
   });
 }
 
@@ -510,7 +514,7 @@ export async function payPayable(
   amount: number,
   details: PaymentDetails,
   requestId: string
-): Promise<ActionResult<{ paymentId: string; amount: number }>> {
+): Promise<ActionResult<{ paymentId: string; amount: number; pendingSupport?: PendingSupport | null }>> {
   return run(async (supabase) => {
     const support = details.support ? assertSupport(details.support) : null;
     const id = assertUuid(obligationId);
@@ -524,15 +528,15 @@ export async function payPayable(
         p_occurred_on: details.date ? assertDate(details.date) : undefined,
       })
     );
-    if (support) await attach(supabase, id, support, paymentId);
-    return { paymentId, amount };
+    const pendingSupport = support ? await tryAttach(supabase, id, support, paymentId) : null;
+    return { paymentId, amount, pendingSupport };
   });
 }
 
 /** Subir el soporte que faltaba ("Sin soporte" → con foto). */
-export async function attachSupport(obligationId: string, support: UploadedSupport): Promise<ActionResult> {
+export async function attachSupport(obligationId: string, support: UploadedSupport, settlementId?: string): Promise<ActionResult> {
   return run(async (supabase) => {
-    await attach(supabase, assertUuid(obligationId), assertSupport(support));
+    await attach(supabase, assertUuid(obligationId), assertSupport(support), settlementId ? assertUuid(settlementId) : undefined);
     return null;
   });
 }

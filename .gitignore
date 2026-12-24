@@ -46,3 +46,11 @@ next-env.d.ts
 
 /design_handoff_excavla
 !.env.example
+
+# pruebas (Playwright)
+/test-results/
+/playwright-report/
+/e2e/.sesiones/
+
+# evidencia pesada de las auditorias (capturas): se queda en el equipo
+/docs/auditorias/**/*.zip

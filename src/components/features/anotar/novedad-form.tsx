@@ -83,7 +83,7 @@ export function NovedadBody({
           <Textarea id={`${uid}-t`} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ej: se reventó manguera hidráulica" />
         </Field>
         {grave ? (
-          <p className="border-2 border-status-maintenance bg-status-maintenance-bg p-3 text-body font-semibold text-status-maintenance-text">
+          <p className="rounded-lg bg-status-maintenance-bg p-3 text-body font-semibold text-status-maintenance-text">
             Los socios recibirán un aviso en el celular de inmediato.
           </p>
         ) : null}

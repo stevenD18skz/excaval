@@ -1,7 +1,6 @@
 "use client"; // Los límites de error tienen que ser componentes de cliente.
 
 import { useEffect } from "react";
-import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -20,13 +19,12 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="flex min-h-full flex-1 items-center justify-center p-4">
-      <div role="alert" className="flex w-full max-w-md flex-col gap-3 border-2 border-status-maintenance bg-status-maintenance-bg p-5">
-        <AlertTriangle aria-hidden className="h-8 w-8 text-status-maintenance-text" />
-        <h1 className="font-heading text-figure font-bold text-ink">No se pudieron cargar los datos</h1>
-        <p className="text-body text-ink">Revisa tu conexión a internet e intenta de nuevo.</p>
-        <Button type="button" size="lg" onClick={() => unstable_retry()}>
-          Reintentar
+    <main className="flex min-h-full flex-1 items-center justify-center bg-accent-500 p-4">
+      <div role="alert" className="flex w-full max-w-md flex-col gap-3 rounded-lg border-[3px] border-ink p-5 text-ink">
+        <h1 className="text-title font-extrabold">No se pudieron cargar los datos</h1>
+        <p className="text-body font-semibold">Revisa tu conexión a internet e intenta de nuevo.</p>
+        <Button type="button" size="lg" onClick={() => unstable_retry()} className="mt-2">
+          Intentar de nuevo
         </Button>
       </div>
     </main>

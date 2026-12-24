@@ -47,7 +47,7 @@ export async function proxy(request: NextRequest) {
   if (esProtegida && !userId && !esAccion) {
     const url = new URL("/login", request.nextUrl);
     // Para devolver al usuario a donde iba después de entrar.
-    url.searchParams.set("next", pathname);
+    url.searchParams.set("next", pathname + request.nextUrl.search);
     return redirectWithCookies(url, response);
   }
 

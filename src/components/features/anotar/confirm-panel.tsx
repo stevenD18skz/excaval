@@ -26,11 +26,17 @@ export function ConfirmPanel({
       <FormHeader title={title} />
       <FormBody>
         <p className="text-body text-ink">{text}</p>
-        <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-          Cancelar
-        </Button>
       </FormBody>
-      <SubmitBar label={confirmLabel} saving={saving} onClick={() => void submit(true, onConfirm)} />
+      <SubmitBar
+        label={confirmLabel}
+        saving={saving}
+        onClick={() => void submit(true, onConfirm)}
+        secondary={
+          <Button type="button" variant="outline" size="lg" className="w-full" onClick={onCancel} disabled={saving}>
+            Cancelar
+          </Button>
+        }
+      />
     </>
   );
 }

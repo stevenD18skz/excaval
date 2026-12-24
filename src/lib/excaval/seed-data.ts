@@ -410,7 +410,7 @@ export const machines: Machine[] = [
     photo: MACHINE_PHOTO,
     suggestedRate: 120_000,
     publicDescription:
-      "Retroexcavadora versátil 2 en 1 — cargador frontal y brazo excavador — perfecta para obras urbanas, zanjeo y urbanizaciones por etapas.",
+      "Retroexcavadora versátil 2 en 1 (cargador frontal y brazo excavador), perfecta para obras urbanas, zanjeo y urbanizaciones por etapas.",
     specs: [
       { label: "Potencia", value: "74 kW (99 HP)" },
       { label: "Peso operativo", value: "7.700 kg" },
@@ -476,7 +476,7 @@ export const machines: Machine[] = [
     photo: MACHINE_PHOTO,
     suggestedRate: 150_000,
     publicDescription:
-      "Rodillo compactador liso para bases, sub-bases y capas asfálticas — control de vibración de alta precisión.",
+      "Rodillo compactador liso para bases, sub-bases y capas asfálticas, con control de vibración de alta precisión.",
     specs: [
       { label: "Peso operativo", value: "12.700 kg" },
       { label: "Ancho de rodillo", value: "2,13 m" },
@@ -519,7 +519,7 @@ export const machines: Machine[] = [
     photo: MACHINE_PHOTO,
     suggestedRate: 110_000,
     publicDescription:
-      "Cargador de ruedas para descapote, cargue de material y patio — ciclos rápidos y gran capacidad de cucharón.",
+      "Cargador de ruedas para descapote, cargue de material y patio, con ciclos rápidos y gran capacidad de cucharón.",
     specs: [
       { label: "Potencia", value: "179 kW (240 HP)" },
       { label: "Peso operativo", value: "18.500 kg" },
@@ -540,7 +540,7 @@ export const machines: Machine[] = [
     photo: MACHINE_PHOTO,
     suggestedRate: 100_000,
     publicDescription:
-      "Excavadora compacta de orugas, ágil en espacios reducidos — zanjeo, redes y obra urbana.",
+      "Excavadora compacta de orugas, ágil en espacios reducidos: zanjeo, redes y obra urbana.",
     specs: [
       { label: "Potencia", value: "68 kW (91 HP)" },
       { label: "Peso operativo", value: "13.700 kg" },

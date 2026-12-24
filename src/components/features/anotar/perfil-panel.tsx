@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
-import { ChevronRight, Users } from "lucide-react";
+import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { PushSettings } from "@/components/features/avisos/push-settings";
-import { FormHeader } from "@/components/features/forms/form-kit";
+import { ListGroup, ListRow } from "@/components/shared/list";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { ROLE_LABEL } from "@/lib/excaval/data";
@@ -15,42 +14,29 @@ export function PerfilPanel() {
 
   return (
     <>
-      <FormHeader
-        title={me.name}
-        subtitle={me.role === "accountant" ? "Contador · Solo consulta" : ROLE_LABEL[me.role]}
-      />
-      <div className="flex flex-col gap-5 p-4">
+      <FormHeader title={me.name} subtitle={me.role === "accountant" ? "Contador, solo consulta" : ROLE_LABEL[me.role]} />
+      <FormBody ground>
+        <ListGroup>
+          <ListRow href="/resumen" title="Resumen del mes" sub="Descargar, imprimir o cerrar el mes" className="items-center" />
+        </ListGroup>
         <PushSettings />
-        <Link
-          href="/resumen"
-          className="flex min-h-12 items-center justify-between border border-border-control px-3 text-body font-semibold text-ink hover:bg-surface"
-        >
-          Resumen del mes <ChevronRight aria-hidden className="h-5 w-5" />
-        </Link>
         {me.role === "owner" && members.length > 0 ? (
-          <section aria-label="Usuarios de la empresa">
-            <h3 className="flex items-center gap-2 text-meta font-semibold text-text-2">
-              <Users aria-hidden className="h-4 w-4" /> Usuarios de la empresa
-            </h3>
-            <ul className="mt-2 divide-y divide-divider border border-border-control">
+          <div>
+            <ListGroup title="Quién puede entrar">
               {members.map((m) => (
-                <li key={`${m.name}-${m.role}`} className="flex min-h-12 items-center justify-between px-3 py-2">
-                  <span className="text-body font-semibold text-ink">{m.name}</span>
-                  <span className="text-meta text-text-2">
-                    {ROLE_LABEL[m.role]} · {m.active ? "Activo" : "Inactivo"}
-                  </span>
-                </li>
+                <ListRow
+                  key={`${m.name}-${m.role}`}
+                  title={m.name}
+                  sub={`${ROLE_LABEL[m.role]}${m.active ? "" : ", inactivo"}`}
+                  className="min-h-12"
+                />
               ))}
-            </ul>
-            <p className="mt-2 text-meta text-text-2">
-              Para crear o cambiar usuarios, pídeselo a quien administra el sistema.
-            </p>
-          </section>
+            </ListGroup>
+            <p className="mt-2 px-1 text-meta text-text-2">Para crear o cambiar usuarios, pídeselo a quien administra el sistema.</p>
+          </div>
         ) : null}
-        <div className="border border-ink bg-ink">
-          <LogoutButton variant="panel" />
-        </div>
-      </div>
+        <LogoutButton />
+      </FormBody>
     </>
   );
 }

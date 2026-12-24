@@ -1,18 +1,20 @@
+/** Con espacio que no se parte: "$" nunca queda solo al final de un renglón. */
 export function formatMoney(n: number): string {
-  return "$ " + Math.round(n).toLocaleString("es-CO");
+  return "$\u00a0" + Math.round(n).toLocaleString("es-CO");
 }
 
 export function formatMoneyShort(n: number): string {
   return (
-    "$ " +
+    "$\u00a0" +
     (n / 1e6).toLocaleString("es-CO", {
       minimumFractionDigits: 1,
       maximumFractionDigits: 1,
     }) +
-    " M"
+    "\u00a0M"
   );
 }
 
-export function formatExpense(n: number): string {
-  return "−" + formatMoney(n);
+/** "+ $ 100" o "− $ 100"; el cero va sin signo. */
+export function formatSigned(n: number): string {
+  return `${n > 0 ? "+\u00a0" : n < 0 ? "−\u00a0" : ""}${formatMoney(Math.abs(n))}`;
 }

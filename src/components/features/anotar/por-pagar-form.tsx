@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
+import { MES_CERRADO, useMonthClosed } from "@/lib/excaval/use-views";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { formatMoney } from "@/lib/excaval/money";
 import { addDays, today } from "@/lib/excaval/dates";
@@ -49,18 +50,19 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
     prefill?.partyId ? { id: prefill.partyId, name: prefill.partyName } : null
   );
   const [amount, setAmount] = useState(prefill?.amount ?? 0);
-  const [dueOn, setDueOn] = useState(prefill?.dueOn && prefill.dueOn >= today() ? prefill.dueOn : addDays(today(), 7));
+  const [dueOn, setDueOn] = useState(prefill?.dueOn ?? addDays(today(), 7));
   const [cat, setCat] = useState<ExpenseCat | null>(prefill?.cat ?? null);
   const [machine, setMachine] = useState(prefill?.machine ?? "—");
   const [concept, setConcept] = useState(prefill?.concept ?? "");
   const [repeat, setRepeat] = useState<RepeatChoice>(prefill?.frequency ?? "no");
   const [support, setSupport] = useState<SupportState>({ file: null, uploading: false });
+  const isClosed = useMonthClosed();
   const { saving, tried, submit: send } = useSubmit();
 
   const errors = {
     party: party ? null : "Elige a quién le debes pagar.",
     amount: amount > 0 ? null : "Escribe el valor a pagar.",
-    dueOn: dueOn ? null : "Elige la fecha de vencimiento.",
+    dueOn: !dueOn ? "Elige la fecha de vencimiento." : repeat === "no" && isClosed(dueOn) ? MES_CERRADO : null,
     cat: cat ? null : "Elige una categoría.",
   };
   const valid = Object.values(errors).every((e) => e === null) && !support.uploading;
@@ -111,7 +113,18 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
           <MoneyInput id={`${uid}-monto`} value={amount} onChange={setAmount} />
         </Field>
 
-        <Field label="¿Cuándo vence?" htmlFor={`${uid}-vence`} error={tried ? errors.dueOn : null}>
+        <Field
+          label="¿Cuándo vence?"
+          htmlFor={`${uid}-vence`}
+          error={tried ? errors.dueOn : null}
+          hint={
+            dueOn && dueOn < today()
+              ? repeat === "no"
+                ? "Esa fecha ya pasó: quedará como vencido."
+                : "Esa fecha ya pasó: también se anotarán las cuotas atrasadas desde ese día."
+              : undefined
+          }
+        >
           <DateShortcuts
             id={`${uid}-vence`}
             value={dueOn}
@@ -161,7 +174,7 @@ export function PorPagarForm({ onDone, prefill }: { onDone: () => void; prefill?
         </Field>
 
         <Field label="Foto de la factura o cuenta" optional hint="Puedes subirla después.">
-          <SupportPicker label="Tomar foto del soporte" value={support} onChange={setSupport} />
+          <SupportPicker label="Tomar foto de la cuenta" value={support} onChange={setSupport} />
         </Field>
       </FormBody>
       <SubmitBar saving={saving}

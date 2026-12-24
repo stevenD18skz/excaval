@@ -42,7 +42,7 @@ export const AVISO_GROUP_LABEL: Record<AvisoGroup, string> = {
   espera: "Esperan tu visto bueno",
   vencido: "Vencido",
   pronto: "Vence pronto",
-  soporte: "Gastos sin foto de soporte",
+  soporte: "Gastos sin foto del recibo",
 };
 
 const SOPORTE_DIAS = 30;
@@ -71,7 +71,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "aprobar",
         group: "espera",
         title: p.partyName || p.concept,
-        detail: `${p.concept} · ${formatMoney(p.remaining)} · ${dueLabel(p.dueOn, hoy)}`,
+        detail: [formatMoney(p.remaining), p.partyName ? p.concept : null, dueLabel(p.dueOn, hoy)].filter(Boolean).join(" · "),
         status: `Por aprobar · ${p.createdBy}`,
         tone: "warn",
         amount: p.remaining,
@@ -85,7 +85,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "revisar",
         group: "espera",
         title: r.partyName || r.concept,
-        detail: `${r.concept} · ${formatMoney(r.amount)}`,
+        detail: [formatMoney(r.amount), r.partyName ? r.concept : null].filter(Boolean).join(" · "),
         status: `Por revisar · ${r.recordedBy}`,
         tone: "info",
         amount: r.amount,
@@ -100,7 +100,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "rechazo",
         group: "espera",
         title: r.partyName || r.concept,
-        detail: `${r.concept} · ${formatMoney(r.amount)}`,
+        detail: [formatMoney(r.amount), r.partyName ? r.concept : null].filter(Boolean).join(" · "),
         status: `No aprobado · ${r.rejectedBy}`,
         tone: "danger",
         amount: r.amount,
@@ -119,7 +119,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       kind: "cobro",
       group: vencida ? "vencido" : "pronto",
       title: clientName.get(inv.clientId) ?? "Cliente",
-      detail: `${inv.concept} · falta ${formatMoney(inv.remaining)}`,
+      detail: `Falta ${formatMoney(inv.remaining)} · ${inv.concept}`,
       status: dueLabel(inv.dueOn, hoy),
       tone: vencida ? "danger" : "warn",
       amount: inv.remaining,
@@ -138,7 +138,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       kind: "pago",
       group: vencido ? "vencido" : "pronto",
       title: p.partyName || p.concept,
-      detail: `${p.concept} · ${formatMoney(p.remaining)}`,
+      detail: [formatMoney(p.remaining), p.partyName ? p.concept : null].filter(Boolean).join(" · "),
       status: p.awaitingApproval ? "Esperando aprobación de un socio" : dueLabel(p.dueOn, hoy),
       tone: vencido ? "danger" : "warn",
       amount: p.remaining,
@@ -159,7 +159,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       group: "soporte",
       title: e.desc,
       detail: `${formatShortDate(e.date)} · ${formatMoney(e.amount)}`,
-      status: "Sin soporte",
+      status: "Sin foto del recibo",
       tone: "danger",
       amount: e.amount,
       sortDate: e.date,
@@ -246,4 +246,9 @@ export function topAvisos(avisos: Aviso[], hoy: ISODate, n = 3): Aviso[] {
   const huecos = n - out.length;
   if (huecos > 0) out.push(...soporte.slice(0, out.length > 0 ? 1 : huecos));
   return out;
+}
+
+/** Lo que de verdad apura: el número rojo de la campana. Fotos y papeles a 30 días van en la lista, sin sumar. */
+export function countUrgentes(avisos: Aviso[]): number {
+  return avisos.filter((a) => a.group !== "soporte" && a.group !== "documentos").length;
 }

@@ -60,7 +60,7 @@ export function GastoForm({ onDone }: { onDone: () => void }) {
       <FormBody>
         <Field
           label="Foto del recibo"
-          hint={hasPhoto ? undefined : "Puedes guardar sin foto, pero quedará marcado Sin soporte."}
+          hint={hasPhoto ? undefined : "Si no la tienes, puedes subirla después."}
         >
           <SupportPicker label="Tomar foto del recibo" value={support} onChange={setSupport} big />
         </Field>

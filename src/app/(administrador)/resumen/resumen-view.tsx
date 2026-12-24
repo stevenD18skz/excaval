@@ -1,56 +1,49 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertTriangle,
-  Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  Clock3,
-  Download,
-  FolderArchive,
-  Lock,
-  LockOpen,
-  Printer,
-} from "lucide-react";
-import { MobileHeader } from "@/components/layout/mobile-header";
-import { DesktopTopbar } from "@/components/layout/desktop-topbar";
-import { Blueprint } from "@/components/shared/blueprint";
+import { AlertTriangle, Check, ChevronDown, Clock3, Download, FolderArchive, Lock, LockOpen, Printer } from "lucide-react";
+import { PageShell } from "@/components/layout/page-shell";
+import { Sign } from "@/components/layout/sign";
 import { CategoryIcon } from "@/components/shared/category-icon";
-import { Money } from "@/components/shared/money";
+import { FactList } from "@/components/shared/detail";
+import { ListGroup, ListRow } from "@/components/shared/list";
+import { MonthStepper } from "@/components/shared/month-stepper";
 import { Segmented } from "@/components/shared/segmented";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { usePanel } from "@/components/features/anotar/panel-context";
-import { ViewSupportButton } from "@/components/features/anotar/support-buttons";
 import { showActionToast } from "@/components/layout/action-toast";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
-import { computeMonth, payrollStatus, porCobrar, sumAmounts } from "@/lib/excaval/aggregates";
-import { capitalize, formatLongDate, formatShortDate, monthKey, monthName, shiftMonth, today } from "@/lib/excaval/dates";
-import { formatMoney } from "@/lib/excaval/money";
+import { balanceLabel, computeMonth, payrollStatus, porCobrar, sumAmounts } from "@/lib/excaval/aggregates";
+import { capitalize, formatLongDate, formatShortDate, monthKey, monthName, parseMonth, shiftMonth, today } from "@/lib/excaval/dates";
+import { formatMoney, formatSigned } from "@/lib/excaval/money";
 import { useInvoiceViews } from "@/lib/excaval/use-views";
-import { EXPENSE_CAT_META, type ExpenseCat } from "@/lib/excaval/types";
-import { cn } from "@/lib/utils";
+import { EXPENSE_CAT_META, type Expense, type ExpenseCat } from "@/lib/excaval/types";
+import { useUrlParams } from "@/lib/excaval/use-url-params";
+import { cn, plural } from "@/lib/utils";
 
 type Filtro = "todos" | "entradas" | "salidas";
 
 const bogotaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota", year: "numeric", month: "2-digit", day: "2-digit" });
 const fecha = (ts: string) => formatLongDate(bogotaDay.format(new Date(ts)));
 
+/** Categoría, concepto y placa, sin repetir lo que otro ya dice ("Parqueadero · EX-01", no "Parqueadero · Parqueadero · EX-01 · EX-01"). */
+function detalleGasto(e: Expense): string {
+  const label = EXPENSE_CAT_META[e.cat].label;
+  const concepto = e.partyName ? e.desc : "";
+  const partes = concepto.startsWith(label) ? [concepto] : [label, concepto];
+  if (e.machine !== "—" && !partes.join(" ").includes(e.machine) && !e.desc.includes(e.machine)) partes.push(e.machine);
+  return partes.filter(Boolean).join(" · ");
+}
+
 /** Resumen mensual (agy Fase 4 §2–4): para el contador, imprimible y con descargas. */
 export function ResumenView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+  const { params, set } = useUrlParams("/resumen");
   const hoy = today();
   const actual = monthKey(hoy);
-  const pedido = searchParams.get("mes");
-  const mes = pedido && /^\d{4}-\d{2}$/.test(pedido) && pedido <= actual ? pedido : actual;
+  const mes = parseMonth(params.get("mes"), actual);
   const label = `${capitalize(monthName(mes))} ${mes.slice(0, 4)}`;
   const mesNombre = monthName(mes);
 
@@ -77,12 +70,7 @@ export function ResumenView() {
   const terminado = mes < actual;
   const estado = mes === actual ? "curso" : cerrado ? "cerrado" : "abierto";
 
-  function setMes(next: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (next === actual) params.delete("mes");
-    else params.set("mes", next);
-    router.push(params.size ? `/resumen?${params}` : "/resumen");
-  }
+  const setMes = (next: string) => set({ mes: next === actual ? null : next });
 
   // ── Pendientes del mes ──
   const gastosMes = m.expenses;
@@ -123,8 +111,8 @@ export function ResumenView() {
         who: inv ? (clientName.get(inv.clientId) ?? "Cliente") : "Cobro",
         what: inv ? `Factura ${inv.reference} · ${inv.concept}` : "Cobro",
         amount: p.amount,
-        obligationId: p.invoiceId,
-        photo: inv?.photo ?? false,
+        sinSoporte: false,
+        href: `/cobros?factura=${p.invoiceId}`,
       };
     }),
     ...gastosMes.map((e) => ({
@@ -132,10 +120,10 @@ export function ResumenView() {
       kind: "salida" as const,
       date: e.date,
       who: e.partyName || e.desc,
-      what: `${EXPENSE_CAT_META[e.cat].label}${e.partyName ? ` · ${e.desc}` : ""}${e.machine !== "—" ? ` · ${e.machine}` : ""}`,
+      what: detalleGasto(e),
       amount: e.amount,
-      obligationId: e.obligationId,
-      photo: e.photo,
+      sinSoporte: !e.photo && e.cat !== "SUELDO",
+      expenseId: e.id,
     })),
   ]
     .filter((x) => filtro === "todos" || (filtro === "entradas" ? x.kind === "entrada" : x.kind === "salida"))
@@ -148,299 +136,192 @@ export function ResumenView() {
   ).size;
 
   const vacio = totalMov === 0 && facturasMes.length === 0;
-  const Mes = capitalize(mesNombre);
-  const balanceLabel =
-    m.entro === 0 && m.salio === 0
-      ? `${label}: todavía no hay movimientos`
-      : m.balance > 0
-        ? `${label}: entró más de lo que salió`
-        : m.balance < 0
-          ? `${label}: salió más de lo que entró`
-          : `${label}: entró lo mismo que salió`;
-
-  const selector = (
-    <div className="flex items-center justify-between gap-2 border border-divider print:hidden">
-      <Button type="button" variant="ghost" size="icon" aria-label="Mes anterior" onClick={() => setMes(shiftMonth(mes, -1))}>
-        <ChevronLeft aria-hidden />
-      </Button>
-      <span className="flex flex-wrap items-center justify-center gap-2 text-body font-semibold text-ink">
-        {label}
-        {estado === "curso" ? (
-          <StatusBadge tone="available" icon={Clock3}>
-            En curso
-          </StatusBadge>
-        ) : estado === "cerrado" ? (
-          <StatusBadge tone="working" icon={Lock}>
-            Mes cerrado
-          </StatusBadge>
-        ) : (
-          <StatusBadge tone="off" icon={LockOpen}>
-            Abierto
-          </StatusBadge>
-        )}
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Mes siguiente"
-        disabled={mes >= actual}
-        onClick={() => setMes(shiftMonth(mes, 1))}
-      >
-        <ChevronRight aria-hidden />
-      </Button>
-    </div>
-  );
+  const frase = m.entro === 0 && m.salio === 0 ? `${label}, sin movimientos` : balanceLabel(m);
+  const estadoMes =
+    estado === "curso"
+      ? ({ tone: "available", icon: Clock3, text: "En curso" } as const)
+      : estado === "cerrado"
+        ? ({ tone: "working", icon: Lock, text: "Mes cerrado" } as const)
+        : ({ tone: "off", icon: LockOpen, text: "Abierto" } as const);
+  const visibles = verTodos ? movimientos.length : 10;
 
   const descargas = vacio ? null : (
-    <div className="flex flex-col gap-2 print:hidden sm:grid sm:grid-cols-3">
-      <a
-        href={`/api/exportar?mes=${mes}&tipo=csv`}
-        onClick={() => showActionToast(`Descargando EXCAVAL-movimientos-${mes}.csv.`)}
-        className={cn(buttonVariants({ variant: me.role === "accountant" ? "default" : "outline" }))}
-      >
-        <Download aria-hidden /> Descargar Excel
-      </a>
-      {soportesMes > 0 ? (
+    <section className="print:hidden">
+      <h2 className="mb-2 px-1 text-section font-bold text-ink">Descargar {mesNombre}</h2>
+      <div className="grid gap-2 sm:grid-cols-2">
         <a
-          href={`/api/exportar?mes=${mes}&tipo=zip`}
-          onClick={() => showActionToast(`Preparando EXCAVAL-soportes-${mes}.zip. Puede tardar un poco.`)}
-          className={cn(buttonVariants({ variant: "outline" }))}
+          href={`/api/exportar?mes=${mes}&tipo=csv`}
+          onClick={() => showActionToast(`Descargando los movimientos de ${mesNombre}.`)}
+          className={cn(buttonVariants({ variant: me.role === "accountant" ? "default" : "outline" }))}
         >
-          <FolderArchive aria-hidden /> Descargar soportes ({soportesMes})
+          <Download aria-hidden /> Movimientos en Excel
         </a>
-      ) : (
-        <p className="flex min-h-12 items-center text-meta text-text-2">No hay fotos ni PDF de soportes en este mes.</p>
-      )}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          showActionToast("Elige Guardar como PDF en la pantalla de impresión.");
-          setTimeout(() => window.print(), 300);
-        }}
-      >
-        <Printer aria-hidden /> Imprimir o guardar PDF
-      </Button>
-    </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            showActionToast("Elige Guardar como PDF en la pantalla de impresión.");
+            setTimeout(() => window.print(), 300);
+          }}
+        >
+          <Printer aria-hidden /> Imprimir o PDF
+        </Button>
+        {soportesMes > 0 ? (
+          <a
+            href={`/api/exportar?mes=${mes}&tipo=zip`}
+            onClick={() => showActionToast("Preparando las fotos. Puede tardar un poco.")}
+            className={cn(buttonVariants({ variant: "outline" }), "sm:col-span-2")}
+          >
+            <FolderArchive aria-hidden /> Fotos de los recibos ({soportesMes})
+          </a>
+        ) : null}
+      </div>
+      {soportesMes === 0 ? <p className="mt-2 px-1 text-meta text-text-2">Este mes no tiene fotos de recibos.</p> : null}
+    </section>
   );
 
   const pendientes =
     sinSoporte.length + porRevisar.length + porAprobar.length > 0 ? (
-      <section aria-label="Pendientes del mes" className="border-2 border-status-available-border bg-status-available-bg p-3">
-        <h2 className="text-meta font-semibold text-ink">Pendientes de {mesNombre}</h2>
-        <ul className="mt-1 flex flex-col gap-1 text-body text-ink">
-          {sinSoporte.length ? (
-            <li>
-              <Link href="/pagos?tab=gastos&cat=sin-soporte" className="underline underline-offset-4 print:no-underline">
-                {sinSoporte.length} gasto{sinSoporte.length === 1 ? "" : "s"} sin foto de soporte ({formatMoney(sumAmounts(sinSoporte))})
-              </Link>
-            </li>
-          ) : null}
-          {porRevisar.length ? (
-            <li>
-              {porRevisar.length} pago{porRevisar.length === 1 ? "" : "s"} de la secretaria por revisar
-            </li>
-          ) : null}
-          {porAprobar.length ? (
-            <li>
-              {porAprobar.length} pago{porAprobar.length === 1 ? "" : "s"} por aprobar que vencen en {mesNombre}
-            </li>
-          ) : null}
-        </ul>
-      </section>
+      <ListGroup title={`Falta por revisar en ${mesNombre}`}>
+        {sinSoporte.length ? (
+          <ListRow
+            href={`/pagos?tab=gastos&cat=sin-soporte&mes=${mes}`}
+            title={`${plural(sinSoporte.length, "gasto", "gastos")} sin foto del recibo`}
+            amount={formatMoney(sumAmounts(sinSoporte))}
+            className="items-center"
+          />
+        ) : null}
+        {porRevisar.length ? (
+          <ListRow
+            onClick={me.role === "owner" ? () => open({ kind: "aprobaciones" }) : undefined}
+            title={`${plural(porRevisar.length, "pago", "pagos")} de la secretaria por revisar`}
+            className="items-center"
+          />
+        ) : null}
+        {porAprobar.length ? (
+          <ListRow
+            onClick={me.role === "owner" ? () => open({ kind: "aprobaciones" }) : undefined}
+            title={`${plural(porAprobar.length, "pago", "pagos")} por aprobar`}
+            sub={`Vencen en ${mesNombre}`}
+            amount={formatMoney(porAprobar.reduce((a, p) => a + p.remaining, 0))}
+            className="items-center"
+          />
+        ) : null}
+      </ListGroup>
     ) : null;
 
-  const balance = (
-    <Blueprint tone="dark" className="bg-ink p-4 text-paper print:border-2 print:border-ink print:bg-paper print:text-ink">
-      <p className="text-body font-semibold text-accent-500 print:text-ink">{balanceLabel}</p>
-      <div className="tabular mt-1 font-heading text-hero font-bold">
-        {m.balance > 0 ? "+ " : m.balance < 0 ? "− " : ""}
-        <Money value={Math.abs(m.balance)} className="text-paper print:text-ink" />
-      </div>
-      <div className="mt-3 grid grid-cols-2 gap-3 border-t border-ink-line pt-3">
-        <div>
-          <p className="text-label font-semibold text-accent-500 print:text-ink">Entró</p>
-          <p className="tabular font-heading text-figure font-bold">
-            <Money value={m.entro} className="text-paper print:text-ink" />
-          </p>
-          <p className="text-meta text-text-on-dark print:text-ink">{m.pagosRecibidos} cobros</p>
-        </div>
-        <div>
-          <p className="text-label font-semibold text-accent-500 print:text-ink">Salió</p>
-          <p className="tabular font-heading text-figure font-bold">
-            <Money value={m.salio} className="text-paper print:text-ink" />
-          </p>
-          <p className="text-meta text-text-on-dark print:text-ink">{m.gastos} gastos y sueldos</p>
-        </div>
-      </div>
-      <p className="mt-3 text-meta text-text-on-dark print:text-ink">Base caja: cuenta solo la plata que entró o salió en {mesNombre}.</p>
-    </Blueprint>
-  );
-
   const facturacion = (
-    <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {[
-        { t: `Facturado en ${mesNombre}`, v: m.facturado, s: `${facturasMes.length} factura${facturasMes.length === 1 ? "" : "s"} emitida${facturasMes.length === 1 ? "" : "s"}` },
-        { t: `Cobrado en ${mesNombre}`, v: m.entro, s: `${pagosMes.length} abono${pagosMes.length === 1 ? "" : "s"}` },
-        { t: "Cartera pendiente hoy", v: cartera, s: `${conSaldo} factura${conSaldo === 1 ? "" : "s"} con saldo` },
-      ].map((b) => (
-        <div key={b.t} className="border border-divider p-3 break-inside-avoid">
-          <p className="text-label font-semibold text-text-2">{b.t}</p>
-          <p className="tabular font-heading text-figure font-bold text-ink">
-            <Money value={b.v} />
-          </p>
-          <p className="text-meta text-text-2">{b.s}</p>
-        </div>
-      ))}
-    </section>
+    <ListGroup title="Facturas">
+      <ListRow title={`Facturado en ${mesNombre}`} sub={plural(facturasMes.length, "factura nueva", "facturas nuevas")} amount={formatMoney(m.facturado)} />
+      <ListRow title={`Cobrado en ${mesNombre}`} sub={plural(pagosMes.length, "pago recibido", "pagos recibidos")} amount={formatMoney(m.entro)} />
+      <ListRow href="/cobros" title="Te deben hoy" sub={`${plural(conSaldo, "factura", "facturas")} con saldo`} amount={formatMoney(cartera)} />
+    </ListGroup>
   );
 
   const salidas =
     porCategoria.length === 0 ? null : (
-      <section className="break-inside-avoid">
-        <h2 className="text-meta font-semibold text-text-2">Salidas por categoría</h2>
-        <ul className="mt-2 border border-divider">
-          {porCategoria.map((c) => (
-            <li key={c.cat} className="flex min-h-14 items-center gap-3 border-b border-divider px-3 py-2 last:border-b-0">
-              <CategoryIcon kind={c.cat} className="print:hidden" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-body font-semibold text-ink">{EXPENSE_CAT_META[c.cat].label}</span>
-                <span className="block text-meta text-text-2">
-                  {c.count} registro{c.count === 1 ? "" : "s"} · {m.salio > 0 ? Math.round((c.amount / m.salio) * 100) : 0}%
-                </span>
-              </span>
-              <span className="tabular text-body font-semibold text-ink">{formatMoney(c.amount)}</span>
-            </li>
-          ))}
-          <li className="flex min-h-12 items-center justify-between border-t-2 border-ink px-3 font-bold text-ink">
-            <span className="text-body">Total salidas</span>
-            <span className="tabular text-body">{formatMoney(m.salio)}</span>
-          </li>
-        </ul>
-      </section>
+      <ListGroup title="En qué se gastó" meta={formatMoney(m.salio)}>
+        {porCategoria.map((c) => (
+          <ListRow
+            key={c.cat}
+            href={c.cat === "SUELDO" ? `/pagos?tab=nomina&q=${mes}-${q2.some((p) => p.paid) ? "Q2" : "Q1"}` : `/pagos?tab=gastos&mes=${mes}&cat=${c.cat}`}
+            leading={<CategoryIcon kind={c.cat} className="print:hidden" />}
+            title={EXPENSE_CAT_META[c.cat].label}
+            sub={`${plural(c.count, "registro", "registros")}, ${m.salio > 0 ? Math.round((c.amount / m.salio) * 100) : 0}%`}
+            amount={formatMoney(c.amount)}
+          />
+        ))}
+      </ListGroup>
     );
 
   const nomina =
     payroll.length === 0 ? null : (
-      <section className="break-inside-avoid">
-        <h2 className="text-meta font-semibold text-text-2">Nómina de {mesNombre}</h2>
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {[
-            { t: "1ra quincena", q: q1 },
-            { t: "2da quincena", q: q2 },
-          ].map(({ t, q }) => (
-            <div key={t} className="border border-divider p-3">
-              <p className="text-label font-semibold text-text-2">{t}</p>
-              <p className="tabular text-body font-bold text-ink">{formatMoney(pagadoQ(q))}</p>
-              <p className="text-meta text-text-2">
-                Pagados {q.filter((p) => p.paid).length} de {q.length}
-              </p>
-            </div>
-          ))}
-          <div className="border border-ink p-3">
-            <p className="text-label font-semibold text-text-2">Total nómina</p>
-            <p className="tabular text-body font-bold text-ink">{formatMoney(pagadoQ(q1) + pagadoQ(q2))}</p>
-          </div>
-        </div>
-        <Button
-          type="button"
-          variant="ghost"
-          className="mt-2 print:hidden"
-          aria-expanded={nominaAbierta}
-          onClick={() => setNominaAbierta((v) => !v)}
-        >
-          <ChevronDown aria-hidden className={cn("transition-transform", nominaAbierta && "rotate-180")} />
-          Ver detalle por operario
-        </Button>
-        <table className={cn("mt-2 w-full border border-divider text-left text-meta", !nominaAbierta && "hidden print:table")}>
-          <thead>
-            <tr className="border-b border-divider">
-              <th className="p-2 font-semibold">Operario</th>
-              <th className="p-2 text-right font-semibold">1ra</th>
-              <th className="p-2 text-right font-semibold">2da</th>
-              <th className="p-2 text-right font-semibold">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            {payroll.map((p) => {
-              const a = q1.find((x) => x.id === p.id)?.paid ? p.amount : 0;
-              const b = q2.find((x) => x.id === p.id)?.paid ? p.amount : 0;
-              return (
-                <tr key={p.id} className="border-b border-divider last:border-b-0">
-                  <td className="p-2">{p.name}</td>
-                  <td className="tabular p-2 text-right">{a ? formatMoney(a) : "—"}</td>
-                  <td className="tabular p-2 text-right">{b ? formatMoney(b) : "—"}</td>
-                  <td className="tabular p-2 text-right font-semibold">{formatMoney(a + b)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </section>
+      <ListGroup title="Nómina" meta={formatMoney(pagadoQ(q1) + pagadoQ(q2))}>
+        {[
+          { t: "Primera quincena", q: q1 },
+          { t: "Segunda quincena", q: q2 },
+        ].map(({ t, q }) => (
+          <ListRow key={t} title={t} sub={`Pagados ${q.filter((p) => p.paid).length} de ${q.length}`} amount={formatMoney(pagadoQ(q))} />
+        ))}
+        <li className="print:hidden">
+          <button
+            type="button"
+            aria-expanded={nominaAbierta}
+            onClick={() => setNominaAbierta((v) => !v)}
+            className="focus-inset flex min-h-14 w-full items-center justify-between px-4 text-body font-semibold text-ink hover:bg-surface"
+          >
+            Ver por operario
+            <ChevronDown aria-hidden className={cn("h-5 w-5 transition-transform duration-150", nominaAbierta && "rotate-180")} />
+          </button>
+        </li>
+        {payroll.map((p) => {
+          const pagado = [q1, q2].map((q) => (q.find((x) => x.id === p.id)?.paid ? p.amount : 0));
+          return (
+            <ListRow
+              key={p.id}
+              itemClassName={nominaAbierta ? undefined : "hidden print:list-item"}
+              title={p.name}
+              sub={`Primera: ${pagado[0] ? "pagada" : "sin pagar"}. Segunda: ${pagado[1] ? "pagada" : "sin pagar"}.`}
+              amount={formatMoney(pagado[0] + pagado[1])}
+            />
+          );
+        })}
+      </ListGroup>
     );
 
-  const visibles = verTodos ? movimientos : movimientos.slice(0, 20);
   const movs =
     totalMov === 0 ? null : (
-      <section>
-        <h2 className="text-meta font-semibold text-text-2">Movimientos de {mesNombre}</h2>
-        <div className="mt-2 print:hidden">
+      <section className="flex flex-col gap-3">
+        <h2 className="break-after-avoid px-1 text-section font-bold text-ink">Todo lo que se movió en {mesNombre}</h2>
+        <div className="print:hidden">
           <Segmented
             label="Filtrar movimientos"
             value={filtro}
             onChange={(v) => setFiltro(v as Filtro)}
             options={[
-              { value: "todos", label: "Todos", count: totalMov },
-              { value: "entradas", label: "Entradas", count: pagosMes.length },
-              { value: "salidas", label: "Salidas", count: gastosMes.length },
+              { value: "todos", label: "Todo" },
+              { value: "entradas", label: "Entró" },
+              { value: "salidas", label: "Salió" },
             ]}
           />
         </div>
-        <ul className="mt-2 flex flex-col gap-2">
+        <ListGroup>
           {movimientos.map((x, i) => (
-            <li
+            <ListRow
               key={x.key}
-              className={cn("flex flex-col gap-1 border border-divider p-3 break-inside-avoid", !visibles.includes(x) && "hidden print:flex", i >= 20 && !verTodos && "hidden print:flex")}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <span className="min-w-0">
-                  <span className="flex flex-wrap items-center gap-2 text-body font-semibold text-ink">
-                    {formatShortDate(x.date)} ·{" "}
-                    <StatusBadge tone={x.kind === "entrada" ? "working" : "off"}>{x.kind === "entrada" ? "Entrada" : "Salida"}</StatusBadge>
-                    {x.who}
-                  </span>
-                  <span className="block text-meta text-text-2">{x.what}</span>
-                </span>
-                <span className={cn("tabular shrink-0 text-body font-semibold", x.kind === "entrada" ? "text-status-working-text" : "text-ink")}>
-                  {x.kind === "entrada" ? "+" : "−"} {formatMoney(x.amount)}
-                </span>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 print:hidden">
-                {x.photo ? (
-                  <ViewSupportButton obligationId={x.obligationId} />
-                ) : x.kind === "salida" ? (
-                  <StatusBadge tone="maintenance">Sin soporte</StatusBadge>
-                ) : null}
-              </div>
-            </li>
+              itemClassName={i >= visibles ? "hidden print:list-item" : undefined}
+              href={"href" in x ? x.href : undefined}
+              onClick={"expenseId" in x ? () => open({ kind: "gasto-ver", expenseId: x.expenseId }) : undefined}
+              title={x.who}
+              sub={x.what}
+              note={x.sinSoporte ? `${capitalize(formatShortDate(x.date))}, sin foto del recibo` : capitalize(formatShortDate(x.date))}
+              noteTone={x.sinSoporte ? "danger" : "plain"}
+              amount={formatSigned(x.kind === "entrada" ? x.amount : -x.amount)}
+              amountClassName={x.kind === "entrada" ? "text-status-working-text" : undefined}
+            />
           ))}
-        </ul>
-        {!verTodos && movimientos.length > 20 ? (
-          <Button type="button" variant="outline" className="mt-2 w-full print:hidden" onClick={() => setVerTodos(true)}>
-            Ver todos los {movimientos.length} movimientos
-          </Button>
-        ) : null}
+          {movimientos.length > visibles ? (
+            <li className="print:hidden">
+              <button
+                type="button"
+                onClick={() => setVerTodos(true)}
+                className="focus-inset min-h-14 w-full px-4 text-left text-body font-semibold text-ink underline underline-offset-4 hover:bg-surface"
+              >
+                Ver los {movimientos.length} movimientos
+              </button>
+            </li>
+          ) : null}
+        </ListGroup>
       </section>
     );
 
   const cierre = (() => {
     if (estado === "curso") {
       return me.role === "owner" ? (
-        <section id="cierre-de-mes" className="flex items-start gap-3 border border-divider bg-surface p-4 print:hidden">
+        <section id="cierre-de-mes" className="flex items-start gap-3 rounded-lg bg-paper p-4 print:hidden">
           <Clock3 aria-hidden className="h-6 w-6 shrink-0" />
           <div>
-            <h2 className="text-section font-semibold text-ink">Cierre de {mesNombre}</h2>
+            <h2 className="text-section font-bold text-ink">Cierre de {mesNombre}</h2>
             <p className="text-body text-text-2">Podrás cerrar {mesNombre} a partir del 1 de {monthName(shiftMonth(mes, 1))}.</p>
           </div>
         </section>
@@ -448,8 +329,8 @@ export function ResumenView() {
     }
     if (cerrado && closure) {
       return (
-        <section id="cierre-de-mes" className="flex flex-col gap-2 border border-status-working bg-status-working-bg p-4">
-          <h2 className="flex items-center gap-2 text-section font-semibold text-ink">
+        <section id="cierre-de-mes" className="flex flex-col gap-2 rounded-lg bg-status-working-bg p-4">
+          <h2 className="flex items-center gap-2 text-section font-bold text-ink">
             <Lock aria-hidden className="h-5 w-5" /> {label} está cerrado
           </h2>
           <p className="text-body text-ink">
@@ -467,52 +348,45 @@ export function ResumenView() {
     if (me.role !== "owner" || !terminado) return null;
     const bloqueado = porRevisar.length > 0;
     return (
-      <section id="cierre-de-mes" className="flex flex-col gap-3 border-2 border-ink p-4 print:hidden">
-        <h2 className="text-section font-semibold text-ink">Cerrar {label}</h2>
+      <section id="cierre-de-mes" className="flex flex-col gap-3 rounded-lg bg-paper p-4 print:hidden">
+        <h2 className="text-section font-bold text-ink">Cerrar {label}</h2>
         <p className="text-body text-ink">
-          Entró {formatMoney(m.entro)} · Salió {formatMoney(m.salio)} · {totalMov} movimientos
+          Entró {formatMoney(m.entro)}, salió {formatMoney(m.salio)} en {totalMov} movimientos.
         </p>
         {closure?.reopenedAt ? (
           <p className="text-meta text-text-2">
             Reabierto por {closure.reopenedBy} el {fecha(closure.reopenedAt)}: {closure.reopenReason}
           </p>
         ) : null}
-        {sinSoporte.length ? (
-          <p className="flex items-start gap-2 text-body text-ink">
-            <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-status-maintenance-text" />
-            <span>
-              {sinSoporte.length} gasto{sinSoporte.length === 1 ? "" : "s"} sin foto de soporte ({formatMoney(sumAmounts(sinSoporte))}).{" "}
-              <Link href="/pagos?tab=gastos&cat=sin-soporte" className="font-semibold underline underline-offset-4">
-                Ver gastos sin soporte
-              </Link>
-            </span>
-          </p>
-        ) : null}
         {bloqueado ? (
-          <div className="flex flex-col gap-2 border-2 border-status-available-border bg-status-available-bg p-3">
-            <p className="flex items-start gap-2 text-body text-ink">
-              <ClipboardCheck aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
-              {porRevisar.length} pago{porRevisar.length === 1 ? "" : "s"} de la secretaria sin revisar. Revísalos antes de cerrar.
+          <div className="flex flex-col gap-3 rounded-lg bg-status-available-bg p-4">
+            <p className="text-body text-ink">
+              Antes de cerrar, revisa {plural(porRevisar.length, "pago", "pagos")} de la secretaria.
             </p>
             <Button type="button" onClick={() => open({ kind: "aprobaciones" })}>
-              Revisar los {porRevisar.length} pago{porRevisar.length === 1 ? "" : "s"}
+              Revisar pagos
             </Button>
           </div>
-        ) : sinSoporte.length === 0 ? (
-          <p className="flex items-center gap-2 text-body text-status-working-text">
-            <Check aria-hidden className="h-5 w-5" /> Todo listo: todos los gastos tienen soporte y no hay pagos por revisar.
+        ) : sinSoporte.length ? (
+          <p className="flex items-start gap-2 text-body text-ink">
+            <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-status-maintenance-text" />
+            {plural(sinSoporte.length, "gasto sigue", "gastos siguen")} sin foto del recibo. Puedes cerrar igual.
           </p>
-        ) : null}
+        ) : (
+          <p className="flex items-center gap-2 text-body font-semibold text-status-working-text">
+            <Check aria-hidden className="h-5 w-5" /> Todo listo para cerrar.
+          </p>
+        )}
         <p className="text-meta text-text-2">Al cerrar el mes, nadie podrá agregar ni cambiar movimientos con fecha de {mesNombre}.</p>
         {confirmando ? (
-          <div className="flex flex-col gap-2 border border-ink p-3">
-            <p className="text-body font-semibold text-ink">¿Cerrar {label}?</p>
+          <div className="flex flex-col gap-2 border-t border-divider pt-3">
+            <p className="text-section font-bold text-ink">¿Cerrar {label}?</p>
             <p className="text-body text-ink">Nadie podrá anotar ni anular pagos en {mesNombre} hasta que un socio lo reabra.</p>
             <div className="flex flex-col-reverse gap-2 sm:grid sm:grid-cols-2">
-              <Button type="button" variant="outline" onClick={() => setConfirmando(false)}>
+              <Button type="button" variant="outline" className="min-h-14" onClick={() => setConfirmando(false)}>
                 Cancelar
               </Button>
-              <Button type="button" onClick={() => void actions.closeMonth(mes, label, () => setConfirmando(false))}>
+              <Button type="button" size="lg" onClick={() => void actions.closeMonth(mes, label, () => setConfirmando(false))}>
                 Sí, cerrar {label}
               </Button>
             </div>
@@ -526,52 +400,73 @@ export function ResumenView() {
     );
   })();
 
-  const contenido = (
-    <div className="flex flex-col gap-5">
+  return (
+    <PageShell
+      title="Resumen"
+      sign={
+        <Sign
+          label={frase}
+          value={formatSigned(m.balance)}
+          rows={[
+            { label: "Entró", value: formatMoney(m.entro) },
+            { label: "Salió", value: formatMoney(m.salio) },
+          ]}
+        />
+      }
+    >
       <div className="hidden print:block">
-        <p className="font-heading text-figure font-bold">EXCAVAL · Resumen mensual de {label}</p>
+        <p className="text-figure font-bold">EXCAVAL, resumen de {mesNombre} de {mes.slice(0, 4)}</p>
         <p className="text-meta">
-          {cerrado && closure ? `Mes cerrado por ${closure.closedBy} el ${fecha(closure.closedAt)}` : "Borrador: mes abierto"} · Generado el{" "}
-          {formatLongDate(hoy)} por {me.name}
+          {cerrado && closure ? `Mes cerrado por ${closure.closedBy} el ${fecha(closure.closedAt)}` : "Borrador: mes abierto"}. Generado el{" "}
+          {formatLongDate(hoy)} por {me.name}.
         </p>
+        <FactList
+          items={[
+            { label: "Entró", value: formatMoney(m.entro) },
+            { label: "Salió", value: formatMoney(m.salio) },
+            { label: frase, value: formatSigned(m.balance) },
+          ]}
+        />
       </div>
-      {selector}
+      <MonthStepper
+        label={
+          <>
+            {label}
+            <StatusBadge tone={estadoMes.tone} icon={estadoMes.icon}>
+              {estadoMes.text}
+            </StatusBadge>
+          </>
+        }
+        prevLabel="Mes anterior"
+        nextLabel="Mes siguiente"
+        onPrev={() => setMes(shiftMonth(mes, -1))}
+        onNext={() => setMes(shiftMonth(mes, 1))}
+        nextDisabled={mes >= actual}
+      />
       {estado === "abierto" && me.role === "owner" ? (
-        <a href="#cierre-de-mes" className="text-meta font-semibold underline underline-offset-4 print:hidden">
-          Este mes ya terminó y sigue abierto.
+        <a href="#cierre-de-mes" className="-my-3 inline-flex min-h-12 items-center px-1 text-body font-semibold underline underline-offset-4 print:hidden">
+          {capitalize(mesNombre)} ya terminó. Ciérralo cuando esté revisado.
         </a>
       ) : null}
       {vacio ? (
         <EmptyState title={`No hay movimientos en ${label}`} text="Todavía no se anotaron cobros ni gastos en este mes." />
       ) : (
-        <>
-          {descargas}
-          {pendientes}
-          {balance}
-          {facturacion}
-          {salidas}
-          {nomina}
-          {movs}
-        </>
-      )}
-      {cierre}
-    </div>
-  );
-
-  return (
-    <>
-      <div className="lg:hidden print:block">
-        <div className="print:hidden">
-          <MobileHeader title="Resumen del mes" meta={Mes} />
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start print:flex">
+          <div className="flex flex-col gap-6">
+            {me.role === "accountant" ? descargas : null}
+            {pendientes}
+            {facturacion}
+            {salidas}
+            {nomina}
+          </div>
+          <div className="flex flex-col gap-6">
+            {movs}
+            {me.role === "accountant" ? null : descargas}
+          </div>
         </div>
-        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px] print:p-0">{contenido}</main>
-      </div>
-      <div className="hidden lg:flex lg:flex-1 lg:flex-col print:hidden">
-        <DesktopTopbar title="Resumen del mes" />
-        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
-          <div className="mx-auto max-w-[900px]">{contenido}</div>
-        </main>
-      </div>
-    </>
+      )}
+      <p className="px-1 text-meta text-text-2">Cuenta solo la plata que entró o salió en {mesNombre}. No es el saldo del banco.</p>
+      {cierre}
+    </PageShell>
   );
 }

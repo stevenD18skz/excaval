@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { showActionToast, showErrorToast } from "@/components/layout/action-toast";
 import {
-  addAbono,
   approveObligation,
   addMachineDocument,
   recordMeterReading,
@@ -122,21 +121,6 @@ export function useExcavalActions() {
         });
       },
 
-      addAbono(invoiceId: string, amount: number, note?: string) {
-        if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
-        return perform({
-          key: `abono:${invoiceId}`,
-          call: () => addAbono(invoiceId, amount, note, requestId),
-          onSuccess: ({ paymentId }, id) =>
-            showActionToast(
-              `Abono de ${formatMoney(amount)} anotado. Saldo actualizado.`,
-              (t) => undoPaymentNow(paymentId, t),
-              id
-            ),
-        });
-      },
-
       addExpense(input: NewExpenseInput, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
         const requestId = newRequestId();
@@ -149,7 +133,7 @@ export function useExcavalActions() {
             showActionToast(
               me.role === "secretary"
                 ? `Gasto de ${formatMoney(amount)} guardado. Quedó por revisar por un socio.`
-                : `Gasto de ${formatMoney(amount)} guardado${hasPhoto ? "" : " sin soporte"}.`,
+                : `Gasto de ${formatMoney(amount)} guardado${hasPhoto ? "" : " sin foto"}.`,
               (t) => undoExpenseNow(expenseId, t),
               id
             );
@@ -517,7 +501,7 @@ export function useExcavalActions() {
         return perform({
           key: `soporte:${obligationId}`,
           call: () => attachSupport(obligationId, support),
-          onSuccess: (_, id) => showActionToast("Foto del soporte guardada.", undefined, id),
+          onSuccess: (_, id) => showActionToast("Foto guardada.", undefined, id),
         });
       },
     };

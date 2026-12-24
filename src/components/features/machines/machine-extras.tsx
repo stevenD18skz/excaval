@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { AlertTriangle, Camera, ChevronDown, ChevronUp, Clock3, FileText, Gauge, Loader2, Plus, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Segmented } from "@/components/shared/segmented";
+import { DetailFigure, FactList } from "@/components/shared/detail";
+import { ListGroup, ListRow } from "@/components/shared/list";
+import { Plate } from "@/components/shared/plate";
+import { ProgressBar } from "@/components/shared/progress-bar";
 import { StatusBadge, type StatusTone } from "@/components/shared/status-badge";
 import { SectionLabel } from "@/components/shared/section-label";
 import { showErrorToast } from "@/components/layout/action-toast";
@@ -15,7 +18,7 @@ import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
 import { machineFileUrl } from "@/lib/excaval/actions";
 import { capitalize, daysBetween, formatShortDate, monthKey, monthName, today } from "@/lib/excaval/dates";
-import { formatMoney } from "@/lib/excaval/money";
+import { formatSigned, formatMoney } from "@/lib/excaval/money";
 import { hourStats, periodRange, type Periodo } from "@/lib/excaval/rendimiento";
 import { INCIDENT_LABEL, type Machine, type MachineDocument } from "@/lib/excaval/types";
 
@@ -82,99 +85,46 @@ export function PerHourBlock({ machine }: { machine: Machine }) {
         ]}
       />
       {s.perUnit !== null ? (
-        <div className="bg-ink p-4 text-paper">
-          <span className="text-label font-semibold text-accent-500">
-            {s.perUnit >= 0 ? "Dejó" : "Perdió"} {porUnidad} {periodoTxt}
-          </span>
-          <div className="tabular font-heading text-title font-bold">
-            {s.perUnit >= 0 ? "+ " : "− "}
-            {formatMoney(Math.abs(s.perUnit))} / {unit}
-          </div>
-          <div className="text-meta text-text-on-dark">
-            Trabajó {fmt(s.worked!)} {unit} {periodoTxt} · Total:{" "}
-            <span className="whitespace-nowrap">
-              {s.neta >= 0 ? "+ " : "− "}
-              {formatMoney(Math.abs(s.neta))}
-            </span>
-          </div>
-        </div>
+        <DetailFigure
+          label={`${s.perUnit >= 0 ? "Dejó" : "Perdió"} ${porUnidad} ${periodoTxt}`}
+          value={formatSigned(s.perUnit)}
+          sub={`En total ${s.neta >= 0 ? "dejó" : "perdió"} ${formatMoney(Math.abs(s.neta))}`}
+        />
       ) : (
         <>
-          <div className="bg-ink p-4 text-paper">
-            <span className="text-label font-semibold text-accent-500">
-              {s.neta >= 0 ? "Facturó más de lo que gastó" : "Gastó más de lo que facturó"} {periodoTxt}
-            </span>
-            <div className="tabular font-heading text-title font-bold">
-              {s.neta >= 0 ? "+ " : "− "}
-              {formatMoney(Math.abs(s.neta))}
-            </div>
-            <div className="text-meta text-text-on-dark">
-              Facturó {formatMoney(s.ingresos)} · Gastó {formatMoney(s.egresos)}
-            </div>
-          </div>
-          <div className="border-2 border-status-available-border bg-status-available-bg p-3">
-            {s.worked === 0 ? (
-              <>
-                <p className="text-body font-semibold text-ink">Sin avance {periodoTxt} (0 {unit})</p>
-                <p className="text-meta text-ink">El {nombreMedidor} no se movió: no hay {unit === "km" ? "kilómetros" : "horas"} para repartir.</p>
-              </>
-            ) : (
-              <>
-                <p className="text-body font-semibold text-ink">
-                  Faltan lecturas del {nombreMedidor} {periodoTxt}
-                </p>
-                <p className="text-meta text-ink">
-                  {s.from !== null || todas.some((r) => r.date < start)
-                    ? `Anota la lectura de hoy para ver cuánto deja ${porUnidad}.`
-                    : `Anota al menos dos lecturas para ver cuánto deja ${porUnidad}.`}
-                </p>
-              </>
-            )}
-            {canWrite(role) ? (
-              <Button type="button" className="mt-2" onClick={() => open({ kind: "horometro", code: machine.code })}>
-                <Gauge aria-hidden /> Anotar {nombreMedidor} ahora
-              </Button>
-            ) : null}
+          <DetailFigure
+            label={`${s.neta >= 0 ? "Facturó más de lo que gastó" : "Gastó más de lo que facturó"} ${periodoTxt}`}
+            value={formatSigned(s.neta)}
+            sub={`Facturó ${formatMoney(s.ingresos)} · Gastó ${formatMoney(s.egresos)}`}
+          />
+          <div className="rounded-lg bg-status-available-bg p-4 text-ink">
+            <p className="text-body font-bold">
+              {s.worked === 0 ? `Sin avance ${periodoTxt} (0 ${unit})` : `Faltan lecturas del ${nombreMedidor} ${periodoTxt}`}
+            </p>
+            <p className="text-meta">
+              {s.worked === 0
+                ? `El ${nombreMedidor} no se movió: no hay ${unit === "km" ? "kilómetros" : "horas"} para repartir.`
+                : s.from !== null || todas.some((r) => r.date < start)
+                  ? `Anota la lectura de hoy para ver cuánto deja ${porUnidad}.`
+                  : `Anota al menos dos lecturas para ver cuánto deja ${porUnidad}.`}
+            </p>
           </div>
         </>
       )}
       {s.perUnit !== null ? (
-        <dl className="flex flex-col border border-divider">
-          {[
-            {
-              label: unit === "km" ? "Km recorridos" : "Horas trabajadas",
-              tone: "text-text-2",
-              value: `${fmt(s.worked!)} ${unit}`,
-              sub: `${fmt(s.from!)} a ${fmt(s.to!)} ${unit}`,
-            },
-            {
-              label: `Ingreso ${porUnidad}`,
-              tone: "text-status-working-text",
-              value: `${formatMoney(s.ingresoPorUnidad!)} / ${unit}`,
-              sub: `Facturó ${formatMoney(s.ingresos)}`,
-            },
-            {
-              label: `Costo ${porUnidad}`,
-              tone: "text-status-maintenance-text",
-              value: `${formatMoney(s.costoPorUnidad!)} / ${unit}`,
-              sub: `Gastó ${formatMoney(s.egresos)}`,
-            },
-          ].map((row) => (
-            <div key={row.label} className="flex items-center justify-between gap-3 border-b border-divider p-3 last:border-b-0">
-              <dt>
-                <span className={cn("block text-label font-semibold", row.tone)}>{row.label}</span>
-                <span className="block text-meta text-text-2">{row.sub}</span>
-              </dt>
-              <dd className="tabular text-right text-body font-bold text-ink">{row.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <FactList
+          items={[
+            { label: unit === "km" ? "Km recorridos" : "Horas trabajadas", value: `${fmt(s.worked!)} ${unit}` },
+            { label: `Ingreso ${porUnidad}`, value: formatMoney(s.ingresoPorUnidad!) },
+            { label: `Costo ${porUnidad}`, value: formatMoney(s.costoPorUnidad!) },
+          ]}
+        />
       ) : null}
       <p className="text-meta text-text-2">
         Calculado con lo facturado y los gastos asignados a esta máquina en el periodo. No incluye el sueldo del operario.
       </p>
       <div>
-        <SectionLabel>Últimas lecturas</SectionLabel>
+        <SectionLabel as="h3">Últimas lecturas</SectionLabel>
         {ultimas.length === 0 ? (
           <p className="mt-2 text-meta text-text-2">Todavía no hay lecturas registradas.</p>
         ) : (
@@ -274,7 +224,7 @@ export function DocumentsTab({ machine }: { machine: Machine }) {
         </Button>
       ) : null}
       {activos.length === 0 ? (
-        <div className="border border-dashed border-border-control p-4">
+        <div className="rounded-lg border border-dashed border-border-control p-4">
           <p className="text-section font-semibold text-ink">Sin documentos guardados</p>
           <p className="text-body text-text-2">
             Agrega el SOAT, la técnico-mecánica o la póliza para recibir avisos antes de que venzan.
@@ -285,7 +235,7 @@ export function DocumentsTab({ machine }: { machine: Machine }) {
           {activos.map((d) => {
             const s = docStatus(d, hoy);
             return (
-              <li key={d.id} className="flex flex-col gap-2 border border-divider p-3">
+              <li key={d.id} className="flex flex-col gap-2 rounded-lg border border-divider p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-2 text-body font-semibold text-ink">
                     <FileText aria-hidden className="h-5 w-5" /> {d.name}
@@ -295,11 +245,11 @@ export function DocumentsTab({ machine }: { machine: Machine }) {
                   </StatusBadge>
                 </div>
                 <p className="text-meta text-text-2">
-                  Vence el {formatShortDate(d.expiresOn)} {d.expiresOn.slice(0, 4)}
+                  {d.expiresOn < today() ? "Venció" : "Vence"} el {formatShortDate(d.expiresOn)} {d.expiresOn.slice(0, 4)}
                   {d.kind !== "OTRO" && d.label ? ` · ${d.label}` : ""}
                 </p>
-                <div className="flex flex-wrap gap-2">
-                  {d.hasFile ? <MachineFileButton kind="documento" id={d.id} /> : <StatusBadge tone="maintenance">Sin foto</StatusBadge>}
+                <div className="flex flex-wrap items-center gap-3">
+                  {d.hasFile ? <MachineFileButton kind="documento" id={d.id} /> : <span className="text-meta text-text-2">Sin foto</span>}
                   {writer ? (
                     <Button
                       type="button"
@@ -346,71 +296,56 @@ export function DocumentsTab({ machine }: { machine: Machine }) {
 
 // ── Novedades de la máquina ─────────────────────────────────────────────
 
+/** "Novedad sin atender" en la lista: la reportó el operario y nadie la ha resuelto. */
+export function IncidentBadge({ code }: { code: string }) {
+  const open = useExcavalData((d) => d.incidents.filter((i) => i.machineCode === code && !i.resolved));
+  if (open.length === 0) return null;
+  const grave = open.some((i) => i.stopped || i.kind === "ACCIDENTE");
+  return (
+    <StatusBadge tone={grave ? "maintenance" : "available"} icon={AlertTriangle} className="max-w-full whitespace-normal">
+      {grave ? "Reportada parada" : open.length === 1 ? "1 novedad" : `${open.length} novedades`}
+    </StatusBadge>
+  );
+}
+
 export function MachineIncidents({ machine }: { machine: Machine }) {
   const incidents = useExcavalData((d) => d.incidents.filter((i) => i.machineCode === machine.code && !i.resolved));
   const role = useExcavalData((d) => d.me.role);
   const { open } = usePanel();
-  const router = useRouter();
-  const writer = canWrite(role);
-  if (incidents.length === 0 && !writer) return null;
+  if (incidents.length === 0) return null;
   return (
     <section className="flex flex-col gap-2">
-      <SectionLabel>Novedades</SectionLabel>
-      {incidents.map((i) => (
-        <div key={i.id} className={cn("flex flex-col gap-2 border-2 p-3", i.stopped || i.kind === "ACCIDENTE" ? "border-status-maintenance" : "border-status-available-border")}>
-          <StatusBadge tone={i.stopped || i.kind === "ACCIDENTE" ? "maintenance" : "available"} className="w-fit">
-            {INCIDENT_LABEL[i.kind]} · {i.stopped ? "Máquina parada" : "Sigue trabajando"}
-          </StatusBadge>
-          <p className="text-body text-ink">
-            {i.description.trim() ? <>&quot;{i.description.trim()}&quot;</> : "Sin comentario (ver foto)"}
-          </p>
-          <p className="text-meta text-text-2">
-            Reportó {i.by} · {capitalize(formatShortDate(i.at.slice(0, 10)))}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {i.hasPhoto ? <MachineFileButton kind="novedad" id={i.id} /> : null}
-            {writer ? (
-              <>
-                <Button type="button" variant="outline" onClick={() => router.push(`/maquinas?mantenimiento=${machine.code}`)}>
-                  Enviar a taller
-                </Button>
-                <Button type="button" onClick={() => open({ kind: "atender", incidentId: i.id })}>
-                  Marcar atendida
-                </Button>
-              </>
-            ) : null}
+      <SectionLabel as="h3">Novedades sin atender</SectionLabel>
+      {incidents.map((i) => {
+        const grave = i.stopped || i.kind === "ACCIDENTE";
+        return (
+          <div key={i.id} className={cn("rounded-lg p-4 text-ink", grave ? "bg-status-maintenance-bg" : "bg-status-available-bg")}>
+            <p className="text-body font-bold">
+              {INCIDENT_LABEL[i.kind]}, {i.stopped ? "máquina parada" : "sigue trabajando"}
+            </p>
+            <p className="mt-1 text-body">{i.description.trim() ? <>&quot;{i.description.trim()}&quot;</> : "Sin comentario (ver foto)"}</p>
+            <p className="text-meta">
+              Reportó {i.by} · {capitalize(formatShortDate(i.at.slice(0, 10)))}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2 empty:hidden">
+              {canWrite(role) ? (
+                <>
+                  <Button type="button" onClick={() => open({ kind: "atender", incidentId: i.id })}>
+                    Marcar atendida
+                  </Button>
+                  {machine.status === "MAINTENANCE" ? null : (
+                    <Button type="button" variant="outline" onClick={() => open({ kind: "taller", code: machine.code })}>
+                      Enviar a taller
+                    </Button>
+                  )}
+                </>
+              ) : null}
+              {i.hasPhoto ? <MachineFileButton kind="novedad" id={i.id} /> : null}
+            </div>
           </div>
-        </div>
-      ))}
-      {writer ? (
-        <Button type="button" variant="outline" onClick={() => open({ kind: "novedad", code: machine.code })}>
-          <AlertTriangle aria-hidden /> Reportar novedad
-        </Button>
-      ) : null}
+        );
+      })}
     </section>
-  );
-}
-
-
-/** "Horómetro 14.820 h · 164 h este mes" en las tarjetas (agy Fase 5 §1e). */
-export function MeterLine({ machine }: { machine: Machine }) {
-  const readings = useExcavalData((d) => d.readings);
-  const unit = machine.meterUnit ?? "h";
-  const hoy = today();
-  const { start, end } = periodRange(monthKey(hoy), "mes");
-  const own = readings.filter((r) => r.machineCode === machine.code);
-  const before = own.filter((r) => r.date < start).sort((a, b) => a.date.localeCompare(b.date)).pop();
-  const inside = own.filter((r) => r.date >= start && r.date < end).sort((a, b) => a.date.localeCompare(b.date));
-  const base = before ?? inside[0];
-  const last = inside[inside.length - 1];
-  const worked = last && base && last !== base ? last.reading - base.reading : null;
-  const nombre = unit === "km" ? "Kilometraje" : "Horómetro";
-  return (
-    <p className="text-meta text-text-2">
-      {nombre} {machine.hours}
-      {" · "}
-      {worked !== null ? `${fmt(worked)} ${unit} este mes` : inside.length === 1 ? "1 lectura este mes" : "sin lecturas este mes"}
-    </p>
   );
 }
 
@@ -426,8 +361,8 @@ export function CompareByHour() {
   const rows = machines.map((m) => ({ m, s: hourStats(m.code, readings, invoices, expenses, start, end) }));
   const sinLecturas = rows.filter((r) => r.s.perUnit === null);
   const grupos = [
-    { unit: "h", titulo: "Maquinaria (por hora)" },
-    { unit: "km", titulo: "Volquetas (por km)" },
+    { unit: "h", titulo: "Maquinaria" },
+    { unit: "km", titulo: "Volquetas" },
   ]
     .map((g) => ({
       ...g,
@@ -437,77 +372,63 @@ export function CompareByHour() {
     }))
     .filter((g) => g.items.length > 0);
 
+  const detalle = (code: string) => `/maquinas?vista=hora&maquina=${code}&mtab=rendimiento`;
+
   return (
-    <div className="flex flex-col gap-4">
-      <p className="text-body font-semibold text-ink">{capitalize(monthName(mes))}: lo que deja cada máquina</p>
+    <>
       {grupos.length === 0 ? (
-        <div className="border border-dashed border-border-control p-4">
-          <p className="text-section font-semibold text-ink">Faltan lecturas del horómetro este mes</p>
-          <p className="text-body text-text-2">Con dos lecturas por máquina en el mes ya se puede comparar cuánto deja por hora.</p>
-        </div>
+        <EmptyState
+          title={`Faltan lecturas del horómetro en ${monthName(mes)}`}
+          text="Con dos lecturas por máquina en el mes ya se puede comparar cuánto deja por hora."
+        />
       ) : null}
       {grupos.map((g) => {
         const max = Math.max(...g.items.map((i) => Math.abs(i.s.perUnit!)), 1);
         return (
-          <section key={g.unit}>
-            <SectionLabel>{g.titulo}</SectionLabel>
-            <ul className="mt-2 flex flex-col gap-2">
-              {g.items.map(({ m, s }) => (
-                <li key={m.code}>
-                  <Link
-                    href={`/maquinas?vista=hora&maquina=${m.code}&mtab=rendimiento`}
-                    className="flex min-h-16 flex-col gap-1 border border-divider p-3 hover:bg-surface"
-                  >
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-body font-semibold text-ink">
-                        {m.code} · {m.name}
-                      </span>
+          <ListGroup key={g.unit} title={g.titulo} meta={capitalize(monthName(mes))}>
+            {g.items.map(({ m, s }) => {
+              const gana = s.perUnit! >= 0;
+              return (
+                <ListRow
+                  key={m.code}
+                  href={detalle(m.code)}
+                  leading={<Plate size="lg">{m.code}</Plate>}
+                  title={m.name}
+                  sub={`${fmt(s.worked!)} ${g.unit} en el mes`}
+                  note={
+                    <>
                       <span
                         className={cn(
-                          "tabular shrink-0 text-body font-bold",
-                          s.perUnit! >= 0 ? "text-status-working-text" : "text-status-maintenance-text"
+                          "tabular block text-section font-bold",
+                          s.perUnit === 0 ? "text-ink" : gana ? "text-status-working-text" : "text-status-maintenance-text"
                         )}
                       >
-                        {s.perUnit! >= 0 ? "+ " : "− "}
-                        {formatMoney(Math.abs(s.perUnit!))} / {g.unit}
+                        {formatSigned(s.perUnit!)} por {g.unit === "km" ? "km" : "hora"}
                       </span>
-                    </span>
-                    <span aria-hidden className="h-2 border border-ink bg-paper">
-                      <span
-                        className={cn("block h-full", s.perUnit! >= 0 ? "bg-status-working" : "bg-status-maintenance")}
-                        style={{ width: `${Math.round((Math.abs(s.perUnit!) / max) * 100)}%` }}
-                      />
-                    </span>
-                    <span className="text-meta text-text-2">
-                      {fmt(s.worked!)} {g.unit} · Ingreso {formatMoney(s.ingresoPorUnidad!)}/{g.unit} · Costo{" "}
-                      {formatMoney(s.costoPorUnidad!)}/{g.unit}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
+                      <ProgressBar pct={(Math.abs(s.perUnit!) / max) * 100} tone={gana ? "in" : "loss"} className="mt-1.5" />
+                    </>
+                  }
+                />
+              );
+            })}
+          </ListGroup>
         );
       })}
       {sinLecturas.length > 0 ? (
-        <section>
-          <SectionLabel>Sin lecturas suficientes en {monthName(mes)}</SectionLabel>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {sinLecturas.map(({ m, s }) => (
-              <li key={m.code}>
-                <Link
-                  href={`/maquinas?vista=hora&maquina=${m.code}&mtab=rendimiento`}
-                  className="flex min-h-12 items-center border border-border-control px-3 text-meta font-semibold text-ink hover:bg-surface"
-                >
-                  {m.code} · {m.name}
-                  {s.worked === 0 ? " · 0 " + (m.meterUnit ?? "h") : ""}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ListGroup title="Les faltan lecturas" meta={capitalize(monthName(mes))}>
+          {sinLecturas.map(({ m, s }) => (
+            <ListRow
+              key={m.code}
+              href={detalle(m.code)}
+              leading={<Plate size="lg">{m.code}</Plate>}
+              title={m.name}
+              sub={s.worked === 0 ? "No avanzó este mes" : undefined}
+              className="items-center"
+            />
+          ))}
+        </ListGroup>
       ) : null}
-      <p className="text-meta text-text-2">No incluye el sueldo del operario.</p>
-    </div>
+      <p className="px-1 text-meta text-text-2">No incluye el sueldo del operario.</p>
+    </>
   );
 }

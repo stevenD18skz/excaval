@@ -23,13 +23,12 @@ import {
 } from "@/components/features/forms/form-kit";
 
 /** Nueva factura (cuenta por cobrar). */
-export function FacturaForm({ onDone, clientId }: { onDone: () => void; clientId?: string }) {
+export function FacturaForm({ onDone }: { onDone: () => void }) {
   const uid = useId();
   const actions = useExcavalActions();
   const isClosed = useMonthClosed();
   const clients = useExcavalData((d) => d.clients);
-  const initial = clientId ? clients.find((c) => c.id === clientId) : undefined;
-  const [client, setClient] = useState<PartyOption | null>(initial ? { id: initial.id, name: initial.name } : null);
+  const [client, setClient] = useState<PartyOption | null>(null);
   const [concept, setConcept] = useState("");
   const [machine, setMachine] = useState("—");
   const [amount, setAmount] = useState(0);

@@ -27,7 +27,7 @@ export function YaPagueForm({ payableId, onDone }: { payableId: string; onDone: 
   if (!payable) {
     return (
       <>
-        <FormHeader title="Anotar pago hecho" />
+        <FormHeader title="Ya pagué" />
         <FormBody>
           <p className="text-body text-ink">Esa cuenta ya no tiene saldo pendiente.</p>
         </FormBody>
@@ -67,9 +67,9 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
 
   return (
     <>
-      <FormHeader title="Anotar pago hecho" />
+      <FormHeader title="Ya pagué" />
       <FormBody>
-        <div className="border border-ink bg-surface p-3">
+        <div className="rounded-lg bg-surface p-4">
           <p className="text-body font-semibold text-ink">{payable.partyName || payable.concept}</p>
           <p className="text-meta text-text-2">
             {payable.concept} · {EXPENSE_CAT_META[payable.cat].label}
@@ -84,12 +84,12 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
         </div>
 
         {blocked ? (
-          <p role="alert" className="border-2 border-status-available-border bg-status-available-bg p-3 text-body font-semibold text-ink">
+          <p role="alert" className="rounded-lg bg-status-available-bg p-3 text-body font-semibold text-ink">
             Esperando aprobación de un socio. Se habilita cuando un socio lo apruebe.
           </p>
         ) : null}
 
-        <Field label="Foto del comprobante" hint={support.file ? undefined : "Sin foto quedará marcado Sin soporte."}>
+        <Field label="Foto del comprobante" hint={support.file ? undefined : "Puedes subirla después."}>
           <SupportPicker label="Tomar foto del comprobante" value={support} onChange={setSupport} big />
         </Field>
 

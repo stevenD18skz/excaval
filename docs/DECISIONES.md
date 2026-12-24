@@ -7,7 +7,7 @@
 
 ---
 
-### D-001 · Identidad visual: se conserva, se hace legible ✅
+### D-001 · Identidad visual: se conserva, se hace legible (reemplazada por D-043)
 **Decidido por el cliente.** Amarillo `#FFC20A` + negro + esquinas rectas + Barlow. Los tres agentes coinciden en que la identidad funciona y en que el problema es de legibilidad, no de marca.
 **Consecuencia:** se retiran las marcas `+` (`Blueprint`) del panel interno, salvo la tarjeta héroe del Inicio. También se retiran las tramas de datos. La cinta de peligro queda solo en el header y en el login.
 
@@ -360,3 +360,60 @@ agy revisó lo construido (`docs/auditorias/2026-12-antigravity-fase5-revision.m
 - Tanqueo de más de 300 galones pide confirmar. El documento con fecha vencida se advierte en caja amarilla.
 
 **Queda para después (no se hizo):** selector de mes en Rendimiento y en Comparar por hora (hoy: este mes o últimos 3 meses), medio de pago del tanqueo (el socio lo define al pagar), foto del tablero del horómetro, subir la foto de un documento después de guardado y llenar automáticamente la máquina en el pago de la renovación.
+
+
+### D-043 · Identidad nueva: el letrero de obra ✅ (dic 2026)
+**Autorizado por el cliente** ("si quieres o prefieres cambiar la identidad, hazlo"). Reemplaza a D-001 y las fuentes de D-003. Se conservan el amarillo `#FFC20A` y el negro; cambia cómo se usan.
+
+- **El letrero** (`layout/sign.tsx`) es la firma: encabezado amarillo con marco negro y **una** cifra, la que responde la pregunta de esa pantalla ("Te deben $ 42.080.000", "Trabajando hoy 3 de 8"). Uno por pantalla. Porqué: es lo primero que se ve y se lee a pleno sol (negro sobre amarillo, 11,4:1).
+- **Overpass** en vez de Barlow. Porqué: es la letra de las señales de carretera, hecha para leerse de lejos. Está alojada en `src/app/fonts` (licencia OFL) para corregirle dos defectos: el "·" no tiene ancho y las mayúsculas quedaban altas en los botones.
+- **Suelo gris claro y listas blancas sin borde.** Porqué: agrupar por superficie se entiende más rápido que una caja por dato (ley de región común), y quita líneas.
+- **Esquinas de 10 px** en vez de rectas. Porqué: lo que se toca se distingue de lo que solo se lee.
+- **Amarillo solo en el encabezado y en ＋ Anotar; negro para la acción principal; rojo solo para lo vencido o perdido.** Porqué: si todo resalta, nada resalta (Von Restorff).
+- Se retiran la cinta de peligro, las marcas `+`, las tarjetas con doble borde y el semáforo dibujado.
+
+### D-044 · Filas que abren el detalle, con una sola acción a la vista ✅ (dic 2026)
+Antes cada tarjeta traía 3 o 4 botones. Ahora **la fila completa se toca y abre el detalle**, y ahí están todas las acciones, abajo, al alcance del pulgar. En la lista solo queda **una** acción, y solo en lo vencido ("Cobrar por WhatsApp", "Ya pagué"). Porqué: menos opciones a la vez (Hick), blancos más grandes (Fitts).
+
+- El botón negro es uno: el del primer cobro vencido. Los demás van con borde.
+- **Nunca dos hojas encimadas.** Si desde la ficha de una máquina, un cliente o una factura se abre un formulario, la ficha se aparta y vuelve ya actualizada al cerrarlo (`shared/detail-overlay.tsx`).
+- **Poner una máquina a trabajar** pide solo cliente y obra. Antes volvía a preguntar el estado que se acababa de tocar.
+- **El letrero responde la pestaña.** En Pagos muestra lo que se debe, los gastos del mes o lo que falta de la quincena, según dónde se esté. Antes decía "Debes $ 3.300.000" encima de "Faltan $ 11.000.000".
+- **Las fallas reportadas salen en Inicio** en una fila propia, y de primeras en la ficha de la máquina. Antes quedaban tapadas por los cobros vencidos.
+- **Aprobar siempre se confirma** con el monto, y avisa si no hay foto: no se puede deshacer. Al resolver algo desde Avisos o Aprobaciones se vuelve a esa lista.
+- **Dejar una máquina "Disponible" se confirma**, porque borra la obra actual. Tocar "Trabajando" en una que ya trabaja sirve para cambiarla de cliente u obra.
+- **El número rojo de la campana cuenta solo lo urgente.** Los gastos sin foto y los papeles a 30 días siguen en la lista, sin sumar.
+- Clientes y Cotizar tienen flecha para volver en el celular, porque no están en la barra de abajo.
+- Se retira el enlace `/maquinas?mantenimiento=`: ya nada lo usa, el formulario del taller se abre encima de cualquier pantalla.
+- "Atrás" de Android cierra la hoja, no la pantalla. Al faltar un dato, el foco va al campo con el error.
+- Lo que no urge se muestra de a 5 filas, con "Ver N más".
+
+### D-045 · Una sola versión de cada pantalla ✅ (dic 2026)
+Celular y escritorio usan el mismo árbol (`layout/page-shell.tsx`); solo cambia la distribución. Antes cada vista estaba escrita dos veces y se podían contradecir. Clientes deja de tener panel fijo en escritorio: la ficha se abre igual que en el celular.
+
+### D-046 · Palabras ✅ (dic 2026)
+- "Te deben" y "Debes" en los letreros. **"Sin foto"** en vez de "Sin soporte" en toda la app. "Cuánto deja" en vez de "Rendimiento". "Papeles" en vez de "Documentos" en la ficha de la máquina.
+- El balance del mes aclara siempre: "no es el saldo del banco".
+- Si el gasto o el pago se guarda pero la foto falla, se dice eso y hay un botón para volver a subirla. Antes decía "No se pudo guardar" y se corría el riesgo de anotarlo dos veces.
+
+### D-047 · Portada pública ✅ (dic 2026)
+Qué máquinas hay, cómo se trabaja y cómo escribir. Se retiró lo que no se puede sostener con datos reales: la galería (una misma foto repetida como cuatro obras distintas), la etiqueta "Disponible ahora" (salía de datos de ejemplo) y misión, visión y valores (texto provisional). Vuelven cuando el cliente entregue fotos y textos.
+
+**Pendiente del cliente:** confirmar que son ciertos "Operarios certificados" y "respuesta el mismo día", que ya estaban en la portada, y la lista de máquinas, que sale de los datos de ejemplo.
+
+### D-048 · Accesibilidad medida con herramientas estándar ✅ (dic 2026)
+Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySim. Informe y evidencia en [auditorias/2026-12-lighthouse-axe.md](./auditorias/2026-12-lighthouse-axe.md). Reglas que quedan:
+
+- Al cerrar una hoja, el foco vuelve a lo que la abrió.
+- El primer Tab ofrece "Saltar al contenido".
+- El letrero va dentro del contenido principal (`main`).
+- Si un botón muestra texto, su nombre para lectores de pantalla lo incluye ("SD, tu cuenta").
+- Sin señal se dice "Sin conexión", también al entrar.
+
+### D-049 · Las revisiones de accesibilidad quedan como pruebas ✅ (dic 2026)
+`pnpm test:e2e` abre cada pantalla, ficha y formulario con cada rol, en celular (390 px) y escritorio (1366 px), y falla si aparece un problema de axe-core, un control pequeño, un título saltado, un campo sin etiqueta, algo que se sale de la pantalla o un foco de teclado perdido.
+
+- **Solo miran:** fuera de iniciar sesión, las pruebas cortan todo envío antes de que salga. No guardan nada en la base.
+- **Usuarios:** los `TEST_*` de `.env.local`. Sin ellos se omiten las pantallas privadas.
+- **Datos:** si la base no tiene con qué abrir un estado (por ejemplo, nada por aprobar), esa prueba se omite y lo dice.
+- **Una pantalla o ficha nueva** se agrega a `e2e/estados.ts`.

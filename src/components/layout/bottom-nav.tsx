@@ -27,13 +27,13 @@ export function BottomNav({ className }: { className?: string }) {
         href={href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex min-h-16 flex-1 flex-col items-center justify-center gap-1 py-2",
-          active ? "bg-ink-soft text-accent-500" : "text-nav-inactive"
+          "focus-inset flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-md py-2 transition-colors duration-150 active:bg-ink-line",
+          active ? "text-accent-500" : "text-nav-inactive"
         )}
       >
-        <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden />
+        <Icon className="h-6 w-6" strokeWidth={active ? 2.4 : 1.8} aria-hidden />
         {/* Única excepción de 13px (DISENO §3): 5 pestañas a 375px. */}
-        <span className="text-nav font-semibold">{label}</span>
+        <span className={cn("text-nav", active ? "font-bold" : "font-semibold")}>{label}</span>
       </Link>
     );
   };
@@ -42,7 +42,7 @@ export function BottomNav({ className }: { className?: string }) {
     <nav
       aria-label="Menú principal"
       className={cn(
-        "fixed inset-x-0 bottom-0 z-30 flex border-t-[3px] border-accent-500 bg-ink pb-[env(safe-area-inset-bottom)]",
+        "fixed inset-x-0 bottom-0 z-30 flex gap-0.5 bg-ink px-1 pb-[env(safe-area-inset-bottom)]",
         className
       )}
     >
@@ -51,7 +51,7 @@ export function BottomNav({ className }: { className?: string }) {
         <button
           type="button"
           onClick={() => open({ kind: "menu" })}
-          className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1 border-x border-ink bg-accent-500 py-2 text-ink"
+          className="focus-inset my-1.5 flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-md bg-accent-500 text-ink transition-colors duration-150 active:bg-accent-300"
         >
           <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden />
           <span className="text-nav font-bold">Anotar</span>

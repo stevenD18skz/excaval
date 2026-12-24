@@ -4,17 +4,19 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-none border border-transparent bg-clip-padding font-sans text-body leading-snug font-semibold text-center whitespace-normal transition-colors select-none disabled:pointer-events-none disabled:opacity-45 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-md border border-transparent bg-clip-padding font-sans text-body leading-snug font-semibold text-center whitespace-normal transition-colors duration-150 select-none disabled:cursor-not-allowed disabled:opacity-45 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {
     variants: {
       variant: {
         default:
-          "bg-accent-500 text-ink hover:bg-accent-400 active:bg-accent-600",
+          "bg-ink text-paper hover:bg-ink-line active:bg-ink-dim",
+        // Amarillo: solo sobre negro o como llamada única de la portada.
+        accent: "bg-accent-500 text-ink hover:bg-accent-400 active:bg-accent-600",
         outline:
-          "border-border-control bg-paper text-ink hover:bg-surface aria-expanded:bg-surface",
+          "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong aria-expanded:bg-surface",
         secondary:
-          "bg-ink text-paper border-ink-dim hover:bg-ink-soft aria-expanded:bg-ink-soft",
-        ghost: "hover:bg-surface hover:text-foreground aria-expanded:bg-surface",
+          "bg-surface text-ink hover:bg-surface-strong active:bg-surface-strong aria-expanded:bg-surface-strong",
+        ghost: "text-ink hover:bg-surface active:bg-surface-strong aria-expanded:bg-surface",
         destructive:
           "bg-status-maintenance-bg text-status-maintenance-text border-status-maintenance hover:bg-status-maintenance/10 focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
         link: "text-ink underline underline-offset-4 font-normal",
@@ -48,6 +50,8 @@ function Button({
     <ButtonPrimitive
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
+      // Un enlace con forma de botón sigue siendo un enlace para el lector de pantalla.
+      {...(props.nativeButton === false ? { role: "link" } : {})}
       {...props}
     />
   )

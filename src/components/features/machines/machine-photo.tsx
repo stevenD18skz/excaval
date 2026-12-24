@@ -6,17 +6,15 @@ interface MachinePhotoProps {
   src?: string | null;
   alt: string;
   className?: string;
-  /** Pásalo en la primera foto visible de cada lista para evitar el warning de LCP. */
-  priority?: boolean;
 }
 
 /** Foto de la máquina. Sin foto: icono de cámara + "Sin foto" (DISENO §6). */
-export function MachinePhoto({ src, alt, className, priority = false }: MachinePhotoProps) {
+export function MachinePhoto({ src, alt, className }: MachinePhotoProps) {
   if (!src) {
     return (
       <div
         className={cn(
-          "flex shrink-0 flex-col items-center justify-center gap-0.5 border border-border-control bg-surface text-text-2",
+          "flex shrink-0 flex-col items-center justify-center gap-0.5 rounded-md border border-border-control bg-surface text-text-2",
           className
         )}
       >
@@ -27,12 +25,11 @@ export function MachinePhoto({ src, alt, className, priority = false }: MachineP
   }
 
   return (
-    <div className={cn("relative shrink-0 overflow-hidden border border-ink", className)}>
+    <div className={cn("relative shrink-0 overflow-hidden rounded-lg", className)}>
       <Image
         src={src}
         alt={alt}
         fill
-        priority={priority}
         sizes="(max-width: 1024px) 30vw, 200px"
         className="object-cover"
       />

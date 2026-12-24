@@ -1,8 +1,8 @@
 "use client";
 
-import { showErrorToast, showSavingToast } from "@/components/layout/action-toast";
+import { showActionToast, showErrorToast, showNoticeToast, showSavingToast } from "@/components/layout/action-toast";
 import { toast } from "sonner";
-import type { ActionResult } from "./actions";
+import { attachSupport, type ActionResult, type PendingSupport } from "./actions";
 
 const SIN_CONEXION = "Sin conexión. Revisa la señal y vuelve a intentar.";
 
@@ -54,6 +54,16 @@ export async function perform<T>({
   if (result.ok) {
     if (onSuccess) onSuccess(result.data, toastId);
     else toast.dismiss(toastId);
+    const pending = (result.data as { pendingSupport?: PendingSupport | null } | null)?.pendingSupport;
+    if (pending) {
+      showNoticeToast(`${toastId}-soporte`, "Quedó guardado, pero sin la foto.", () => {
+        void perform({
+          key: `soporte:${pending.obligationId}`,
+          call: () => attachSupport(pending.obligationId, pending.file, pending.settlementId),
+          onSuccess: (_, id) => showActionToast("Foto guardada.", undefined, id),
+        });
+      });
+    }
     return true;
   }
   showErrorToast(toastId, result.error, () => {

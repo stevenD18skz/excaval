@@ -6,8 +6,6 @@ import { formatMoney } from "@/lib/excaval/money";
 interface BalanceChartProps {
   months: MonthSummary[];
   height?: number;
-  gap?: number;
-  showNetDelta?: boolean;
   className?: string;
 }
 
@@ -19,8 +17,6 @@ interface BalanceChartProps {
 export function BalanceChart({
   months,
   height = 126,
-  gap = 9,
-  showNetDelta = false,
   className,
 }: BalanceChartProps) {
   const scale = Math.max(1, ...months.flatMap((m) => [m.entro, m.salio])) * 1.06;
@@ -28,15 +24,15 @@ export function BalanceChart({
 
   return (
     <div className={className}>
-      <SectionLabel>Entró y salió · últimos {months.length} meses</SectionLabel>
+      <SectionLabel>Entró y salió en los últimos {months.length} meses</SectionLabel>
 
       <div aria-hidden className="mt-3 flex items-center gap-4 text-meta text-text-2">
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3.5 w-4 border border-ink bg-accent-500" />
+          <span className="inline-block h-3.5 w-3.5 rounded-sm bg-accent-500" />
           Entró
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="inline-block h-3.5 w-4 border border-ink bg-ink" />
+          <span className="inline-block h-3.5 w-3.5 rounded-sm bg-ink" />
           Salió
         </span>
       </div>
@@ -50,24 +46,22 @@ export function BalanceChart({
         ))}
       </ul>
 
-      <div aria-hidden className="mt-3 flex items-end" style={{ height, gap }}>
+      <div aria-hidden className="mt-3 flex items-end" style={{ height, gap: 9 }}>
         {months.map((m) => {
           const ingresosH = (m.entro / scale) * 100;
           const egresosH = (m.salio / scale) * 100;
           const isCurrent = m.key === currentMonth;
-          const neta = Math.round((m.entro - m.salio) / 1e6);
-          const empty = m.entro === 0 && m.salio === 0;
 
           return (
             <div key={m.key} className="flex h-full flex-1 flex-col items-center">
               <div className="flex w-full flex-1 items-end justify-center gap-[3px]">
                 <div
-                  className="w-full border border-b-0 border-ink bg-accent-500"
+                  className="w-full rounded-t-sm bg-accent-500"
                   style={{ height: `${ingresosH}%` }}
                   aria-hidden
                 />
                 <div
-                  className="w-full border border-b-0 border-ink bg-ink"
+                  className="w-full rounded-t-sm bg-ink"
                   style={{ height: `${egresosH}%` }}
                   aria-hidden
                 />
@@ -81,11 +75,6 @@ export function BalanceChart({
               >
                 {m.label}
               </div>
-              {showNetDelta ? (
-                <div className="text-label text-text-3">
-                  {empty ? "sin datos" : `${neta >= 0 ? "+" : "−"}${Math.abs(neta)} M`}
-                </div>
-              ) : null}
             </div>
           );
         })}

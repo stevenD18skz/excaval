@@ -76,3 +76,9 @@ export function contactHistoryLine(c: { at: string; by: string }): string {
   const date = new Date(c.at);
   return `${c.by} abrió WhatsApp · ${formatShortDate(bogotaDay.format(date))}, ${bogotaHour.format(date)}`;
 }
+
+/** Una cotización lista para enviar: WhatsApp pregunta a quién, porque el cliente puede no estar anotado. */
+export function cotizacionHref(q: { machine: string; client: string; hours: number; rate: number; total: number }): string {
+  const text = `Hola${q.client ? ` ${q.client}` : ""}, esta es la cotización de EXCAVAL.\n${q.machine}: ${q.hours} ${q.hours === 1 ? "hora" : "horas"} a ${formatMoney(q.rate)} la hora.\nTotal: ${formatMoney(q.total)}.`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}

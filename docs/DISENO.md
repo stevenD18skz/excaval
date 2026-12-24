@@ -6,7 +6,9 @@
 
 ---
 
-## 1. Diagnóstico del prototipo actual (dic 2026)
+## 1. Diagnóstico del prototipo inicial (dic 2026, ya corregido)
+
+> Historia: esto es lo que se encontró antes de la Fase 1. La identidad vigente es la de D-043.
 
 La identidad está bien lograda, pero **está diseñada para verse bien en un portafolio, no para leerse a pleno sol con presbicia**. Lo medimos en el código:
 
@@ -36,50 +38,45 @@ _Auditorías completas: [auditorias/](./auditorias/)._
 2. **Una pantalla, una pregunta.** Cada pantalla responde una pregunta del dueño ("¿quién me debe?") y la responde arriba.
 3. **Palabras antes que códigos, códigos antes que iconos solos.** Un icono nunca va solo: siempre con su palabra.
 4. **El color refuerza, no informa solo.** Todo estado lleva color **+ icono + palabra** (≈ 8 % de los hombres tiene alguna forma de daltonismo).
-5. **El siguiente paso es obvio.** Cada pantalla tiene **un** botón principal, amarillo, grande, abajo al alcance del pulgar.
+5. **El siguiente paso es obvio.** Cada pantalla tiene **un** botón principal, negro, grande. En las hojas va abajo, al alcance del pulgar. El amarillo es del encabezado y de ＋ Anotar.
 6. **Errores imposibles antes que mensajes de error.** Teclado numérico para montos, fechas con selector, opciones en botones en vez de texto libre.
 7. **Todo se puede deshacer.** Acciones sobre plata: confirmar con el monto escrito en el botón ("Registrar pago de $ 1.200.000") y ofrecer "Deshacer" 8 segundos. "Deshacer" genera un **reverso auditado** hecho por el mismo autor, sin aprobación; pasada la ventana, la corrección es una anulación con motivo (D-018).
 
 ## 3. Tipografía
 
-Valores decididos en D-003 ([DECISIONES.md](./DECISIONES.md)).
+Una sola familia: **Overpass** (D-043). La jerarquía sale del tamaño y del peso, no de cambiar de letra.
 
-| Rol | Token | Familia | Móvil | Escritorio | Peso | Notas |
-|---|---|---|---|---|---|---|
-| Cifra héroe (balance del mes, D-005) | `text-hero` | Barlow Condensed | 40px | 48px | 700 | Cifras tabulares |
-| Título de pantalla (`<h1>`) | `text-title` | Barlow Condensed | 28px | 32px | 700 | Sentence case: "Me deben", no "ME DEBEN" |
-| Cifra en tarjeta / fila | `text-figure` | Barlow Condensed | 24px | 26px | 700 | Cifras tabulares |
-| Título de sección / tarjeta | `text-section` | Barlow | 18px | 20px | 600 | Nombre del cliente, máquina o gasto |
-| **Texto base** | `text-body` | Barlow | **17px** | 16px | 400–500 | Mínimo para contenido |
-| Inputs | `text-field` | Barlow | **18px** | 16px | 500 | Nunca < 16px (zoom de iOS) |
-| Botones | — | Barlow | 17px | 16px | 600 | Sentence case |
-| Texto secundario | `text-meta` | Barlow | 15px | 14px | 400–500 | Fechas, ubicación, notas |
-| Etiqueta / badge / chip | `text-label` | Barlow | 14px | 14px | 600 | Mínimo absoluto para información |
-| Pestaña de la nav inferior | `text-nav` | Barlow | 13px | — | 600 | **Única** excepción, por espacio (5 ítems a 375px) |
-| Prohibido | — | — | < 13px | < 13px | — | — |
+| Rol | Token | Móvil | Escritorio | Peso | Notas |
+|---|---|---|---|---|---|
+| Cifra del letrero | `text-hero` | 42px | 48px | 800 | Una por pantalla. Cifras tabulares |
+| Título de pantalla (`<h1>`) | `text-title` | 27px | 32px | 800 | "Cobros", no "COBROS" |
+| Cifra de apoyo, título de hoja | `text-figure` | 23px | 26px | 800 | |
+| Título de grupo | `text-section` | 19px | 20px | 700 | |
+| **Texto base**, título de fila, botones | `text-body` | **17px** | 16px | 400 a 700 | Mínimo para contenido |
+| Inputs | `text-field` | **18px** | 16px | 400 | Nunca < 16px (zoom de iOS) |
+| Texto secundario | `text-meta` | 15px | 14px | 400 a 600 | Fechas, ubicación |
+| Insignia, etiqueta | `text-label` | 14px | 14px | 600 | Mínimo absoluto para información |
+| Pestaña de la nav inferior | `text-nav` | 13px | | 600 | **Única** excepción |
 
 Reglas:
-- **Barlow Condensed solo ≥ 20px** (cifras y títulos). Todo lo demás en Barlow normal.
-- Cargar Barlow 400/500/600/700 y Barlow Condensed 600/700 en `src/app/layout.tsx`.
-- **Mayúsculas** solo en la marca "EXCAVAL" y en placas de máquina (EX-01). Nada más en mayúscula sostenida.
-- **`line-height`** ≥ 1.45 en texto corrido, 1.1–1.2 en cifras y títulos.
-- Usar la escala con tokens (`text-body`, `text-label`…), **nunca** `text-[11px]` sueltos. Ver §8.
+- **Mayúsculas** solo en la marca "EXCAVAL" y en placas de máquina (EX-01).
+- Usar los tokens, **nunca** `text-[11px]` sueltos. Ver §8.
+- La placa, el teléfono y el monto no se parten entre dos renglones (`formatMoney` y `ListRow` ya lo cuidan).
 
 ## 4. Color
 
-Se conserva la paleta; se cambian los grises y se fijan reglas de uso.
+Amarillo en el encabezado y en ＋ Anotar. Negro en la acción principal y en lo elegido. Suelo `--surface` `#F0F0EB` con listas blancas encima, sin borde. Rojo solo para lo vencido o lo que se pierde (D-043).
 
 | Token | Hoy | Nuevo | Contraste | Uso |
 |---|---|---|---|---|
 | `--text` | `#141414` | `#141414` | 18,1:1 | Texto principal |
 | `--text-2` | `#3a3a38` | `#3a3a38` | 11,4:1 | Texto de apoyo importante |
 | `--text-3` | `#6c6c68` | **`#4D4D4A`** | 8,5:1 (AAA) | Texto secundario (fechas, notas) |
-| `--text-4` | `#8a8a86` | **solo deshabilitado/placeholder** | 3,47:1 | Nunca para información |
+| `--text-4` | `#8a8a86` | **`#6B6B67`**, solo deshabilitado/placeholder | 5,4:1 | Nunca para información |
 | `--text-on-dark` | `#a3a39e` | **`#D6D6D0`** | 12,6:1 | Texto secundario sobre negro |
 | `--nav-inactive` | `#8f8f8a` | **`#D6D6D0`** | 12,6:1 | Pestañas inactivas (la activa: amarillo + fondo `ink-soft`) |
 | `--border-control` (nuevo) | `rgba(20,20,20,.24)` ≈ 1,7:1 | **`#595955`** | 7:1 | Borde de inputs, chips y botones secundarios |
-| `--status-available-border` | `#a87c00` | **`#8A6500`** | 5:1 | Borde/punto "Disponible" sobre blanco |
-| Amarillo como texto sobre blanco | `accent-700 #a87c00` (3,8:1) | **prohibido** → `--text` o `accent-800 #6E5100` (7,4:1) | — | El amarillo es **fondo**, no texto, sobre claro |
+| Amarillo como texto sobre blanco | `accent-700 #a87c00` (3,8:1) | **prohibido** → `--text` | — | El amarillo es **fondo**, no texto, sobre claro |
 | Foco | `outline` amarillo (1,6:1 sobre blanco) | **anillo doble**: 2px `#141414` + 2px `#FFC20A` por fuera | 18:1 | Todo elemento enfocable |
 
 Los `--divider` (hairlines) se conservan para separar **contenido**; nunca para delimitar algo tocable.
@@ -98,27 +95,24 @@ Los `--divider` (hairlines) se conservan para separar **contenido**; nunca para 
 
 - **Área táctil mínima: 48 × 48 px.** Botón principal: **56px** de alto, ancho completo en móvil.
 - Separación mínima entre dos objetivos táctiles: 8px.
-- Márgenes laterales móvil: 16px (hoy 14px).
+- Márgenes laterales móvil: 12px hasta la superficie blanca y 16px dentro de ella.
 - Escala de espaciado: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - La barra inferior respeta `env(safe-area-inset-bottom)` en vez del `pb-[22px]` fijo.
 
-## 6. Componentes: qué cambia
+## 6. Componentes
 
-| Componente | Cambio |
-|---|---|
-| `SectionLabel` | 11px MAYÚS tracking .14em → **14px sentence case, peso 600, `--text-2`**; la línea hairline se conserva |
-| `StatCard` | Etiqueta 10px → 14px; sub 11px → 15px; agregar icono + flecha de tendencia con palabra ("subió 12 % vs junio") |
-| `StatusBadge` | 11px → 14px, siempre con icono |
-| `Plate` | Solo para **placas de máquina** (EX-01, VQ-02). Los códigos de factura/categoría dejan de ser placa: se muestran como texto secundario pequeño o no se muestran |
-| `Blueprint` (marcas `+`) | Solo en la tarjeta héroe del Inicio. Se retira de listas y tarjetas de datos |
-| Tramas (`doc-hatch`, `egreso-hatch`) | Se retiran de datos. Placeholder de foto: icono de cámara + "Sin foto" |
-| `BottomNav` | Nueva estructura (D-009): Inicio · Cobros · **＋ Anotar** (centro, amarillo, 56px) · Pagos · Máquinas. Etiquetas 13px sentence case; inactivo `#D6D6D0`; padding con safe-area |
-| `MobileHeader` | `<h1>`; lupa sin función → campana de avisos con contador; "Cerrar sesión" → menú de perfil |
-| `ui/button.tsx` | Alto por defecto 48px (móvil), principal 56px; sin `uppercase` |
-| `ui/sheet`, `ui/dialog` | Botón cerrar 48×48 |
-| `Segmented` | 12,5px MAYÚS → 15px sentence case |
-| Inputs | Alto 56px, texto 18px, etiqueta visible **arriba** (no solo placeholder), ayuda/errores 15px |
-| `Money` | Se conserva. Formato largo por defecto; el corto (`$ 38,4 M`) solo en gráficos y ejes |
+| Componente | Para qué | Regla |
+|---|---|---|
+| `PageShell` | Armazón de toda pantalla | Un solo árbol para celular y escritorio |
+| `Sign` (el letrero) | La cifra que responde la pantalla | Uno por pantalla, máximo 2 cifras de apoyo |
+| `ListGroup` + `ListRow` | Toda lista | La fila completa se toca. Máximo una acción a la vista |
+| `CollapsibleGroup` | Lo que no urge | 5 filas y "Ver N más" |
+| `FormOverlay` + `FormHeader` + `FormBody` | Toda hoja o ventana | `ground` si adentro hay listas. Nunca dos encimadas |
+| `ActionBar` / `SubmitBar` | Acciones de una hoja | Fijas abajo. El botón lleva el monto escrito |
+| `DetailFigure` + `FactList` | Detalle | Una cifra y los datos en filas. Los vacíos no se muestran |
+| `Segmented` | Vistas de una pantalla | Máximo 3 opciones |
+| `Plate` | **Solo** placas de máquina | Los números de factura van como texto secundario |
+| `StatusBadge` | Estado | Color + icono + palabra |
 
 ## 7. Lenguaje (copy)
 
@@ -128,8 +122,8 @@ Acordado en D-012.
 |---|---|
 | Cuentas (pestaña) | **Cobros** |
 | Salidas (pestaña) | **Pagos** |
-| Por cobrar / Cartera | **Me deben** |
-| Cuentas por pagar / Obligaciones | **Debo pagar** / "Tengo que pagar" |
+| Por cobrar / Cartera | **Te deben** |
+| Cuentas por pagar / Obligaciones | **Debes** |
 | Ingresos / Egresos | **Entró** / **Salió** |
 | Ganancia neta · Libre | **"Este mes entró más de lo que salió"** + diferencia (D-005) |
 | Abono | **Abono** (sí se usa en Colombia) |
@@ -137,7 +131,8 @@ Acordado en D-012.
 | Registrar transacción / salida | **Anotar gasto** / **Anotar pago** |
 | REP / REPÁ / CMB / PTO / SUE | Repuestos / Reparación / Combustible (ACPM) / Otros gastos / Sueldos, siempre con icono ("gastos de punto" se eliminó, D-013) |
 | Ver papel | **Ver factura** / **Ver recibo** |
-| Semáforo de flota · 8 ACTIVOS | **Máquinas · 8 equipos** |
+| Sin soporte | **Sin foto** (del recibo) |
+| Rendimiento | **Cuánto deja** |
 | FAC-0182 como título | Nombre del cliente como título; número de factura como dato secundario |
 | "Vencida 12 días" | **"Venció hace 12 días"** |
 | "Vence 28 jul" | **"Vence el viernes 28 jul (en 3 días)"** |
@@ -164,39 +159,32 @@ Reglas: tú; frases ≤ 12 palabras; verbos de acción en botones ("Anotar gasto
 - [ ] ¿Montos completos con `$` y separador de miles?
 - [ ] ¿Estado vacío con explicación y botón de acción? ¿Estado de carga? ¿Estado de error con qué hacer?
 - [ ] ¿Se probó a 375px de ancho y con zoom del sistema al 130 %?
+- [ ] Lighthouse (accesibilidad) en 100 y axe-core sin hallazgos, también con hojas abiertas y errores a la vista (D-048)
+- [ ] Con solo el teclado: se abre, se cierra con Escape y el foco vuelve a donde estaba
 
 ## 10. Pantallas clave
 
-### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009)
-Responde, en este orden: **¿qué tengo que atender ya? → ¿cómo va el mes? → ¿dónde están mis máquinas?**
+### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009, D-043)
+Responde, en este orden: **¿cuánto me deben y cuánto debo? → ¿qué atiendo hoy? → ¿cómo va el mes? → ¿dónde están mis máquinas?**
 
 ```
 ┌──────────────────────────────────────┐
-│ EXCAVAL            Diciembre ▾   🔔3 │  header negro + cinta
+│ Inicio                      🔍 🔔 SD │  amarillo
+│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+│ ┃ Te deben                         ┃ │  el letrero
+│ ┃ $ 42.080.000                   › ┃ │
+│ ┃ ──────────────────────────────── ┃ │
+│ ┃ Debes               $ 3.300.000 ›┃ │
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
 ├──────────────────────────────────────┤
-│ PARA ATENDER                         │
-│ ┌────────────────┐┌────────────────┐ │
-│ │ Debo pagar     ││ Me deben       │ │  2 tarjetas tocables
-│ │ $ 6.850.000    ││ $ 39.080.000   │ │
-│ │ 3 esta semana  ││ 2 vencidas     │ │
-│ └────────────────┘└────────────────┘ │
-│ ⚠ Venció hace 12 días                │  3 vencimientos más urgentes,
-│   Constructora Andina · $ 18.400.000 │  mezclando cobros y pagos,
-│   [Cobrar por WhatsApp]              │  cada uno con su acción
-│ 🕒 Vence el viernes (en 2 días)      │
-│   Quincena operarios · $ 5.550.000   │
-│   [Pagar]                            │
+│ Pendientes de hoy                    │  4 filas máximo; el resto
+│  2 pagos por aprobar               › │  en "Ver todos los avisos"
+│  Constructora Andina               › │
+│  [ Cobrar por WhatsApp ]             │
 ├──────────────────────────────────────┤
-│ DICIEMBRE: ENTRÓ MÁS DE LO QUE SALIÓ │  tarjeta héroe negra
-│ + $ 14.290.000                       │  (única con marcas +)
-│ Entró $ 82,3 M   ·   Salió $ 68,0 M  │  (abreviado solo en el boceto)
+│ Diciembre: entró más de lo que salió │  única tarjeta negra
 ├──────────────────────────────────────┤
-│ Máquinas                             │
-│ [4 Trabajando][2 Disponible][2 Taller]│
-├──────────────────────────────────────┤
-│ Máquinas con alerta (pierden plata,  │  debajo del pliegue
-│ mantenimiento largo)                 │
-│ Ver resumen y gráficas del mes →     │
+│ Máquinas · Máquinas con alerta       │
 └──────────────────────────────────────┘
         Inicio  Cobros  [＋]  Pagos  Máquinas
 ```
@@ -204,5 +192,5 @@ Responde, en este orden: **¿qué tengo que atender ya? → ¿cómo va el mes? �
 ### Anotar gasto (D-010)
 Una pantalla: **[📷 Tomar foto del recibo]** → monto → categoría (botones grandes) → máquina (opcional) → nota (opcional) → **[Guardar gasto de $ 1.200.000]**. Meta: ≤ 4 toques + el monto, < 60 s.
 
-### Tarjeta de "Me deben"
-Título: **nombre del cliente**. Cifra grande: **lo que falta**, no el total. Debajo: "de $ 28.400.000 · abonó $ 10.000.000". Estado con color + icono + palabra. Acciones de 48px: **Abonaron** · **Ya pagó todo** · **WhatsApp**.
+### Fila de "Te deben"
+Título: **nombre del cliente**. A la derecha: **lo que falta**, y debajo "de $ 28.400.000" si ya abonó. Debajo, cuándo vence. Tocarla abre el detalle con **Ya pagó todo**, **Pagó una parte** y **WhatsApp**.

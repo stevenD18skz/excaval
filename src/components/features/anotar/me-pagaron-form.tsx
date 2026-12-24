@@ -1,12 +1,13 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { MES_CERRADO, useInvoiceViews, useMonthClosed } from "@/lib/excaval/use-views";
+import { SearchField } from "@/components/shared/search-field";
+import { matches } from "@/lib/excaval/format";
 import { formatMoney } from "@/lib/excaval/money";
 import { today } from "@/lib/excaval/dates";
 import type { InvoiceView, PaymentMethod } from "@/lib/excaval/types";
@@ -75,22 +76,14 @@ function InvoiceChooser({
   const pending = invoices
     .filter((i) => i.remaining > 0)
     .sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.dueOn.localeCompare(b.dueOn));
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? pending.filter(
-        (i) =>
-          (clientName.get(i.clientId) ?? "").toLowerCase().includes(q) ||
-          i.reference.toLowerCase().includes(q) ||
-          i.concept.toLowerCase().includes(q)
-      )
-    : pending;
+  const shown = pending.filter((i) => matches(query, clientName.get(i.clientId), i.reference, i.concept));
 
   return (
     <>
-      <FormHeader title="Anotar que me pagaron" subtitle="¿Qué factura te pagaron?" />
+      <FormHeader title="Me pagaron" subtitle="¿Qué factura te pagaron?" />
       <FormBody>
         {pending.length === 0 ? (
-          <div className="flex flex-col gap-3 border border-divider p-4">
+          <div className="flex flex-col gap-3 rounded-lg border border-divider p-4">
             <p className="text-body font-semibold text-ink">Ningún cliente tiene saldo pendiente.</p>
             <Button type="button" variant="outline" onClick={onNewInvoice}>
               Anotar nueva factura
@@ -98,23 +91,14 @@ function InvoiceChooser({
           </div>
         ) : (
           <>
-            <div className="flex min-h-14 items-center gap-2 border border-border-control px-3.5 focus-ring-within">
-              <Search aria-hidden className="h-5 w-5 text-text-2" />
-              <input
-                aria-label="Buscar cliente o factura"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar cliente o factura"
-                className="w-full bg-transparent text-field text-ink outline-none"
-              />
-            </div>
+            <SearchField label="Buscar cliente o factura" value={query} onChange={setQuery} />
             <ul className="flex flex-col gap-2">
               {shown.map((i) => (
                 <li key={i.id}>
                   <button
                     type="button"
                     onClick={() => onPick(i.id)}
-                    className="flex w-full flex-col gap-1 border border-border-control p-3 text-left hover:bg-surface"
+                    className="flex w-full flex-col gap-1 rounded-md border border-border-control p-3 text-left hover:bg-surface"
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="text-body font-semibold text-ink">{clientName.get(i.clientId)}</span>
@@ -188,9 +172,9 @@ function PaymentForm({
 
   return (
     <>
-      <FormHeader title="Anotar que me pagaron" />
+      <FormHeader title="Me pagaron" />
       <FormBody>
-        <div className="border border-ink bg-accent-100 p-3">
+        <div className="rounded-lg bg-surface p-4">
           <p className="text-body font-semibold text-ink">{client}</p>
           <p className="text-meta text-text-2">
             {invoice.concept} · Factura {invoice.reference}

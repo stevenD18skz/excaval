@@ -58,24 +58,23 @@ Los operarios **no** usan la app por ahora. Sus datos (horas, novedades, ubicaci
 3. **Plata clara, siempre en pesos.** Montos completos (`$ 38.400.000`), nunca abreviaturas ambiguas en contextos de decisión. Verde = entra, rojo = sale, amarillo = pendiente.
 4. **Cero jerga, cero códigos.** "Me deben", "Debo pagar", "Gasté", "Me pagaron". La placa de la máquina (EX-01) sí se usa porque **es** cómo ellos la llaman; los códigos internos (FAC-0182, REP, PTO) no se muestran como información principal.
 5. **Nada se borra, todo se corrige.** Un error se anula con motivo; queda quién, cuándo y por qué. Es una herramienta de confianza entre socios y con la secretaria.
-6. **Cada peso con su papel.** Pedir la foto del soporte en el momento del registro, sin bloquear si no la hay, pero marcando visiblemente "sin soporte".
+6. **Cada peso con su papel.** Pedir la foto del soporte en el momento del registro, sin bloquear si no la hay, pero marcando visiblemente "sin foto".
 7. **Celular primero, computador cómodo.** Diseñamos para el celular a pleno sol; el escritorio aprovecha el espacio, no agrega funciones distintas.
 
 ## 5. Identidad
 
 **Personalidad:** seria, robusta, confiable, de obra. Como una buena máquina: no adorna, funciona.
 
-**Se conserva** (decidido, ver D-001 en [DECISIONES.md](./DECISIONES.md)):
-- Amarillo industrial (`#FFC20A`) + negro tinta (`#141414`) + blanco.
-- Esquinas rectas (radio 0).
-- Tipografía Barlow / Barlow Condensed.
+**Cómo se ve** (decidido, ver D-043 en [DECISIONES.md](./DECISIONES.md)): el letrero de obra.
+- Amarillo industrial (`#FFC20A`) + negro tinta (`#141414`) + gris claro de fondo y blanco.
+- Un letrero por pantalla: encabezado amarillo, marco negro y una sola cifra grande.
+- Tipografía Overpass, la de las señales de carretera.
 - La placa de máquina (EX-01) como elemento visual de reconocimiento.
-- Cinta de peligro **solo** como acento de marca (header), no como decoración repetida.
 
-**Se corrige:** legibilidad. Ver [DISENO.md](./DISENO.md): letra más grande, contraste AA/AAA, menos mayúsculas espaciadas, menos ornamentos (marcas `+` de plano, tramas), etiquetas en lenguaje natural.
+**Lo primero es leer.** Ver [DISENO.md](./DISENO.md): letra grande, contraste AA/AAA, sin mayúsculas espaciadas ni ornamentos, palabras de todos los días.
 
 **Voz:** como habla un dueño de obra en Antioquia con su gente de confianza: directo, corto, en "tú", sin regionalismos forzados.
-- ✅ "Te deben $ 12.400.000 — 3 facturas vencidas"
+- ✅ "Te deben $ 12.400.000. 3 facturas vencidas."
 - ✅ "¿Cuánto pagaste?"
 - ❌ "Cuentas por cobrar en mora: 3 registros"
 - ❌ "Ingrese el valor de la transacción"

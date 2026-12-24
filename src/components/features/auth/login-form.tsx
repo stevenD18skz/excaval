@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
-import { AlertTriangle, ArrowRight, Lock } from "lucide-react";
+import { useActionState, useState } from "react";
+import { unstable_rethrow } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { login, loginWithGoogle, type LoginState } from "@/lib/auth/actions";
@@ -9,7 +10,17 @@ import { GOOGLE_HABILITADO } from "@/lib/auth/config";
 
 const ESTADO_INICIAL: LoginState = {};
 
-/** Marca de Google — se dibuja aquí porque lucide no trae logos de marca. */
+/** Sin señal, la acción nunca llega al servidor: se dice aquí mismo y se conserva el correo. */
+async function entrar(prev: LoginState, form: FormData): Promise<LoginState & { sinSenal?: boolean }> {
+  try {
+    return await login(prev, form);
+  } catch (err) {
+    unstable_rethrow(err); // el redirect de "entró bien" también llega como error
+    return { error: "Sin conexión. Revisa la señal y vuelve a intentar.", email: String(form.get("email") ?? ""), sinSenal: true };
+  }
+}
+
+/** Marca de Google: se dibuja aquí porque lucide no trae logos de marca. */
 function GoogleIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 18 18" className={className} aria-hidden>
@@ -39,23 +50,26 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ next }: LoginFormProps) {
-  const [state, action, pending] = useActionState(login, ESTADO_INICIAL);
+  const [state, action, pending] = useActionState<LoginState & { sinSenal?: boolean }, FormData>(entrar, ESTADO_INICIAL);
   const [googleState, googleAction, googlePending] = useActionState(
     loginWithGoogle,
     ESTADO_INICIAL,
   );
 
+  const [ver, setVer] = useState(false);
   const error = state.error ?? googleState.error;
+  // Sin señal los datos no están mal: no se marcan en rojo.
+  const invalido = error && !state.sinSenal ? true : undefined;
 
   return (
-    <div className="w-full max-w-[400px]">
+    <div className="w-full">
       <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="next" value={next} />
 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="email"
-            className="text-meta font-semibold text-ink"
+            className="text-body font-bold text-ink"
           >
             Correo
           </label>
@@ -67,32 +81,42 @@ export function LoginForm({ next }: LoginFormProps) {
             defaultValue={state.email}
             placeholder="tu.correo@ejemplo.com"
             required
-            aria-invalid={error ? true : undefined}
+            aria-invalid={invalido}
           />
         </div>
 
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="password"
-            className="text-meta font-semibold text-ink"
+            className="text-body font-bold text-ink"
           >
             Contraseña
           </label>
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            placeholder="••••••••"
-            required
-            aria-invalid={error ? true : undefined}
-          />
+          <div className="relative">
+            <Input
+              id="password"
+              name="password"
+              type={ver ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              aria-invalid={invalido}
+              className="pr-24"
+            />
+            <button
+              type="button"
+              onClick={() => setVer((v) => !v)}
+              aria-label={ver ? "Ocultar la contraseña" : "Ver la contraseña"}
+              className="absolute inset-y-0 right-0 min-w-20 rounded-md px-3 text-meta font-semibold text-ink underline underline-offset-4"
+            >
+              {ver ? "Ocultar" : "Ver"}
+            </button>
+          </div>
         </div>
 
         {error ? (
           <p
             role="alert"
-            className="flex items-start gap-2 border border-status-maintenance bg-status-maintenance-bg p-2.5 text-meta leading-[1.4] text-status-maintenance-text"
+            className="flex items-start gap-2 rounded-lg bg-status-maintenance-bg p-3 text-body text-status-maintenance-text"
           >
             <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.8} />
             {error}
@@ -106,39 +130,29 @@ export function LoginForm({ next }: LoginFormProps) {
           className="mt-1 w-full"
         >
           {pending ? "Entrando…" : "Entrar"}
-          {!pending ? <ArrowRight aria-hidden strokeWidth={1.8} /> : null}
         </Button>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-divider" />
-        <span className="text-meta text-text-2">o</span>
-        <span className="h-px flex-1 bg-divider" />
-      </div>
-
-      <form action={googleAction}>
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={!GOOGLE_HABILITADO || googlePending}
-          className="w-full"
-        >
-          <GoogleIcon className="h-5 w-5" />
-          Continuar con Google
-        </Button>
-      </form>
-
-      {!GOOGLE_HABILITADO ? (
-        <p className="mt-2 text-center text-meta text-text-3">
-          Disponible al conectar Supabase.
-        </p>
+      {GOOGLE_HABILITADO ? (
+        <>
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-divider" />
+            <span className="text-meta text-text-2">o</span>
+            <span className="h-px flex-1 bg-divider" />
+          </div>
+          <form action={googleAction}>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={googlePending}
+              className="w-full"
+            >
+              <GoogleIcon className="h-5 w-5" />
+              Continuar con Google
+            </Button>
+          </form>
+        </>
       ) : null}
-
-      <p className="mt-6 flex items-start gap-2 border border-dashed border-border-control p-3 text-meta text-text-2">
-        <Lock aria-hidden className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={1.8} />
-        Acceso restringido a la gerencia. Si eres cliente y buscas alquilar una
-        máquina, vuelve al inicio y escríbenos por WhatsApp.
-      </p>
     </div>
   );
 }

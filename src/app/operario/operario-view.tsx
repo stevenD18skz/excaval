@@ -1,12 +1,14 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { AlertTriangle, Fuel, Gauge, MapPin } from "lucide-react";
+import { AlertTriangle, ChevronRight, Fuel, Gauge } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Plate } from "@/components/shared/plate";
-import { StatusBadge, machineStatusIcon, machineStatusLabel, machineStatusTone } from "@/components/shared/status-badge";
-import { HazardTape } from "@/components/layout/hazard-tape";
+import { StatusBadge, machineStatusLabel } from "@/components/shared/status-badge";
+import { Sign } from "@/components/layout/sign";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ListGroup, ListRow } from "@/components/shared/list";
 import { LogoutButton } from "@/components/layout/logout-button";
 import { showActionToast } from "@/components/layout/action-toast";
 import { PushSettings } from "@/components/features/avisos/push-settings";
@@ -115,100 +117,79 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
 
   return (
     <ExcavalDataProvider value={data}>
-      <header className="sticky top-0 z-20 bg-ink">
-        <div className="flex h-16 items-center justify-between px-4">
-          <span className="flex items-center gap-2">
-            <span className="font-heading text-figure font-semibold tracking-[.14em] text-accent-500">EXCAVAL</span>
-            {m ? <Plate>{m.code}</Plate> : null}
-          </span>
-          <button
-            type="button"
-            aria-label="Tu cuenta"
-            onClick={() => abrir("perfil")}
-            className="flex h-12 w-12 items-center justify-center border border-ink-dim bg-ink-soft font-sans text-section font-bold text-accent-500"
-          >
-            {initials(me.name)}
-          </button>
-        </div>
-        <HazardTape />
+      <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 bg-accent-500 pr-2 pl-4 text-ink">
+        <h1 className="flex min-w-0 items-center gap-2 text-section leading-tight font-extrabold">
+          {m ? <Plate size="lg">{m.code}</Plate> : null}
+          <span className="min-w-0">{m ? m.name : "EXCAVAL"}</span>
+        </h1>
+        <button
+          type="button"
+          aria-label={`${initials(me.name)}, tu cuenta`}
+          onClick={() => abrir("perfil")}
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-ink text-body font-bold text-accent-500"
+        >
+          {initials(me.name)}
+        </button>
       </header>
-
-      <main className="mx-auto flex w-full max-w-[560px] flex-col gap-4 px-4 py-4 pb-10">
-        {!m ? (
-          <div className="flex flex-col gap-3 border-2 border-ink p-4">
-            <h1 className="text-section font-semibold text-ink">No tienes máquina asignada</h1>
-            <p className="text-body text-ink">Pídele a un socio o a la secretaria que te asigne tu máquina para empezar a anotar.</p>
-            <div className="bg-ink">
-              <LogoutButton variant="panel" />
-            </div>
-          </div>
-        ) : (
-          <>
-            <section className="flex flex-col gap-1 border-2 border-ink p-3">
-              <h1 className="text-section font-semibold text-ink">{m.name}</h1>
-              <div className="flex flex-wrap items-center gap-2">
-                <Plate variant="dark">{m.code}</Plate>
-                <StatusBadge tone={machineStatusTone(m.status)} icon={machineStatusIcon(m.status)}>
-                  {machineStatusLabel(m.status)}
-                </StatusBadge>
+      <main>
+        {m ? (
+          <Sign
+            label={`Último ${km ? "kilometraje" : "horómetro"}`}
+            value={m.meter_reading !== null ? `${fmt(m.meter_reading)} ${unit}` : "Sin lectura"}
+            sub={lastReading ? (lastReading.read_on === today() ? `Anotado: ${cuando(lastReading.created_at)}` : `Lectura del ${formatShortDate(lastReading.read_on)}`) : undefined}
+            rows={[{ label: m.location, value: <span className="text-body">{machineStatusLabel(m.status)}</span> }]}
+          />
+        ) : null}
+        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 px-3 pt-5 pb-10">
+          {!m ? (
+            <>
+              <EmptyState
+                title="No tienes máquina asignada"
+                text="Pídele a un socio o a la secretaria que te asigne tu máquina para empezar a anotar."
+              />
+              <LogoutButton />
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-3">
+                <BigButton
+                  primary
+                  icon={<Gauge aria-hidden className="h-8 w-8 shrink-0 text-accent-500" />}
+                  title={km ? "Anotar kilometraje" : "Anotar horómetro"}
+                  sub="Al terminar el turno"
+                  onClick={() => abrir("horometro")}
+                />
+                <BigButton
+                  icon={<Fuel aria-hidden className="h-8 w-8 shrink-0" />}
+                  title="Anotar tanqueo"
+                  sub="Foto del recibo y galones"
+                  onClick={() => abrir("tanqueo")}
+                />
+                <BigButton
+                  icon={<AlertTriangle aria-hidden className="h-8 w-8 shrink-0 text-status-maintenance" />}
+                  title="Reportar novedad"
+                  sub="Daño, falla o accidente"
+                  onClick={() => abrir("novedad")}
+                />
               </div>
-              <p className="flex items-center gap-1.5 text-meta text-text-2">
-                <MapPin aria-hidden className="h-4 w-4" /> {m.location}
-              </p>
-              <p className="text-body font-bold text-ink">
-                Último {km ? "kilometraje" : "horómetro"}: {m.meter_reading !== null ? `${fmt(m.meter_reading)} ${unit}` : "sin dato"}
-                {lastReading ? <span className="font-normal text-text-2"> ({cuando(lastReading.created_at)})</span> : null}
-              </p>
-            </section>
 
-            <div className="flex flex-col gap-3">
-              <BigButton
-                tone="primary"
-                icon={<Gauge aria-hidden className="h-8 w-8" />}
-                title={km ? "Anotar kilometraje" : "Anotar horómetro"}
-                sub={m.meter_reading !== null ? `Última lectura: ${fmt(m.meter_reading)} ${unit}` : "Primera lectura"}
-                onClick={() => abrir("horometro")}
-              />
-              <BigButton
-                tone="plain"
-                icon={<Fuel aria-hidden className="h-8 w-8" />}
-                title="Anotar tanqueo"
-                sub="Foto del recibo y galones"
-                onClick={() => abrir("tanqueo")}
-              />
-              <BigButton
-                tone="danger"
-                icon={<AlertTriangle aria-hidden className="h-8 w-8" />}
-                title="Reportar novedad"
-                sub="Daño, falla o accidente con foto"
-                onClick={() => abrir("novedad")}
-              />
-            </div>
-
-            <section>
-              <h2 className="text-meta font-semibold text-text-2">Últimos reportes</h2>
               {reportes.length === 0 ? (
-                <p className="mt-2 text-body text-text-2">
-                  Todavía no has enviado reportes. Usa los botones de arriba cuando termines turno o tanquees.
-                </p>
+                <EmptyState title="Todavía no has enviado reportes" text="Aquí verás lo que anotes y si ya lo revisaron." />
               ) : (
-                <ul className="mt-2 flex flex-col gap-2">
+                <ListGroup title="Lo último que enviaste">
                   {reportes.map((r) => (
-                    <li key={r.at + r.text} className="flex items-center justify-between gap-2 border border-divider p-3">
-                      <span className="min-w-0">
-                        <span className="block text-meta text-text-2">{("when" in r && typeof r.when === "string" ? r.when : null) ?? cuando(r.at)}</span>
-                        <span className="block text-body text-ink">{r.text}</span>
-                      </span>
-                      <StatusBadge tone={r.badge.tone} className="shrink-0">
-                        {r.badge.label}
-                      </StatusBadge>
-                    </li>
+                    <ListRow
+                      key={r.at + r.text}
+                      title={r.text}
+                      sub={("when" in r && typeof r.when === "string" ? r.when : null) ?? cuando(r.at)}
+                      note={<StatusBadge tone={r.badge.tone}>{r.badge.label}</StatusBadge>}
+                    />
                   ))}
-                </ul>
+                </ListGroup>
               )}
-            </section>
-          </>
-        )}
+            </>
+          )}
+      </div>
       </main>
 
       <FormOverlay open={hoja !== null} onOpenChange={(o) => (o ? null : setHoja(null))}>
@@ -239,11 +220,9 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
         {hoja === "perfil" ? (
           <>
             <FormHeader title={me.name} subtitle="Operario" />
-            <FormBody>
+            <FormBody ground>
               <PushSettings />
-              <div className="border border-ink bg-ink">
-                <LogoutButton variant="panel" />
-              </div>
+              <LogoutButton />
             </FormBody>
           </>
         ) : null}
@@ -253,13 +232,13 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
 }
 
 function BigButton({
-  tone,
+  primary = false,
   icon,
   title,
   sub,
   onClick,
 }: {
-  tone: "primary" | "plain" | "danger";
+  primary?: boolean;
   icon: React.ReactNode;
   title: string;
   sub: string;
@@ -270,17 +249,16 @@ function BigButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-[84px] w-full items-center gap-4 border-2 p-4 text-left",
-        tone === "primary" && "border-ink bg-accent-500 text-ink",
-        tone === "plain" && "border-ink bg-paper text-ink",
-        tone === "danger" && "border-status-maintenance bg-status-maintenance-bg text-status-maintenance-text"
+        "flex min-h-24 w-full items-center gap-4 rounded-lg p-4 text-left transition-colors duration-150",
+        primary ? "bg-ink text-paper hover:bg-ink-soft active:bg-ink-soft" : "bg-paper text-ink hover:bg-accent-100 active:bg-accent-100"
       )}
     >
       {icon}
-      <span className="flex flex-col">
-        <span className="text-section leading-tight font-bold">{title}</span>
-        <span className="text-meta">{sub}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-figure font-extrabold">{title}</span>
+        <span className={cn("mt-0.5 block text-body", primary ? "text-text-on-dark" : "text-text-2")}>{sub}</span>
       </span>
+      <ChevronRight aria-hidden className="h-6 w-6 shrink-0" />
     </button>
   );
 }
@@ -300,7 +278,9 @@ function HorometroOperario({
   const { saving, tried, submit } = useSubmit();
   const [value, setValue] = useState("");
   const [dia, setDia] = useState<"hoy" | "ayer">("hoy");
-  const [confirmado, setConfirmado] = useState(false);
+  const [confirmadoPara, setConfirmadoPara] = useState("");
+  const clave = `${value}|${dia}`;
+  const confirmado = confirmadoPara === clave;
   const hoy = today();
   const date = dia === "hoy" ? hoy : addDays(hoy, -1);
   const sorted = [...readings].sort((a, b) => b.read_on.localeCompare(a.read_on));
@@ -346,8 +326,8 @@ function HorometroOperario({
           />
         </Field>
         {salto ? (
-          <label className="flex min-h-12 items-center gap-3 border-2 border-status-available-border bg-status-available-bg p-3 text-body text-ink">
-            <input type="checkbox" className="h-6 w-6 shrink-0" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} />
+          <label className="flex min-h-12 items-center gap-3 rounded-lg bg-status-available-bg p-3 text-body text-ink">
+            <input type="checkbox" className="h-6 w-6 shrink-0" checked={confirmado} onChange={(e) => setConfirmadoPara(e.target.checked ? clave : "")} />
             Son {fmt(delta!)} {unit} en {dias} día{dias === 1 ? "" : "s"}. Confirmo que el número está bien.
           </label>
         ) : null}
@@ -390,7 +370,9 @@ function TanqueoForm({ code, onDone }: { code: string; onDone: () => void }) {
   const [gal, setGal] = useState("");
   const [amount, setAmount] = useState(0);
   const [requestId] = useState(newRequestId);
-  const [confirmado, setConfirmado] = useState(false);
+  const [confirmadoPara, setConfirmadoPara] = useState("");
+  const clave = gal;
+  const confirmado = confirmadoPara === clave;
   const gallons = Number(gal.replace(",", "."));
   const muchos = Number.isFinite(gallons) && gallons > 300;
   const errors = {
@@ -406,15 +388,15 @@ function TanqueoForm({ code, onDone }: { code: string; onDone: () => void }) {
     <>
       <FormHeader title="Anotar tanqueo" subtitle="Lo revisa un socio antes de contarlo como gasto." />
       <FormBody>
-        <Field label="Foto del recibo" hint={file.file ? undefined : "Sin foto quedará marcado Sin soporte."}>
+        <Field label="Foto del recibo" hint={file.file ? undefined : "Sin foto, un socio tendrá que pedírtela."}>
           <SupportPicker label="Tomar foto del recibo" value={file} onChange={setFile} big />
         </Field>
         <Field label="¿Cuántos galones tanqueaste?" htmlFor={`${uid}-g`} error={tried ? errors.gal : null}>
           <Input id={`${uid}-g`} inputMode="decimal" value={gal} onChange={(e) => setGal(e.target.value.replace(/[^\d.,]/g, ""))} className="h-14" />
         </Field>
         {muchos ? (
-          <label className="flex min-h-12 items-center gap-3 border-2 border-status-available-border bg-status-available-bg p-3 text-body text-ink">
-            <input type="checkbox" className="h-6 w-6 shrink-0" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} />
+          <label className="flex min-h-12 items-center gap-3 rounded-lg bg-status-available-bg p-3 text-body text-ink">
+            <input type="checkbox" className="h-6 w-6 shrink-0" checked={confirmado} onChange={(e) => setConfirmadoPara(e.target.checked ? clave : "")} />
             Son {gal} galones. Confirmo que el número está bien.
           </label>
         ) : null}

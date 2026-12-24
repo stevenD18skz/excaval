@@ -16,12 +16,12 @@ const TONE_ICON: Record<StatusTone, LucideIcon | null> = {
 };
 
 const TONE_CLASSES: Record<StatusTone, string> = {
-  working: "bg-status-working-bg text-status-working-text border-status-working",
+  working: "bg-status-working-bg text-status-working-text",
   available:
-    "bg-status-available-bg text-status-available-text border-status-available-border",
+    "bg-status-available-bg text-status-available-text",
   maintenance:
-    "bg-status-maintenance-bg text-status-maintenance-text border-status-maintenance",
-  off: "bg-surface text-text-3 border-divider",
+    "bg-status-maintenance-bg text-status-maintenance-text",
+  off: "bg-surface text-text-2",
 };
 
 interface StatusBadgeProps {
@@ -37,7 +37,7 @@ export function StatusBadge({ tone, children, icon, className }: StatusBadgeProp
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 border px-2 py-0.5 text-label font-semibold whitespace-nowrap",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-label font-semibold whitespace-nowrap",
         TONE_CLASSES[tone],
         className
       )}

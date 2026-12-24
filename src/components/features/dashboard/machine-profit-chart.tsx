@@ -3,16 +3,16 @@ import { cn } from "@/lib/utils";
 import type { MachineFinancials } from "@/lib/excaval/aggregates";
 import { formatMoneyShort } from "@/lib/excaval/money";
 import { SectionLabel } from "@/components/shared/section-label";
+import { ProgressBar } from "@/components/shared/progress-bar";
 import { Plate } from "@/components/shared/plate";
 
 interface MachineProfitChartProps {
   data: MachineFinancials[];
-  barHeight?: number;
   className?: string;
 }
 
 /** Rendimiento por máquina: ranking de ganancia neta, ordenado de mejor a peor. */
-export function MachineProfitChart({ data, barHeight = 9, className }: MachineProfitChartProps) {
+export function MachineProfitChart({ data, className }: MachineProfitChartProps) {
   const ranked = [...data]
     .filter((m) => m.ingresos > 0 || m.egresos > 0)
     .sort((a, b) => b.neta - a.neta);
@@ -44,7 +44,7 @@ export function MachineProfitChart({ data, barHeight = 9, className }: MachinePr
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5">
-                    <Plate variant="dark">{m.code}</Plate>
+                    <Plate>{m.code}</Plate>
                     <span className="truncate text-meta font-semibold text-ink">{m.name}</span>
                   </span>
                   <span
@@ -57,16 +57,7 @@ export function MachineProfitChart({ data, barHeight = 9, className }: MachinePr
                     {formatMoneyShort(Math.abs(m.neta))}
                   </span>
                 </div>
-                <div
-                  aria-hidden
-                  className="border border-border-control"
-                  style={{ height: barHeight }}
-                >
-                  <div
-                    className={cn("h-full", positive ? "bg-status-working" : "bg-status-maintenance")}
-                    style={{ width: `${barPct}%` }}
-                  />
-                </div>
+                <ProgressBar pct={barPct} tone={positive ? "in" : "loss"} />
                 <div className="text-label text-text-3">
                   Facturó {formatMoneyShort(m.ingresos)} · Gastó {formatMoneyShort(m.egresos)}
                 </div>

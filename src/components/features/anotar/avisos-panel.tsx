@@ -1,8 +1,9 @@
 "use client";
 
-import { BellOff } from "lucide-react";
-import { FormHeader } from "@/components/features/forms/form-kit";
-import { AVISO_GROUP_LABEL, groupAvisos } from "@/lib/excaval/avisos";
+import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
+import { EmptyState } from "@/components/shared/empty-state";
+import { ListGroup } from "@/components/shared/list";
+import { AVISO_GROUP_LABEL, countUrgentes, groupAvisos } from "@/lib/excaval/avisos";
 import { useAvisos } from "@/lib/excaval/use-views";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { AvisoItem } from "./aviso-item";
@@ -11,35 +12,29 @@ import { AvisoItem } from "./aviso-item";
 export function AvisosPanel() {
   const avisos = useAvisos();
   const role = useExcavalData((d) => d.me.role);
+  const urgentes = countUrgentes(avisos);
   const groups = groupAvisos(avisos);
 
   return (
     <>
-      <FormHeader title="Avisos" subtitle={avisos.length ? `${avisos.length} para atender` : undefined} />
-      <div className="flex flex-col gap-5 p-4">
+      <FormHeader title="Avisos" subtitle={urgentes ? `${urgentes} para atender` : undefined} />
+      <FormBody ground>
         {groups.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-8 text-center">
-            <BellOff aria-hidden className="h-8 w-8 text-text-2" />
-            <p className="text-section font-semibold text-ink">Sin avisos pendientes</p>
-            <p className="text-body text-text-2">
-              No hay nada vencido, nada por aprobar y todos los gastos tienen soporte.
-            </p>
-          </div>
-        ) : (
-          groups.map(({ group, items }) => (
-            <section key={group} aria-label={AVISO_GROUP_LABEL[group]}>
-              <h3 className="text-meta font-semibold text-text-2">
-                {group === "espera" && role !== "owner" ? "No aprobados" : AVISO_GROUP_LABEL[group]} · {items.length}
-              </h3>
-              <ul className="mt-2 flex flex-col gap-2">
-                {items.map((a) => (
-                  <AvisoItem key={a.key} aviso={a} />
-                ))}
-              </ul>
-            </section>
-          ))
-        )}
-      </div>
+          <EmptyState title="Todo al día" text="No hay nada vencido ni por aprobar, y todos los gastos tienen su foto." />
+        ) : null}
+        {groups.map(({ group, items }) => (
+          <ListGroup
+            key={group}
+            title={group === "espera" && role !== "owner" ? "No aprobados" : AVISO_GROUP_LABEL[group]}
+            meta={String(items.length)}
+            tone={group === "vencido" ? "danger" : "default"}
+          >
+            {items.map((a) => (
+              <AvisoItem key={a.key} aviso={a} />
+            ))}
+          </ListGroup>
+        ))}
+      </FormBody>
     </>
   );
 }

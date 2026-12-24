@@ -92,17 +92,22 @@ export async function GET(request: Request) {
 
   if (tipo === "zip") {
     const files: Record<string, Uint8Array> = {};
+    const faltan: string[] = [];
     for (const list of filesByObligation.values()) {
       for (const f of list) {
         const { data } = await supabase.storage.from("soportes").download(f.key);
         if (data) files[f.path] = new Uint8Array(await data.arrayBuffer());
+        else faltan.push(f.path);
       }
     }
     if (Object.keys(files).length === 0) {
-      return new Response("No hay fotos ni PDF de soportes en este mes.", { status: 404 });
+      return faltan.length > 0
+        ? new Response("No pudimos descargar las fotos. Intenta de nuevo.", { status: 502 })
+        : new Response("Este mes no tiene fotos de recibos.", { status: 404 });
     }
     files["LEEME.txt"] = strToU8(
-      `Soportes de EXCAVAL de ${mes}.\r\nentradas/: facturas y comprobantes de cobros.\r\nsalidas/: recibos y comprobantes de gastos y pagos.\r\n`
+      `Soportes de EXCAVAL de ${mes}.\r\nentradas/: facturas y comprobantes de cobros.\r\nsalidas/: recibos y comprobantes de gastos y pagos.\r\n` +
+        (faltan.length > 0 ? `\r\nOJO, no se pudieron descargar ${faltan.length}:\r\n${faltan.join("\r\n")}\r\n` : "")
     );
     const zip = zipSync(files, { level: 0 });
     return new Response(new Blob([zip.buffer as ArrayBuffer], { type: "application/zip" }), {

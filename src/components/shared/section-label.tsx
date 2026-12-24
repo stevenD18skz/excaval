@@ -3,35 +3,18 @@ import { cn } from "@/lib/utils";
 
 interface SectionLabelProps {
   children: ReactNode;
+  /** A la derecha del título: subtotal o enlace. */
   trailing?: ReactNode;
-  tone?: "default" | "onDark";
   /** Nivel de encabezado para lectores de pantalla. Por defecto h2. */
   as?: "h2" | "h3" | "p";
   className?: string;
 }
 
-/** Título de sección: 14px, sentence case, peso 600, con la línea hairline del sistema. */
-export function SectionLabel({
-  children,
-  trailing,
-  tone = "default",
-  as: Tag = "h2",
-  className,
-}: SectionLabelProps) {
+/** Título de sección. Va sobre el suelo gris, fuera de la superficie blanca que nombra. */
+export function SectionLabel({ children, trailing, as: Tag = "h2", className }: SectionLabelProps) {
   return (
-    <div className={cn("flex items-center gap-2", className)}>
-      <Tag
-        className={cn(
-          "text-label font-semibold whitespace-nowrap",
-          tone === "onDark" ? "text-accent-500" : "text-text-2"
-        )}
-      >
-        {children}
-      </Tag>
-      <span
-        aria-hidden
-        className={cn("h-px flex-1", tone === "onDark" ? "bg-ink-line" : "bg-divider")}
-      />
+    <div className={cn("flex items-baseline justify-between gap-3", className)}>
+      <Tag className="text-section font-bold text-ink">{children}</Tag>
       {trailing}
     </div>
   );

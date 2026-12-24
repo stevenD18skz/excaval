@@ -1,304 +1,150 @@
 "use client";
 
-import { useState, useId } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Check } from "lucide-react";
-import { MobileHeader } from "@/components/layout/mobile-header";
-import { DesktopTopbar } from "@/components/layout/desktop-topbar";
+import { useId, useState } from "react";
+import { Loader2, MessageCircle } from "lucide-react";
+import { PageShell } from "@/components/layout/page-shell";
+import { Sign } from "@/components/layout/sign";
+import { Field, MoneyInput, useSubmit } from "@/components/features/forms/form-kit";
+import { EmptyState } from "@/components/shared/empty-state";
+import { CollapsibleGroup, ListGroup, ListRow } from "@/components/shared/list";
 import { Plate } from "@/components/shared/plate";
-import { Money } from "@/components/shared/money";
-import { SectionLabel } from "@/components/shared/section-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { MachinePhoto } from "@/components/features/machines/machine-photo";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
-import { formatMoney } from "@/lib/excaval/money";
 import { formatShortDate } from "@/lib/excaval/dates";
-import type { Machine, Quote } from "@/lib/excaval/types";
+import { cotizacionHref } from "@/lib/excaval/whatsapp";
+import { formatMoney } from "@/lib/excaval/money";
+import type { Machine } from "@/lib/excaval/types";
+import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
+import { useUrlParams } from "@/lib/excaval/use-url-params";
 
-function buildHref(base: string, params: URLSearchParams) {
-  const qs = params.toString();
-  return qs ? `${base}?${qs}` : base;
-}
-
-function digitsToAmount(digits: string): number {
-  return digits ? parseInt(digits, 10) : 0;
-}
-
-function formatDigits(digits: string): string {
-  return digits ? digitsToAmount(digits).toLocaleString("es-CO") : "";
-}
-
-interface CalculatorBodyProps {
-  machines: Machine[];
-  machine: Machine | null;
-  clientName: string;
-  hoursDigits: string;
-  rateDigits: string;
-  hours: number;
-  rate: number;
-  total: number;
-  valid: boolean;
-  onSelectMachine: (code: string) => void;
-  onChangeMachine: () => void;
-  onClientNameChange: (v: string) => void;
-  onHoursChange: (v: string) => void;
-  onRateChange: (v: string) => void;
-  onSave: () => void;
-}
-
-function CalculatorBody({
-  machines,
-  machine,
-  clientName,
-  hoursDigits,
-  rateDigits,
-  hours,
-  rate,
-  total,
-  valid,
-  onSelectMachine,
-  onChangeMachine,
-  onClientNameChange,
-  onHoursChange,
-  onRateChange,
-  onSave,
-}: CalculatorBodyProps) {
-  const uid = useId();
-  if (!machine) {
-    return (
-      <div>
-        <SectionLabel>1. Elige la máquina</SectionLabel>
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {machines.map((m) => (
-            <button
-              key={m.code}
-              type="button"
-              onClick={() => onSelectMachine(m.code)}
-              className="flex min-h-16 flex-col items-start gap-1.5 border border-border-control p-3 text-left hover:bg-surface"
-            >
-              <span className="text-body font-semibold text-ink">{m.name}</span>
-              <span className="flex items-center gap-2">
-                <Plate variant="dark">{m.code}</Plate>
-                <span className="text-meta text-text-3">{m.type}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <SectionLabel>2. Datos del servicio</SectionLabel>
-        <button
-          type="button"
-          onClick={onChangeMachine}
-          className="inline-flex min-h-12 shrink-0 items-center text-meta font-semibold text-ink underline underline-offset-4"
-        >
-          Cambiar máquina
-        </button>
-      </div>
-
-      <div className="flex gap-3 border border-ink p-3">
-        <MachinePhoto src={machine.photo} alt={machine.name} priority className="h-20 w-20" />
-        <div className="min-w-0 flex-1">
-          <div className="text-section font-semibold text-ink">{machine.name}</div>
-          <div className="mt-0.5 flex items-center gap-2">
-            <Plate variant="dark">{machine.code}</Plate>
-            <span className="text-meta text-text-3">{machine.type}</span>
-          </div>
-          <p className="mt-1 line-clamp-2 text-meta text-text-2">{machine.publicDescription}</p>
-        </div>
-      </div>
-
-      <div>
-        <label htmlFor={`${uid}-cliente`} className="text-meta font-semibold text-ink">
-          Cliente <span className="font-normal text-text-3">(opcional)</span>
-        </label>
-        <Input
-          id={`${uid}-cliente`}
-          value={clientName}
-          onChange={(e) => onClientNameChange(e.target.value)}
-          placeholder="Ej: Constructora Andina S.A.S."
-          className="mt-1.5"
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label htmlFor={`${uid}-horas`} className="text-meta font-semibold text-ink">
-            Horas de trabajo
-          </label>
-          <input
-            id={`${uid}-horas`}
-            inputMode="numeric"
-            value={hoursDigits}
-            onChange={(e) => onHoursChange(e.target.value.replace(/\D/g, ""))}
-            placeholder="0"
-            className="tabular mt-1.5 flex min-h-14 w-full items-center border border-border-control bg-paper px-3.5 text-right font-heading text-figure font-bold text-ink"
-          />
-        </div>
-        <div>
-          <label htmlFor={`${uid}-precio`} className="text-meta font-semibold text-ink">
-            Precio por hora
-          </label>
-          <div className="mt-1.5 flex min-h-14 items-center gap-1 border border-border-control bg-paper px-3 focus-ring-within">
-            <span aria-hidden className="text-body font-semibold text-ink">$</span>
-            <input
-              id={`${uid}-precio`}
-              inputMode="numeric"
-              value={formatDigits(rateDigits)}
-              onChange={(e) => onRateChange(e.target.value.replace(/\D/g, ""))}
-              placeholder="0"
-              className="tabular w-full bg-transparent text-right text-section font-semibold text-ink outline-none"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div aria-live="polite" className="bg-ink p-4 text-paper">
-        <span className="text-label font-semibold text-accent-500">Valor de la cotización</span>
-        <div className="tabular mt-1 font-heading text-hero font-bold">
-          <Money value={total} className="text-paper" />
-        </div>
-        <div className="mt-1 text-meta text-text-on-dark">
-          {hours || 0} horas × {formatMoney(rate)} la hora
-        </div>
-      </div>
-
-      <Button type="button" size="lg" disabled={!valid} onClick={onSave}>
-        <Check aria-hidden strokeWidth={2.2} />
-        Guardar cotización
-      </Button>
-    </div>
-  );
-}
-
-function QuoteHistory({ quotes, machines }: { quotes: Quote[]; machines: Machine[] }) {
-  function machineName(code: string): string {
-    return machines.find((m) => m.code === code)?.name ?? code;
-  }
-
-  return (
-    <div>
-      <SectionLabel>Últimas cotizaciones</SectionLabel>
-      <div className="mt-3 flex flex-col gap-2">
-        {quotes.map((q) => (
-          <div key={q.id} className="flex items-center gap-3 border border-divider p-3">
-            <span className="min-w-0 flex-1">
-              <span className="block text-body font-semibold text-ink">{q.clientName}</span>
-              <span className="block text-meta text-text-3">
-                {machineName(q.machineCode)} · {q.hours} h × {formatMoney(q.ratePerHour)} · {formatShortDate(q.date)}
-              </span>
-            </span>
-            <span className="tabular shrink-0 text-body font-semibold text-ink">
-              {formatMoney(q.total)}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
+/** Cotizar: elige la máquina, escribe las horas y el letrero muestra el valor. No crea ningún cobro. */
 export function PresupuestoView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const selectedCode = searchParams.get("maquina");
-
+  const { params, href, set } = useUrlParams("/presupuesto");
   const machines = useExcavalData((d) => d.machines);
   const quotes = useExcavalData((d) => d.quotes);
-  const actions = useExcavalActions();
+  const machine = machines.find((m) => m.code === params.get("maquina")) ?? null;
 
-  const machine = selectedCode ? machines.find((m) => m.code === selectedCode) ?? null : null;
-
-  const [clientName, setClientName] = useState("");
-  const [hoursDigits, setHoursDigits] = useState("");
-  const [rateDigits, setRateDigits] = useState("");
-
-  function selectMachine(code: string) {
-    const params = new URLSearchParams(searchParams.toString());
-    params.set("maquina", code);
-    router.push(buildHref("/presupuesto", params));
-    const next = machines.find((m) => m.code === code);
-    setRateDigits(next ? String(next.suggestedRate) : "");
-    setHoursDigits("");
-    setClientName("");
-  }
-
-  function changeMachine() {
-    const params = new URLSearchParams(searchParams.toString());
-    params.delete("maquina");
-    router.push(buildHref("/presupuesto", params));
-  }
-
-  const hours = digitsToAmount(hoursDigits);
-  const rate = digitsToAmount(rateDigits);
-  const total = hours * rate;
-  const valid = !!machine && hours > 0 && rate > 0;
-
-  function handleSave() {
-    if (!machine || !valid) return;
-    actions.addQuote(
-      {
-        machineCode: machine.code,
-        clientName: clientName.trim() || "Cliente por definir",
-        hours,
-        ratePerHour: rate,
-      },
-      `Cotización guardada: ${machine.name}, ${formatMoney(total)}.`
-    );
-  }
-
-  const recentQuotes = quotes.slice(0, 5);
-
-  const calculator = (
-    <CalculatorBody
-      machines={machines}
-      machine={machine}
-      clientName={clientName}
-      hoursDigits={hoursDigits}
-      rateDigits={rateDigits}
-      hours={hours}
-      rate={rate}
-      total={total}
-      valid={valid}
-      onSelectMachine={selectMachine}
-      onChangeMachine={changeMachine}
-      onClientNameChange={setClientName}
-      onHoursChange={setHoursDigits}
-      onRateChange={setRateDigits}
-      onSave={handleSave}
+  const historial = (
+    <CollapsibleGroup
+      title="Últimas cotizaciones"
+      items={quotes.map((q) => (
+        <ListRow
+          key={q.id}
+          title={q.clientName}
+          sub={`${machines.find((m) => m.code === q.machineCode)?.name ?? q.machineCode} · ${q.hours} h a ${formatMoney(q.ratePerHour)}`}
+          note={formatShortDate(q.date)}
+          amount={formatMoney(q.total)}
+        />
+      ))}
     />
   );
 
-  return (
-    <>
-      <div className="lg:hidden">
-        <MobileHeader title="Cotizar" meta="Calculadora" />
-        <main className="flex flex-col gap-4 px-4 pt-4 pb-[110px]">
-          {calculator}
-          {recentQuotes.length > 0 ? (
-            <QuoteHistory quotes={recentQuotes} machines={machines} />
-          ) : null}
-        </main>
-      </div>
+  if (machine) return <Calculadora key={machine.code} machine={machine} historial={historial} onChange={() => set({ maquina: null })} />;
 
-      <div className="hidden lg:flex lg:flex-1 lg:flex-col">
-        <DesktopTopbar title="Calcular una cotización" />
-        <main className="flex-1 overflow-y-auto px-6 py-5 pb-8">
-          <div className="mx-auto flex max-w-3xl flex-col gap-4">
-            {calculator}
-            {recentQuotes.length > 0 ? (
-              <QuoteHistory quotes={recentQuotes} machines={machines} />
-            ) : null}
-          </div>
-        </main>
+  return (
+    <PageShell title="Cotizar" back={VOLVER}>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+        {machines.length === 0 ? (
+          <EmptyState title="No hay máquinas para cotizar" text="Pídele a quien administra el sistema que agregue la flota." />
+        ) : (
+          <ListGroup title="¿Qué máquina vas a cotizar?">
+            {machines.map((m) => (
+              <ListRow
+                key={m.code}
+                href={href({ maquina: m.code })}
+                leading={<Plate size="lg">{m.code}</Plate>}
+                title={m.name}
+                sub={m.suggestedRate > 0 ? `${formatMoney(m.suggestedRate)} la hora` : "Sin tarifa sugerida"}
+              />
+            ))}
+          </ListGroup>
+        )}
+        {historial}
       </div>
-    </>
+    </PageShell>
+  );
+}
+
+const VOLVER = { href: "/maquinas", label: "Máquinas" };
+
+function Calculadora({ machine, historial, onChange }: { machine: Machine; historial: React.ReactNode; onChange: () => void }) {
+  const uid = useId();
+  const actions = useExcavalActions();
+  const { saving, tried, submit } = useSubmit();
+  const [clientName, setClientName] = useState("");
+  const [hoursText, setHoursText] = useState("");
+  const [rate, setRate] = useState(machine.suggestedRate);
+  const hours = Number(hoursText || 0);
+  const total = hours * rate;
+
+  return (
+    <PageShell
+      title="Cotizar"
+      back={VOLVER}
+      sign={
+        <div aria-live="polite">
+          <Sign
+            label="Valor de la cotización"
+            value={formatMoney(total)}
+            sub={hours > 0 ? `${hours} horas a ${formatMoney(rate)} la hora` : "Escribe las horas para calcular"}
+          />
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+        <section className="flex flex-col gap-5 rounded-lg bg-paper p-4 lg:p-5">
+          <div className="flex items-center gap-3">
+            <Plate size="lg">{machine.code}</Plate>
+            <h2 className="min-w-0 flex-1 text-body leading-snug font-bold text-ink">{machine.name}</h2>
+            <Button type="button" variant="outline" onClick={onChange}>
+              Cambiar
+            </Button>
+          </div>
+          <Field label="Horas de trabajo" htmlFor={`${uid}-horas`} error={tried && hours <= 0 ? "Escribe cuántas horas dura el trabajo." : null}>
+            <Input
+              id={`${uid}-horas`}
+              inputMode="numeric"
+              value={hoursText}
+              onChange={(e) => setHoursText(e.target.value.replace(/\D/g, "").slice(0, 5))}
+              className="tabular h-14 text-figure font-bold"
+            />
+          </Field>
+          <Field label="Precio por hora" htmlFor={`${uid}-precio`} error={tried && rate <= 0 ? "Escribe el precio por hora." : null}>
+            <MoneyInput id={`${uid}-precio`} value={rate} onChange={setRate} />
+          </Field>
+          <Field label="Cliente" htmlFor={`${uid}-cliente`} optional>
+            <Input id={`${uid}-cliente`} value={clientName} onChange={(e) => setClientName(e.target.value)} className="h-14" />
+          </Field>
+          <Button
+            type="button"
+            size="lg"
+            disabled={saving}
+            onClick={() =>
+              void submit(hours > 0 && rate > 0, () =>
+                actions.addQuote(
+                  { machineCode: machine.code, clientName: clientName.trim() || "Cliente por definir", hours, ratePerHour: rate },
+                  `Cotización guardada: ${machine.name}, ${formatMoney(total)}.`
+                )
+              )
+            }
+          >
+            {saving ? <Loader2 aria-hidden className="animate-spin" /> : null}
+            {saving ? "Guardando…" : total > 0 ? `Guardar cotización de ${formatMoney(total)}` : "Guardar cotización"}
+          </Button>
+          {total > 0 ? (
+            <Button
+              render={<a href={cotizacionHref({ machine: machine.name, client: clientName.trim(), hours, rate, total })} target="_blank" rel="noopener noreferrer" />}
+              nativeButton={false}
+              variant="outline"
+            >
+              <MessageCircle aria-hidden /> Enviar por WhatsApp
+            </Button>
+          ) : null}
+          <p className="text-meta text-text-2">Guardar la cotización no crea ningún cobro.</p>
+        </section>
+        {historial}
+      </div>
+    </PageShell>
   );
 }

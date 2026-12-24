@@ -82,6 +82,11 @@ export function lastMonths(iso: ISODate, n: number): MonthKey[] {
   return Array.from({ length: n }, (_, i) => shiftMonth(current, i - (n - 1)));
 }
 
+/** Mes pedido en la dirección (`?mes=`): si no es válido o no ha llegado, el actual. */
+export function parseMonth(value: string | null, current: MonthKey): MonthKey {
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value <= current ? value : current;
+}
+
 function monthIndex(key: MonthKey): number {
   return Number(key.slice(5, 7)) - 1;
 }
@@ -164,4 +169,14 @@ export function payrollPeriodEnd(period: PayrollPeriod): ISODate {
 export function payrollPeriodLabel(period: PayrollPeriod): string {
   const key = period.slice(0, 7);
   return `${period.endsWith("Q1") ? "1ra" : "2da"} quincena de ${monthName(key)}`;
+}
+
+export function nextPayrollPeriod(period: PayrollPeriod): PayrollPeriod {
+  const month = period.slice(0, 7);
+  return period.endsWith("Q1") ? `${month}-Q2` : `${shiftMonth(month, 1)}-Q1`;
+}
+
+/** Quincena pedida en la dirección (`?q=`): si no es válida o no ha llegado, la actual. */
+export function parsePayrollPeriod(value: string | null, current: PayrollPeriod): PayrollPeriod {
+  return value && /^\d{4}-(0[1-9]|1[0-2])-Q[12]$/.test(value) && value <= current ? (value as PayrollPeriod) : current;
 }
