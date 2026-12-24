@@ -4,13 +4,16 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { EmptyState } from "@/components/shared/empty-state";
-import { ListGroup, ListRow } from "@/components/shared/list";
+import { ActionTile, ActionTiles } from "@/components/shared/action-tile";
+import { CategoryIcon } from "@/components/shared/category-icon";
+import { InitialsTile } from "@/components/shared/item-card";
+import { GroupHeader, ListGroup, ListRow } from "@/components/shared/list";
 import { SearchField } from "@/components/shared/search-field";
 import { Plate } from "@/components/shared/plate";
 import { StatusBadge, invoiceStatusLabel, invoiceStatusTone, machineStatusLabel } from "@/components/shared/status-badge";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useClientBalances, useInvoiceViews } from "@/lib/excaval/use-views";
-import { dueLabel, today } from "@/lib/excaval/dates";
+import { addDays, dueLabel, today } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { norm } from "@/lib/excaval/format";
 import { EXPENSE_CAT_META } from "@/lib/excaval/types";
@@ -69,6 +72,9 @@ export function BuscarPanel() {
   const payables = useExcavalData((d) => d.payables);
   const suppliers = useExcavalData((d) => d.suppliers);
   const hoy = today();
+  const vencidas = invoices.filter((i) => i.overdue).length;
+  const semana = payables.filter((p) => !p.awaitingApproval && p.dueOn >= hoy && p.dueOn <= addDays(hoy, 7)).length;
+  const enTaller = machines.filter((m) => m.status === "MAINTENANCE").length;
 
   const groups = useMemo(() => {
     const q = norm(query.trim());
@@ -86,6 +92,7 @@ export function BuscarPanel() {
       .map((i) => ({
         key: `f-${i.id}`,
         href: `/cobros?factura=${i.id}`,
+        leading: <InitialsTile name={clientName.get(i.clientId) ?? "Cliente"} />,
         title: (
           <span className="flex flex-wrap items-center gap-2">
             {clientName.get(i.clientId) ?? "Cliente"}
@@ -101,6 +108,7 @@ export function BuscarPanel() {
       .map(({ client: c, debe }) => ({
         key: `c-${c.id}`,
         href: `/clientes?cliente=${c.id}`,
+        leading: <InitialsTile name={c.name} />,
         title: c.name,
         sub: [c.contact, c.phone].filter(Boolean).join(" · ") || "Sin contacto",
         trailing: debe > 0 ? `Debe ${formatMoney(debe)}` : "Al día",
@@ -121,6 +129,7 @@ export function BuscarPanel() {
       .map((p) => ({
         key: `p-${p.id}`,
         href: `/pagos?tab=por-pagar&pago=${p.id}`,
+        leading: <CategoryIcon kind={p.cat} />,
         title: (
           <span className="flex flex-wrap items-center gap-2">
             {p.partyName || p.concept}
@@ -140,6 +149,7 @@ export function BuscarPanel() {
         return {
           key: `s-${s.id}`,
           href: `/pagos?tab=por-pagar&proveedor=${s.id}`,
+          leading: <InitialsTile name={s.name} />,
           title: s.name,
           sub: [s.phone, pend ? `${pend} pago${pend === 1 ? "" : "s"} pendiente${pend === 1 ? "" : "s"}` : "Sin pagos pendientes"]
             .filter(Boolean)
@@ -189,17 +199,17 @@ export function BuscarPanel() {
                 </ul>
               </section>
             ) : null}
-            <ListGroup title="Ir directo a">
-              {[
-                { label: "Facturas vencidas", href: "/cobros?f=vencidas" },
-                { label: "Pagos de esta semana", href: "/pagos?f=semana" },
-                { label: "Máquinas en taller", href: "/maquinas?mfilter=MAINTENANCE" },
-                { label: "Clientes", href: "/clientes" },
-                { label: "Resultados del mes", href: "/resumen" },
-              ].map((a) => (
-                <ListRow key={a.href} href={a.href} title={a.label} className="min-h-14 items-center" />
-              ))}
-            </ListGroup>
+            <section>
+              <GroupHeader title="Ir directo a" />
+              <ActionTiles label="Ir directo a">
+                <ActionTile icon="cobros" title="Facturas vencidas" href="/cobros?f=vencidas" badge={vencidas} />
+                <ActionTile icon="porpagar" title="Pagos de esta semana" href="/pagos?f=semana" badge={semana} />
+                <ActionTile icon="taller" title="Máquinas en taller" href="/maquinas?mfilter=MAINTENANCE" badge={enTaller} />
+                <ActionTile icon="novedad" title="Máquinas con alertas" href="/maquinas?mfilter=alertas" />
+                <ActionTile icon="clientes" title="Clientes" href="/clientes" />
+                <ActionTile icon="resultados" title="Resultados del mes" href="/resumen" />
+              </ActionTiles>
+            </section>
           </>
         ) : groups.length === 0 ? (
           <EmptyState

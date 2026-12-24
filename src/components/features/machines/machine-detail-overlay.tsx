@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle, Building2, Clock3, Gauge, MapPin, type LucideIcon } from "lucide-react";
+import { AlertTriangle, Clock3, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { usePanel } from "@/components/features/anotar/panel-context";
-import { FactList } from "@/components/shared/detail";
+import { ExcavalIcon } from "@/components/icons/excaval-icon";
+import { DetailColumn, DetailColumns, FactList, FactTiles } from "@/components/shared/detail";
 import { DetailMissing, DetailOverlay } from "@/components/shared/detail-overlay";
 import { Plate } from "@/components/shared/plate";
 import { SectionLabel } from "@/components/shared/section-label";
@@ -14,10 +15,12 @@ import { useExcavalData } from "@/lib/excaval/data-context";
 import type { Machine } from "@/lib/excaval/types";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
-import { DocumentsTab, MachineIncidents, useDocAlerts, useMeterText } from "./machine-extras";
+import { DocumentsTab, MachineIncidents, useDocAlerts } from "./machine-extras";
 import { MachinePerformance } from "./machine-performance";
 import { MachinePhotoUpload } from "./machine-photo-upload";
 import { MachineStatusControl } from "./machine-status-control";
+import { MeterGauge } from "./meter-gauge";
+import { PapersStrip } from "./papers";
 import { useChangeMachineStatus } from "./use-machine-status";
 
 type Tab = "estado" | "rendimiento" | "documentos";
@@ -25,7 +28,7 @@ type Tab = "estado" | "rendimiento" | "documentos";
 /** Ficha de una máquina (`?maquina=`): estado, lo que deja y sus documentos. */
 export function MachineDetailOverlay({ code, onClose }: { code: string | null; onClose: () => void }) {
   return (
-    <DetailOverlay open={!!code} onClose={onClose} wide>
+    <DetailOverlay open={!!code} onClose={onClose}>
       {code ? <MachineDetail key={code} code={code} onClose={onClose} /> : null}
     </DetailOverlay>
   );
@@ -74,51 +77,51 @@ function Estado({ machine: m }: { machine: Machine }) {
   const actions = useExcavalActions();
   const { open } = usePanel();
   const changeStatus = useChangeMachineStatus();
-  const meter = useMeterText(m);
+  const { href } = useUrlParams("/maquinas");
   const medidor = m.meterUnit === "km" ? "kilometraje" : "horómetro";
 
   return (
-    <>
-      <MachineIncidents machine={m} />
-      <div className="flex h-44 gap-2 sm:h-60">
-        <MachinePhotoUpload src={m.photo} alt={m.name} onUpload={(key) => void actions.setMachinePhoto(m.code, key)} className="min-w-0 flex-1" />
-        <TrafficLight status={m.status} size="lg" />
-      </div>
-      <MachineStatusControl status={m.status} onChange={(s) => changeStatus(m, s)} />
-      <dl className="grid gap-2 sm:grid-cols-2">
-        <Info icon={MapPin} label="Ubicación" value={m.location} />
-        <Info icon={Building2} label="Cliente" value={m.client} />
-        <Info icon={Gauge} label={m.meterUnit === "km" ? "Kilometraje" : "Horómetro"} value={meter.replace(/^\S+ /, "")} />
-        <Info icon={Clock3} label="Último cambio" value={m.updated} />
-      </dl>
-      {actions.canWrite ? (
-        <div className="grid gap-2 sm:grid-cols-2">
-          <Button type="button" variant="outline" onClick={() => open({ kind: "horometro", code: m.code })}>
-            <Gauge aria-hidden /> Anotar {medidor}
-          </Button>
+    <DetailColumns>
+      <DetailColumn>
+        <div className="flex h-48 overflow-hidden rounded-lg sm:h-64 lg:h-72">
+          <MachinePhotoUpload machine={m} onUpload={(key) => void actions.setMachinePhoto(m.code, key)} className="min-w-0 flex-1 [&>div]:rounded-none" />
+          <TrafficLight status={m.status} size="lg" className="rounded-none px-3" />
+        </div>
+        <MachineStatusControl status={m.status} onChange={(s) => changeStatus(m, s)} />
+        <section className="rounded-lg p-4 shadow-card">
+          <MeterGauge machine={m} />
+          {actions.canWrite ? (
+            <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => open({ kind: "horometro", code: m.code })}>
+              <Gauge aria-hidden /> Anotar {medidor}
+            </Button>
+          ) : null}
+        </section>
+      </DetailColumn>
+      <DetailColumn>
+        <MachineIncidents machine={m} />
+        <FactTiles
+          items={[
+            { icon: <ExcavalIcon name="obra" />, label: "Ubicación", value: m.location },
+            { icon: <ExcavalIcon name="clientes" />, label: "Cliente", value: m.client },
+            { icon: <Clock3 aria-hidden />, label: "Último cambio", value: m.updated, wide: true },
+          ]}
+        />
+        <section className="flex flex-col gap-2">
+          <SectionLabel as="h3">Papeles</SectionLabel>
+          <PapersStrip machine={m} href={href({ mtab: "documentos" })} />
+        </section>
+        {actions.canWrite ? (
           <Button type="button" variant="outline" onClick={() => open({ kind: "novedad", code: m.code })}>
             <AlertTriangle aria-hidden /> Reportar novedad
           </Button>
-        </div>
-      ) : null}
-      {m.specs.length > 0 ? (
-        <div>
-          <SectionLabel as="h3">Ficha técnica</SectionLabel>
-          <FactList items={m.specs} />
-        </div>
-      ) : null}
-    </>
-  );
-}
-
-function Info({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
-  if (!value) return null;
-  return (
-    <div className="min-w-0 rounded-lg bg-surface p-3">
-      <dt className="flex items-center gap-2 text-label text-text-2">
-        <Icon aria-hidden className="h-5 w-5 shrink-0" /> {label}
-      </dt>
-      <dd className="pl-7 text-body font-semibold text-ink">{value}</dd>
-    </div>
+        ) : null}
+        {m.specs.length > 0 ? (
+          <section>
+            <SectionLabel as="h3">Ficha técnica</SectionLabel>
+            <FactList items={m.specs} />
+          </section>
+        ) : null}
+      </DetailColumn>
+    </DetailColumns>
   );
 }

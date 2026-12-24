@@ -104,7 +104,7 @@ export interface HeroStat {
 }
 
 function Stat({ stat: s }: { stat: HeroStat }) {
-  const cls = "flex min-h-14 min-w-0 flex-col rounded-md px-3 py-2 ring-1 ring-ink-line ring-inset 3xl:min-w-52";
+  const cls = "flex min-h-14 min-w-0 flex-col rounded-md px-3 py-2 ring-1 ring-ink-line ring-inset";
   const inner = (
     <>
       <span className="flex items-center justify-between gap-1 text-label text-text-on-dark">
@@ -180,7 +180,7 @@ export function Hero({ label, value, sub, parts = [], stats = [], partsLabel, pa
     ) : null;
   const extra =
     stats.length > 0 ? (
-      <div className="mt-2 grid grid-cols-2 gap-2 lg:mt-0 lg:flex lg:justify-end">
+      <div className={cn("mt-2 grid grid-cols-2 gap-2", aside ? "mt-5 lg:mt-6 *:last:odd:col-span-2 3xl:grid-cols-3 3xl:*:last:odd:col-span-1" : "lg:mt-0 lg:flex lg:justify-end 3xl:*:min-w-52")}>
         {stats.map((s) => (
           <Stat key={s.label} stat={s} />
         ))}
@@ -228,6 +228,8 @@ export interface DebtLine {
   late: number;
   value: string;
   lateText: ReactNode;
+  /** Algo que no está en la cifra y hay que tener en cuenta. */
+  extra?: ReactNode;
   tone: "in" | "out";
 }
 
@@ -262,6 +264,7 @@ export function DebtPanel({ lines }: { lines: DebtLine[] }) {
             {l.late > 0 ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 bg-chart-loss-dark" /> : null}
             {l.lateText}
           </span>
+          {l.extra ? <span className="tabular block text-meta text-text-on-dark">{l.extra}</span> : null}
         </Link>
       ))}
       </div>

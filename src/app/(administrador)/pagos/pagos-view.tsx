@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import { ClipboardCheck, Lock, Plus } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
 import { Hero, SplitBar } from "@/components/layout/hero";
+import { CategoryIcon } from "@/components/shared/category-icon";
+import { RankBars } from "@/components/shared/charts/bars";
+import { ChartCard } from "@/components/shared/charts/chart-card";
 import { Segmented } from "@/components/shared/segmented";
 import { ChipFilter } from "@/components/shared/chip-filter";
 import { FilterChip } from "@/components/shared/filter-chip";
@@ -92,7 +95,9 @@ export function PagosView() {
 
 function PorPagar() {
   const { params, set } = useUrlParams("/pagos");
-  const filtro = params.get("f");
+  const pedido = params.get("f");
+  // Un filtro que no existe (un enlace viejo) es lo mismo que no filtrar.
+  const filtro = pedido && Object.hasOwn(FILTRO_LABEL, pedido) ? pedido : null;
   const proveedor = params.get("proveedor");
   const role = useExcavalData((d) => d.me.role);
   const payables = useExcavalData((d) => d.payables);
@@ -161,14 +166,15 @@ function PorPagar() {
         sub={plural(payables.length, "pago pendiente", "pagos pendientes")}
         partsLabel="Filtrar por pagar"
         parts={[
-          { ...casilla("vencidos"), label: "Vencido", tone: "loss", amount: total(grupos.vencidos), value: suma(grupos.vencidos) },
-          { ...casilla("semana"), label: "Esta semana", tone: "soon", amount: total(grupos.semana), value: suma(grupos.semana) },
-          { ...casilla("despues"), label: "Más adelante", tone: "rest", amount: total(grupos.despues), value: suma(grupos.despues) },
-          { ...casilla("aprobacion"), label: "Por aprobar", tone: "light", amount: total(grupos.esperando), value: suma(grupos.esperando) },
+          { ...casilla("vencidos"), label: `Vencido (${grupos.vencidos.length})`, tone: "loss", amount: total(grupos.vencidos), value: suma(grupos.vencidos) },
+          { ...casilla("semana"), label: `Esta semana (${grupos.semana.length})`, tone: "soon", amount: total(grupos.semana), value: suma(grupos.semana) },
+          { ...casilla("despues"), label: `Más adelante (${grupos.despues.length})`, tone: "rest", amount: total(grupos.despues), value: suma(grupos.despues) },
+          { ...casilla("aprobacion"), label: `Por aprobar (${grupos.esperando.length})`, tone: "light", amount: total(grupos.esperando), value: suma(grupos.esperando) },
         ]}
       />
     );
 
+  // Las casillas de arriba ya filtran por fecha y por aprobar: aquí solo lo que ellas no tienen.
   const filtros = (
     <ChipFilter
       label="Mostrar"
@@ -176,17 +182,13 @@ function PorPagar() {
       onChange={(v) => set({ f: v === "todos" ? null : v, proveedor: null })}
       options={[
         { value: "todos", label: "Todos", count: payables.length },
-        { value: "vencidos", label: "Vencidos", count: grupos.vencidos.length },
-        { value: "semana", label: "Esta semana", count: grupos.semana.length },
-        { value: "despues", label: "Más adelante", count: grupos.despues.length },
-        { value: "aprobacion", label: "Por aprobar", count: grupos.esperando.length },
         { value: "repiten", label: "Se repiten", count: repiten.length },
       ]}
     />
   );
 
   if (filtrados) {
-    const nombre = proveedor ? (payables.find((p) => p.partyId === proveedor)?.partyName ?? "Proveedor") : (FILTRO_LABEL[filtro!] ?? "Filtro");
+    const nombre = proveedor ? (payables.find((p) => p.partyId === proveedor)?.partyName ?? "Proveedor") : FILTRO_LABEL[filtro!];
     const quitar = () => set({ f: null, proveedor: null });
     return (
       <>
@@ -377,6 +379,12 @@ function Nomina() {
   const faltan = estado.filter((p) => !p.paid);
   const pagados = estado.length - faltan.length;
   const irA = (q: PayrollPeriod) => set({ q: q === actual ? null : q });
+  // Las últimas seis quincenas, de la más nueva a la más vieja: qué se pagó y si quedó completa.
+  const quincenas: PayrollPeriod[] = [actual];
+  while (quincenas.length < 6) quincenas.push(previousPayrollPeriod(quincenas[quincenas.length - 1]));
+  const historial = quincenas
+    .map((q) => ({ q, pagos: expenses.filter((e) => e.payrollPeriod === q) }))
+    .filter((h) => h.pagos.length > 0 || h.q === actual);
 
   if (payroll.length === 0) {
     return (
@@ -422,6 +430,19 @@ function Nomina() {
           <PayrollCard key={entry.id} entry={entry} onPay={actions.canWrite ? () => confirm.payroll(entry, quincena) : undefined} />
         ))}
       </CardGroup>
+      <ChartCard title="Lo pagado, quincena a quincena">
+        <RankBars
+          tone="out"
+          items={historial.map(({ q, pagos }) => ({
+            key: q,
+            href: q === actual ? "/pagos?tab=nomina" : `/pagos?tab=nomina&q=${q}`,
+            icon: <CategoryIcon kind="SUELDO" />,
+            label: `${capitalize(payrollPeriodLabel(q))}, ${plural(pagos.length, "operario", "operarios")}`,
+            amount: sumAmounts(pagos),
+            value: formatMoney(sumAmounts(pagos)),
+          }))}
+        />
+      </ChartCard>
       {actions.canWrite ? (
         <Button type="button" variant="outline" className="self-start" onClick={() => open({ kind: "operario" })}>
           <Plus aria-hidden /> Nuevo operario

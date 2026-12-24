@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 
-/** Fila de filtros que se desliza con el dedo. El número dice cuántos hay antes de tocar. */
+/** Pocos filtros pasan al renglón de abajo si no caben; con más de cinco, la fila se desliza para no empujar la lista. El número dice cuántos hay antes de tocar. */
 export function ChipFilter({
   label,
   options,
@@ -18,7 +18,7 @@ export function ChipFilter({
   band?: boolean;
 }) {
   const row = (
-    <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
+    <div role="group" aria-label={label} className={cn("flex gap-2 py-1 lg:mx-0 lg:flex-wrap lg:px-0", options.length > 5 ? "-mx-4 overflow-x-auto px-4 [scrollbar-width:none]" : "flex-wrap")}>
       {options.map((o) => {
         const active = o.value === value;
         return (

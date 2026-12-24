@@ -6,6 +6,7 @@ import { ChevronUp, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { ROLE_LABEL, canWrite } from "@/lib/excaval/data";
+import { ExcavalIcon } from "@/components/icons/excaval-icon";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { Brand } from "./brand";
 import { HazardTape } from "./hazard-tape";
@@ -18,7 +19,7 @@ export function Sidebar({ className }: { className?: string }) {
   const { open } = usePanel();
   const writer = canWrite(me.role);
 
-  const link = (href: string, label: string, Icon: (typeof NAV_MAIN)[number]["icon"]) => {
+  const link = ({ href, label, icon }: (typeof NAV_MAIN)[number]) => {
     const active = isActive(pathname, href);
     return (
       <Link
@@ -30,7 +31,7 @@ export function Sidebar({ className }: { className?: string }) {
           active ? "bg-ink-soft font-semibold text-accent-500" : "font-medium text-text-on-dark hover:bg-ink-soft hover:text-paper"
         )}
       >
-        <Icon className="h-5 w-5" strokeWidth={active ? 2.1 : 1.8} aria-hidden />
+        <ExcavalIcon name={icon} className={active ? "text-paper" : "[--icon-2:currentColor]"} />
         {label}
       </Link>
     );
@@ -56,9 +57,9 @@ export function Sidebar({ className }: { className?: string }) {
       ) : null}
 
       <nav aria-label="Menú principal" className="flex flex-col gap-1 py-2">
-        {NAV_MAIN.map(({ href, label, icon }) => link(href, label, icon))}
+        {NAV_MAIN.map(link)}
         <div className="mx-6 my-2 border-t border-ink-line" />
-        {NAV_SECONDARY.filter((i) => writer || !i.writeOnly).map(({ href, label, icon }) => link(href, label, icon))}
+        {NAV_SECONDARY.filter((i) => writer || !i.writeOnly).map(link)}
       </nav>
 
       <div className="mt-auto px-3">

@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ImageOff, UserRound } from "lucide-react";
+import { Camera, Check, ImageOff, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { Chip, ItemCard } from "@/components/shared/item-card";
@@ -54,10 +54,10 @@ export function ExpenseCard({ expense: e }: { expense: Expense }) {
         <>
           {role === "owner" && review ? (
             <Button type="button" onClick={() => actions.review(review)} aria-label={`Marcar revisado ${titulo}`}>
-              Marcar revisado
+              <Check aria-hidden /> Marcar revisado
             </Button>
           ) : null}
-          {e.photo ? <ViewSupportButton obligationId={e.obligationId} /> : sinSoporte ? <UploadSupportButton obligationId={e.obligationId} /> : null}
+          {e.photo ? <ViewSupportButton obligationId={e.obligationId} variant="secondary" /> : sinSoporte ? <UploadSupportButton obligationId={e.obligationId} /> : null}
         </>
       }
       detail={{ label: "Ver detalle", name: `${titulo}, ${formatMoney(e.amount)}`, onClick: () => open({ kind: "gasto-ver", expenseId: e.id }) }}

@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, Repeat, UserRound } from "lucide-react";
+import { CalendarX2, Check, FileText, Repeat, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { DueChip } from "@/components/shared/due-chip";
@@ -8,6 +8,7 @@ import { Chip, ItemCard } from "@/components/shared/item-card";
 import { Plate } from "@/components/shared/plate";
 import { StatusBadge, type StatusTone } from "@/components/shared/status-badge";
 import { usePanel } from "@/components/features/anotar/panel-context";
+import { ParecidoNotice } from "@/components/features/anotar/parecido-notice";
 import { UploadSupportButton, ViewSupportButton } from "@/components/features/anotar/support-buttons";
 import { useConfirmPayments } from "@/components/features/anotar/use-confirm";
 import { useExcavalData } from "@/lib/excaval/data-context";
@@ -56,6 +57,8 @@ export function PayableCard({ payable: p }: { payable: Payable }) {
         </>
       }
       foot={
+        <>
+        <ParecidoNotice payable={p} />
         <p className="flex items-start gap-1.5 text-meta text-text-3">
           <UserRound aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
@@ -63,16 +66,17 @@ export function PayableCard({ payable: p }: { payable: Payable }) {
             {p.approvedBy ? `, aprobó ${p.approvedBy}` : ""}
           </span>
         </p>
+        </>
       }
       actions={
         <>
           {p.awaitingApproval && role === "owner" ? (
             <>
               <Button type="button" onClick={() => confirm.approve(p)} aria-label={`Aprobar ${formatMoney(p.amount)} para ${quien}`}>
-                Aprobar
+                <Check aria-hidden /> Aprobar
               </Button>
-              <Button type="button" variant="outline" onClick={() => open({ kind: "rechazar", payableId: p.id })} aria-label={`No aprobar ${quien}`}>
-                No aprobar
+              <Button type="button" variant="secondary" onClick={() => open({ kind: "rechazar", payableId: p.id })} aria-label={`No aprobar ${quien}`}>
+                <X aria-hidden /> No aprobar
               </Button>
             </>
           ) : actions.canWrite && !p.awaitingApproval ? (
@@ -82,13 +86,13 @@ export function PayableCard({ payable: p }: { payable: Payable }) {
               onClick={() => open({ kind: "ya-pague", payableId: p.id })}
               aria-label={`Ya pagué ${quien}`}
             >
-              Ya pagué
+              <Check aria-hidden /> Ya pagué
             </Button>
           ) : null}
-          {p.photo ? <ViewSupportButton obligationId={p.id} /> : <UploadSupportButton obligationId={p.id} />}
+          {p.photo ? <ViewSupportButton obligationId={p.id} variant="secondary" /> : <UploadSupportButton obligationId={p.id} variant="secondary" />}
           {p.recurrenceId && role === "owner" && !p.awaitingApproval ? (
-            <Button type="button" variant="outline" onClick={() => confirm.stopRepeating(p)} aria-label={`No repetir más ${quien}`}>
-              No repetir más
+            <Button type="button" variant="secondary" onClick={() => confirm.stopRepeating(p)} aria-label={`No repetir más ${quien}`}>
+              <CalendarX2 aria-hidden /> No repetir más
             </Button>
           ) : null}
         </>

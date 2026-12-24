@@ -49,6 +49,8 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     { nombre: "cotizar, elegir máquina", ruta: "/presupuesto" },
     { nombre: "cotizar", ruta: "/presupuesto?maquina=EX-01" },
     { nombre: "máquinas, solo en taller", ruta: "/maquinas?mfilter=MAINTENANCE" },
+    { nombre: "máquinas, con alertas", ruta: "/maquinas?mfilter=alertas" },
+    { nombre: "pagos, filtro que no existe", ruta: "/pagos?f=no-existe" },
     { nombre: "resultados, empresa", ruta: "/resumen" },
     { nombre: "resultados, máquinas", ruta: "/resumen?ver=maquinas" },
     { nombre: "resultados, máquinas desde el inicio", ruta: "/resumen?ver=maquinas", pasos: [toca(/^Desde el inicio/)] },
@@ -59,13 +61,13 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     {
       nombre: "aprobar, confirmar",
       ruta: "/dashboard?panel=aprobaciones",
-      necesita: '[role=dialog] button:text-matches("^Aprobar")',
+      necesita: '[role=dialog] button:has-text("Aprobar $")',
       pasos: [toca(/^Aprobar \$/)],
     },
     {
       nombre: "no aprobar, motivo",
       ruta: "/dashboard?panel=aprobaciones",
-      necesita: '[role=dialog] button:text-matches("^No aprobar")',
+      necesita: '[role=dialog] button:has-text("No aprobar")',
       pasos: [toca(/^No aprobar/)],
     },
     {
@@ -84,7 +86,7 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
       nombre: "abono, errores",
       ruta: "/cobros",
       necesita: FICHA,
-      pasos: [primero(FICHA), toca(/^Pagó una parte/), toca(/^Anotar pago/)],
+      pasos: [primero(FICHA), toca(/^Abonaron/), toca(/^Anotar pago/)],
     },
     {
       nombre: "ya pagó todo",
@@ -96,13 +98,14 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     {
       nombre: "ya pagué",
       ruta: "/pagos",
-      necesita: 'main button:text-matches("^Ya pagué")',
+      necesita: 'main button:has-text("Ya pagué")',
       pasos: [toca(/^Ya pagué/)],
     },
+    { nombre: "ficha de cuenta por pagar", ruta: "/pagos", necesita: FICHA, pasos: [primero(FICHA)] },
     {
       nombre: "pagar la quincena, confirmar",
       ruta: "/pagos?tab=nomina",
-      necesita: 'main button:text-matches("^Pagar (la quincena|a los)")',
+      necesita: 'main button:has-text("Pagar la quincena"), main button:has-text("Pagar a los")',
       pasos: [toca(/^Pagar (la quincena|a los)/)],
     },
     { nombre: "ficha de gasto", ruta: "/pagos?tab=gastos", necesita: FICHA, pasos: [primero(FICHA)] },
@@ -132,6 +135,7 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
   ACCOUNTANT: [
     { nombre: "inicio", ruta: "/dashboard" },
     { nombre: "cobros", ruta: "/cobros" },
+    { nombre: "máquinas", ruta: "/maquinas" },
     { nombre: "resultados, detalle del mes", ruta: "/resumen" },
     { nombre: "resultados, empresa", ruta: "/resumen?ver=empresa" },
   ],

@@ -21,10 +21,13 @@ const nextToastId = () => `soporte-${++toastSeq}`;
 export function UploadSupportButton({
   obligationId,
   label = "Subir foto",
+  variant = "outline",
   className,
 }: {
   obligationId: string;
   label?: string;
+  /** `secondary` cuando no es la acción principal de la tarjeta. */
+  variant?: "outline" | "secondary";
   className?: string;
 }) {
   const me = useExcavalData((d) => d.me);
@@ -48,7 +51,7 @@ export function UploadSupportButton({
   return (
     <label
       className={cn(
-        buttonVariants({ variant: "outline" }),
+        buttonVariants({ variant }),
         busy ? "pointer-events-none opacity-60" : "cursor-pointer",
         "focus-ring-within",
         className
@@ -74,7 +77,15 @@ export function UploadSupportButton({
  * "Ver soporte": abre la foto o el PDF con un enlace temporal (el bucket es
  * privado). Si la cuenta tiene varios, un botón por cada uno.
  */
-export function ViewSupportButton({ obligationId, className }: { obligationId: string; className?: string }) {
+export function ViewSupportButton({
+  obligationId,
+  variant = "outline",
+  className,
+}: {
+  obligationId: string;
+  variant?: "outline" | "secondary";
+  className?: string;
+}) {
   const attachments = useExcavalData((d) => d.attachments.filter((a) => a.obligationId === obligationId));
   const [busy, setBusy] = useState<string | null>(null);
   if (attachments.length === 0) return null;
@@ -101,7 +112,7 @@ export function ViewSupportButton({ obligationId, className }: { obligationId: s
         <Button
           key={a.id}
           type="button"
-          variant="outline"
+          variant={variant}
           className={className}
           disabled={busy !== null}
           onClick={() => void open(a.id)}

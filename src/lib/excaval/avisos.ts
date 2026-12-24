@@ -176,7 +176,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       group: "novedad",
       title: `${i.machineCode} · ${machineName.get(i.machineCode) ?? ""}`,
       detail: `${i.description.trim() ? `"${i.description.trim()}"` : "Sin comentario (ver foto)"} · Reportó ${i.by}, ${reportedAt(i.at, hoy)}`,
-      status: `${INCIDENT_LABEL[i.kind]} · ${i.stopped ? "Máquina parada" : "Sigue trabajando"}`,
+      status: `${INCIDENT_LABEL[i.kind]} · ${i.stopped ? "Máquina parada" : "Puede trabajar así"}`,
       tone: grave ? "danger" : "warn",
       amount: 0,
       sortDate: i.at.slice(0, 10),

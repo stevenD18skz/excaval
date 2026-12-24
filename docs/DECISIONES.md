@@ -464,3 +464,23 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 **Pantalla ancha:** el contenido usa todo el ancho. Las tarjetas agregan columnas (`.cards`), Inicio pasa a dos y tres columnas (`.board`) y desde 1792 px la letra crece un poco. Se revisa a 390, 1366, 1920 y 2540 px; `e2e/pantalla-ancha.spec.ts` falla si una pantalla vuelve a quedar a medias.
 
 **Antes de quitar algo de una pantalla** se compara con la versión publicada y se pregunta. Simplificar es ordenar, no borrar.
+
+### D-053 · Se entiende de una mirada ✅ (dic 2026)
+**Pedido del cliente:** que los tres agentes usaran la app como socios que la abren por primera vez, comentaran entre ellos y la mejoraran: menos renglones de texto, más elementos gráficos, mejor jerarquía, vacíos aprovechados e iconos propios. Informes y votación: [tres socios](./auditorias/2026-12-tres-socios.md). La identidad de D-051 y las tarjetas completas de D-052 no cambian: **no se quitó ningún dato ni acción**.
+
+- **Fichas en dos columnas** (una en el celular). La cifra sobre negro con su barra y una **línea de tiempo**: cuándo empezó, cuándo vence y dónde vamos hoy, con los abonos como rombos y el atraso en rojo. Al lado, a quién llamar, la máquina con su foto y el recibo a la vista.
+- **Tarjetas de cobro y pago:** siguen las cuatro acciones. La que urge va en amarillo; las demás, en gris con su icono. Se agregan el teléfono y "Debe $ X en N facturas", que abre al cliente.
+- **Tarjeta de máquina:** foto a lo ancho con placa, semáforo grande y los tres estados. Si trabaja con un papel vencido, **franja roja** antes que cualquier otro dato. Los papeles van con icono, barra y estado.
+- **El horómetro se compara con el mes pasado de la misma máquina.** Porqué: unas miden horas y otras kilómetros; compararlas entre sí engaña. Sin mes pasado no hay barra.
+- **Papeles:** SOAT y póliza siempre tienen su casilla (en volquetas, también técnico-mecánica). Si falta, se ve y se puede subir ahí. La barra es una ayuda sobre 365 días; lo que manda es la fecha escrita.
+- **"Puede estar repetido":** avisa si hay otro pago igual cercano. No bloquea, porque dos tanqueos iguales pueden ser reales. En Aprobaciones los recibos se ven lado a lado.
+- **Inicio y Pagos cuentan igual:** vencido es lo aprobado que ya pasó de fecha; lo que espera aprobación se dice aparte.
+- **Dos cuentas en Resultados:** la plata que se movió (entró menos salió) y el trabajo del mes (se facturó menos se gastó). Pueden dar distinto y las dos son ciertas. Ninguna se llama utilidad. Se dice lo que falta de la quincena.
+- **"Trabajaron sin facturar":** máquinas con horas anotadas y ninguna factura en el periodo. Antes salían como "$ 0".
+- **Anotar gasto:** primero cuánto, enseguida la foto (una fila), luego la categoría y la máquina con su silueta. Si no hay foto, el botón dice "sin foto". Cambia el orden de D-010.
+- **Filtros:** las casillas de la franja ya filtran, así que abajo solo queda lo que ellas no tienen. Máquinas gana "Con alertas".
+- **Iconos propios** (`components/icons`): 29 iconos y 6 siluetas de máquina, dibujados por Codex para Excaval. Negro y amarillo; sobre negro, blanco y amarillo. Los de Lucide quedan para acciones comunes (cerrar, buscar, cámara).
+- **Los archivos se abren por `/api/archivo/…`:** revisa la sesión, la empresa y los permisos cada vez (sin caché), y redirige a un enlace temporal. Así una foto se puede mostrar en la página sin hacerla pública.
+- **Datos de prueba:** fotos de máquina marcadas "FOTO DE PRUEBA (IA)", y PDF y recibos marcados como prueba, sin validez. Se reemplazan por los reales antes de operar.
+
+**No se hizo, y por qué:** agrupar Cobros por cliente (Clientes ya lo hace), pasar acciones a "Más" (contradice D-052) y quitar los botones de estado de la tarjeta (se usan a diario; "Disponible" pide confirmación).

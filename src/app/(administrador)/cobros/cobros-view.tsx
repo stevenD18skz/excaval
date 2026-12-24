@@ -15,7 +15,7 @@ import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { computeMonth, porCobrar } from "@/lib/excaval/aggregates";
 import { addDays, monthKey, monthName, shiftMonth, today } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
-import { useInvoiceViews } from "@/lib/excaval/use-views";
+import { useClientBalances, useInvoiceViews } from "@/lib/excaval/use-views";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
 import type { InvoiceView } from "@/lib/excaval/types";
 import { plural } from "@/lib/utils";
@@ -48,7 +48,7 @@ export function CobrosView() {
   const hoy = today();
   const mesKey = monthKey(hoy);
   const mes = computeMonth(mesKey, rawInvoices, payments, expenses);
-  const clientName = new Map(clients.map((c) => [c.id, c.name]));
+  const saldos = new Map(useClientBalances().map((b) => [b.client.id, b]));
 
   const pendientes = invoices.filter((i) => i.status !== "PAID").sort((a, b) => a.dueOn.localeCompare(b.dueOn));
   const vencidas = pendientes.filter((i) => i.overdue);
@@ -65,12 +65,12 @@ export function CobrosView() {
     .sort((a, b) => (b.paidOn ?? "").localeCompare(a.paidOn ?? ""));
 
   const row = (inv: InvoiceView) => (
-    <InvoiceCard key={inv.id} invoice={inv} clientName={clientName.get(inv.clientId) ?? "Cliente"} href={href({ factura: inv.id })} />
+    <InvoiceCard key={inv.id} invoice={inv} balance={saldos.get(inv.clientId)} href={href({ factura: inv.id })} />
   );
 
   const casilla = (key: string, label: string, list: InvoiceView[], tone: HeroTone) => ({
     key,
-    label,
+    label: `${label} (${list.length})`,
     tone,
     amount: porCobrar(list),
     value: suma(list),
@@ -94,16 +94,14 @@ export function CobrosView() {
       ]}
     />
   );
+  // Las casillas de arriba ya filtran por fecha: aquí solo lo que ellas no tienen.
   const filtros = (
     <ChipFilter
       label="Mostrar"
-      value={filtro ?? "todas"}
+      value={filtradas ? filtro! : "todas"}
       onChange={(v) => set({ f: v === "todas" ? null : v })}
       options={[
         { value: "todas", label: "Todas", count: pendientes.length },
-        { value: "vencidas", label: "Vencidas", count: vencidas.length },
-        { value: "pronto", label: "Esta semana", count: semana.length },
-        { value: "despues", label: "Más adelante", count: despues.length },
         { value: "abono", label: "Con abono", count: conAbono.length },
       ]}
     />

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Calculator, ChartNoAxesColumn, ChevronRight, CircleCheck, ClipboardCheck, Users, Wrench, XCircle } from "lucide-react";
+import { ChevronRight, CircleCheck, ClipboardCheck, Wrench, XCircle } from "lucide-react";
+import { ExcavalIcon, MachineGlyph, machineShape } from "@/components/icons/excaval-icon";
 import { Plate } from "@/components/shared/plate";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -18,9 +19,9 @@ import { AvisoItem } from "@/components/features/anotar/aviso-item";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { SetupCard } from "@/components/features/avisos/push-settings";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { balanceLabel, computeMonth, expenseBreakdown, machineFinancials, porCobrar, vencidas } from "@/lib/excaval/aggregates";
+import { balanceLabel, computeMonth, expenseBreakdown, machineFinancials, payrollStatus, porCobrar, sumAmounts, vencidas } from "@/lib/excaval/aggregates";
 import { topAvisos } from "@/lib/excaval/avisos";
-import { addDays, capitalize, daysBetween, formatShortDate, monthKey, monthName, today, todayLabel } from "@/lib/excaval/dates";
+import { addDays, capitalize, daysBetween, formatShortDate, monthKey, monthName, payrollPeriodOf, today, todayLabel } from "@/lib/excaval/dates";
 import { hourStats, periodRange } from "@/lib/excaval/rendimiento";
 import { daySeries, monthSeries } from "@/lib/excaval/resultados";
 import { useAvisos, useInvoiceViews } from "@/lib/excaval/use-views";
@@ -40,6 +41,7 @@ export default function DashboardPage() {
   const clients = useExcavalData((d) => d.clients);
   const payments = useExcavalData((d) => d.payments);
   const payables = useExcavalData((d) => d.payables);
+  const payroll = useExcavalData((d) => d.payroll);
   const reviews = useExcavalData((d) => d.reviews);
   const rejections = useExcavalData((d) => d.rejections);
   const maintenance = useExcavalData((d) => d.maintenanceRecords);
@@ -56,8 +58,10 @@ export default function DashboardPage() {
   const contador = me.role === "accountant";
 
   const debes = payables.reduce((a, p) => a + p.remaining, 0);
-  const debesVencidos = payables.filter((p) => p.dueOn < hoy).length;
-  const debesSemana = payables.filter((p) => p.dueOn >= hoy && p.dueOn <= addDays(hoy, 7)).length;
+  // Igual que en Pagos: lo que espera aprobación se cuenta aparte, no como vencido.
+  const vencidosMios = payables.filter((p) => p.dueOn < hoy && !p.awaitingApproval);
+  const debesVencidos = vencidosMios.length;
+  const debesSemana = payables.filter((p) => !p.awaitingApproval && p.dueOn >= hoy && p.dueOn <= addDays(hoy, 7)).length;
   const teDebenVencidas = vencidas(invoices);
   const porAprobar = payables.filter((p) => p.awaitingApproval);
   const esperandoMios = porAprobar.filter((p) => p.createdByMe).length;
@@ -71,6 +75,8 @@ export default function DashboardPage() {
   const conNovedad = [...new Set(novedades.map((a) => a.incident!.machineCode))];
   const paradas = novedades.some((a) => a.tone === "danger");
   const enFilas = urgentes.length + novedades.length + avisos.filter((a) => a.group === "espera").length;
+
+  const nomina = sumAmounts(payrollStatus(payroll, expenses, payrollPeriodOf(hoy)).filter((p) => !p.paid));
 
   const cuentas = (
     <DebtPanel
@@ -88,13 +94,17 @@ export default function DashboardPage() {
           label: "Debes",
           href: "/pagos",
           total: debes,
-          late: payables.filter((p) => p.dueOn < hoy).reduce((a, p) => a + p.remaining, 0),
+          late: vencidosMios.reduce((a, p) => a + p.remaining, 0),
           value: formatMoney(debes),
-          lateText: debesVencidos
-            ? plural(debesVencidos, "pago vencido", "pagos vencidos")
-            : debesSemana
-              ? `${plural(debesSemana, "pago", "pagos")} esta semana`
-              : "Nada vencido",
+          lateText:
+            [
+              debesVencidos ? plural(debesVencidos, "pago vencido", "pagos vencidos") : null,
+              porAprobar.length ? `${porAprobar.length} por aprobar` : null,
+              !debesVencidos && debesSemana ? `${debesSemana} esta semana` : null,
+            ]
+              .filter(Boolean)
+              .join(", ") || "Nada vencido",
+          extra: nomina > 0 ? `Aparte, faltan ${formatMoney(nomina)} de la quincena` : undefined,
           tone: "out",
         },
       ]}
@@ -194,7 +204,7 @@ export default function DashboardPage() {
             />
           }
           title={`${plural(novedades.length, "falla reportada", "fallas reportadas")} en ${conNovedad.join(", ")}`}
-          note={paradas ? "Hay máquina parada" : "Sigue trabajando"}
+          note={paradas ? "Hay máquina parada" : "Puede trabajar así"}
           noteTone={paradas ? "danger" : "warn"}
         />
       ) : null}
@@ -234,9 +244,12 @@ export default function DashboardPage() {
               >
                 <span className="tabular font-heading text-hero leading-none font-bold text-ink">{list.length}</span>
                 <span className="text-meta font-semibold text-ink">{machineStatusLabel(status)}</span>
-                <span className="mt-1 flex flex-wrap gap-1.5">
+                <span className="mt-1 flex flex-wrap gap-x-2 gap-y-2.5">
                   {list.map((m) => (
-                    <Plate key={m.code}>{m.code}</Plate>
+                    <span key={m.code} className="flex flex-col items-center gap-0.5">
+                      <MachineGlyph shape={machineShape(m)} className="h-8 w-13" />
+                      <Plate>{m.code}</Plate>
+                    </span>
                   ))}
                 </span>
               </Link>
@@ -261,13 +274,13 @@ export default function DashboardPage() {
     <PageShell title="Inicio" subtitle={todayLabel(hoy)} shortSubtitle={todayLabel(hoy).split(" de ")[0]}>
       {cuentas}
       <nav aria-label="Otras pantallas" className={cn("grid gap-2 lg:hidden", contador ? "grid-cols-2" : "grid-cols-3")}>
-        {ATAJOS.filter((a) => !contador || !a.writeOnly).map(({ href, label, icon: Icon }) => (
+        {ATAJOS.filter((a) => !contador || !a.writeOnly).map(({ href, label, icon }) => (
           <Link
             key={href}
             href={href}
             className="flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-lg bg-paper px-2 py-3 text-meta font-medium text-ink shadow-card transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
           >
-            <Icon aria-hidden className="h-6 w-6 text-text-2" strokeWidth={1.8} />
+            <ExcavalIcon name={icon} className="h-7 w-7" />
             {label}
           </Link>
         ))}
@@ -357,9 +370,9 @@ export default function DashboardPage() {
 }
 
 const ATAJOS = [
-  { href: "/resumen", label: "Resultados", icon: ChartNoAxesColumn, writeOnly: false },
-  { href: "/clientes", label: "Clientes", icon: Users, writeOnly: false },
-  { href: "/presupuesto", label: "Cotizar", icon: Calculator, writeOnly: true },
+  { href: "/resumen", label: "Resultados", icon: "resultados", writeOnly: false },
+  { href: "/clientes", label: "Clientes", icon: "clientes", writeOnly: false },
+  { href: "/presupuesto", label: "Cotizar", icon: "cotizar", writeOnly: true },
 ] as const;
 
 function IconBox({ icon: Icon, className }: { icon: typeof CircleCheck; className: string }) {

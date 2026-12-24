@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { FormOverlay } from "@/components/features/forms/form-kit";
+import { FormOverlay, type OverlaySize } from "@/components/features/forms/form-kit";
 import { GastoForm } from "./gasto-form";
 import { PorPagarForm, type PorPagarPrefill } from "./por-pagar-form";
 import { MePagaronForm } from "./me-pagaron-form";
@@ -56,7 +56,7 @@ export type Panel =
   | { kind: "cliente" }
   | { kind: "buscar" }
   | { kind: "horometro"; code: string }
-  | { kind: "documento"; code: string; docKind?: DocumentKind; label?: string }
+  | { kind: "documento"; code: string; docKind?: DocumentKind; label?: string; renewal?: boolean }
   | { kind: "atender"; incidentId: string }
   | { kind: "novedad"; code: string }
   | { kind: "reabrir"; month: string; label: string }
@@ -68,6 +68,17 @@ export type Panel =
       /** Si sale bien, se cierra la hoja (o vuelve a la bandeja de donde salió). */
       onConfirm: () => Promise<boolean>;
     };
+
+/** Las fichas y listas necesitan más ancho en escritorio que un formulario. */
+const SIZE: Partial<Record<Panel["kind"], OverlaySize>> = {
+  cuenta: "ficha",
+  "gasto-ver": "ficha",
+  gasto: "ficha",
+  aprobaciones: "ficha",
+  avisos: "ficha",
+  buscar: "list",
+  menu: "list",
+};
 
 /** Listas que se resuelven de a una: al terminar una, se vuelve a la lista y no a la pantalla. */
 const esBandeja = (p: Panel | null) => p?.kind === "avisos" || p?.kind === "aprobaciones";
@@ -133,14 +144,14 @@ export function PanelProvider({ children }: { children: ReactNode }) {
       <FormOverlay
         open={panel !== null}
         onOpenChange={(o) => (o ? null : close())}
-        wide={panel?.kind === "aprobaciones" || panel?.kind === "avisos" || panel?.kind === "buscar"}
+        size={SIZE[panel?.kind ?? "menu"] ?? "form"}
       >
         {panel ? (
-          // Un enlace dentro de la hoja lleva a otra pantalla: la hoja se cierra sola.
+          // Un enlace dentro de la hoja lleva a otra pantalla: la hoja se cierra sola. Un recibo se abre aparte y la deja como está.
           <div
             onClick={(e) => {
               const link = (e.target as Element).closest("a[href]");
-              if (link?.getAttribute("href")?.startsWith("/")) close();
+              if (link?.getAttribute("href")?.startsWith("/") && link.getAttribute("target") !== "_blank") close();
             }}
           >
             <PanelBody key={instance} panel={panel} open={open} done={done} />
@@ -201,7 +212,7 @@ function PanelBody({
     case "horometro":
       return <HorometroForm code={panel.code} onDone={done} />;
     case "documento":
-      return <DocumentoForm code={panel.code} kind={panel.docKind} label={panel.label} onDone={done} />;
+      return <DocumentoForm code={panel.code} kind={panel.docKind} label={panel.label} renewal={panel.renewal} onDone={done} />;
     case "atender":
       return <AtenderForm incidentId={panel.incidentId} onDone={done} />;
     case "novedad":

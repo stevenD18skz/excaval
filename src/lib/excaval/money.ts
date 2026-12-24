@@ -18,3 +18,9 @@ export function formatMoneyShort(n: number): string {
 export function formatSigned(n: number): string {
   return `${n > 0 ? "+\u00a0" : n < 0 ? "−\u00a0" : ""}${formatMoney(Math.abs(n))}`;
 }
+
+/** Qué parte ya se pagó. Nunca dice 100% mientras falte un peso. */
+export function paidPercent(paid: number, total: number): number {
+  if (total <= 0) return 0;
+  return paid >= total ? 100 : Math.min(99, Math.round((paid / total) * 100));
+}

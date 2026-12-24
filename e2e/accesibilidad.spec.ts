@@ -27,6 +27,8 @@ for (const [rol, estados] of Object.entries(ESTADOS)) {
         }
         for (const paso of pasos) await paso(page);
         await asentar(page);
+        // Si la ruta limpia su dirección al abrir (?panel=…), Next quita y repone el título.
+        await page.waitForFunction(() => document.title.length > 0);
 
         const { violations } = await new AxeBuilder({ page }).withTags(REGLAS).analyze();
         const hallazgos = violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);

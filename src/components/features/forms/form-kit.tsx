@@ -11,6 +11,7 @@ import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MachineGlyph, machineShape } from "@/components/icons/excaval-icon";
 import { CategoryIcon } from "@/components/shared/category-icon";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { uploadSupport } from "@/lib/excaval/upload";
@@ -28,16 +29,24 @@ import { EXPENSE_CAT_META, METHOD_LABEL, type ExpenseCat, type PaymentMethod } f
 
 // ── Ventana: hoja abajo en el celular, diálogo en escritorio ─────────────
 
+/** Ancho en escritorio: un formulario, una lista, o una ficha a dos columnas (D-053). */
+export type OverlaySize = "form" | "list" | "ficha";
+const WIDTH: Record<OverlaySize, string> = {
+  form: "max-w-[520px] sm:max-w-[520px]",
+  list: "max-w-[720px] sm:max-w-[720px]",
+  ficha: "max-w-[1080px] sm:max-w-[min(1080px,calc(100%-4rem))]",
+};
+
 export function FormOverlay({
   open,
   onOpenChange,
   children,
-  wide = false,
+  size = "form",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
-  wide?: boolean;
+  size?: OverlaySize;
 }) {
   const isDesktop = useIsDesktop();
   useEffect(trackOpener, []);
@@ -83,7 +92,7 @@ export function FormOverlay({
           overlayClassName="hidden lg:block"
           className={cn(
             "hidden max-h-[90%] w-full flex-col gap-0 overflow-hidden bg-paper p-0 ring-0 lg:flex",
-            wide ? "max-w-[640px] sm:max-w-[640px]" : "max-w-[520px] sm:max-w-[520px]"
+            WIDTH[size]
           )}
         >
           {body}
@@ -109,8 +118,19 @@ export function FormHeader({ title, subtitle, leading }: { title: ReactNode; sub
 }
 
 /** `ground`: suelo gris para las hojas que son listas y no formularios. */
-export function FormBody({ children, ground = false }: { children: ReactNode; ground?: boolean }) {
-  return <div className={cn("flex flex-col", ground ? "min-h-[50dvh] gap-6 bg-surface px-4 py-5" : "gap-5 p-4")}>{children}</div>;
+export function FormBody({ children, ground = false, compact = false }: { children: ReactNode; ground?: boolean; compact?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "flex flex-col lg:px-6",
+        ground ? "gap-6 bg-surface px-4 py-5" : "gap-5 p-4 lg:py-6",
+        ground && !compact && "min-h-[50dvh]",
+        compact && "pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+      )}
+    >
+      {children}
+    </div>
+  );
 }
 
 export function Field({
@@ -326,7 +346,7 @@ export function MachinePicker({
   noneLabel?: string;
 }) {
   const machines = useExcavalData((d) => d.machines);
-  const options = [{ code: "—", label: noneLabel }, ...machines.map((m) => ({ code: m.code, label: m.name }))];
+  const options = [{ code: "—", label: noneLabel, shape: null }, ...machines.map((m) => ({ code: m.code, label: m.name, shape: machineShape(m) }))];
   return (
     <div role="radiogroup" aria-label="Máquina" onKeyDown={moveInGroup} className="grid grid-cols-2 gap-2">
       {options.map((o) => {
@@ -348,10 +368,13 @@ export function MachinePicker({
             {o.code === "—" ? (
               o.label
             ) : (
-              <>
-                {o.code}
-                <span className={cn("block truncate text-label font-normal", active ? "text-text-on-dark" : "text-text-2")}>{o.label}</span>
-              </>
+              <span className="flex items-center gap-2.5">
+                {o.shape ? <MachineGlyph shape={o.shape} className="h-7 w-11" /> : null}
+                <span className="min-w-0">
+                  {o.code}
+                  <span className="block truncate text-label font-normal text-text-2">{o.label}</span>
+                </span>
+              </span>
             )}
           </button>
         );
@@ -530,11 +553,12 @@ export function SupportPicker({
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    // Cámara y galería en un solo renglón: no empujan el resto del formulario (D-053).
+    <div className={big ? "flex flex-col gap-2" : "grid grid-cols-[3fr_2fr] gap-2"}>
       <label
         className={cn(
-          "flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border-control bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-strong focus-ring-within",
-          big ? "min-h-20" : "min-h-14"
+          "flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-ink bg-surface px-3 font-semibold text-ink hover:bg-surface-strong focus-ring-within",
+          big ? "min-h-20 text-body" : "min-h-14 text-meta leading-tight"
         )}
       >
         <Camera aria-hidden className="h-6 w-6" strokeWidth={1.8} />
@@ -552,9 +576,12 @@ export function SupportPicker({
       </label>
       <label
         htmlFor={uid}
-        className="flex min-h-12 cursor-pointer items-center justify-center text-meta font-semibold text-ink underline underline-offset-4 focus-ring-within"
+        className={cn(
+          "flex cursor-pointer items-center justify-center gap-2 text-center text-meta leading-tight font-semibold text-ink focus-ring-within",
+          big ? "min-h-12 underline underline-offset-4" : "min-h-14 rounded-lg border border-border-control bg-paper px-2 hover:bg-surface"
+        )}
       >
-        Elegir de la galería o PDF
+        {big ? "Elegir de la galería o PDF" : "Galería o PDF"}
       </label>
       <input
         id={uid}
@@ -567,7 +594,7 @@ export function SupportPicker({
         }}
       />
       {error ? (
-        <p role="alert" className="text-meta font-semibold text-status-maintenance-text">
+        <p role="alert" className="col-span-full text-meta font-semibold text-status-maintenance-text">
           {error}
         </p>
       ) : null}
@@ -788,7 +815,7 @@ export function SubmitBar({
 /** Acciones de una hoja de detalle: siempre a la vista abajo, al alcance del pulgar. */
 export function ActionBar({ children }: { children: ReactNode }) {
   return (
-    <div className="sticky bottom-0 z-10 flex flex-col gap-2 border-t border-divider bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="sticky bottom-0 z-10 flex flex-wrap gap-2 border-t border-divider bg-paper p-4 pb-[max(1rem,env(safe-area-inset-bottom))] *:min-w-[9.5rem] *:flex-1">
       {children}
     </div>
   );

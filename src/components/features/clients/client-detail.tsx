@@ -13,7 +13,7 @@ import { Plate } from "@/components/shared/plate";
 import { ProgressBar } from "@/components/shared/progress-bar";
 import { StatusBadge, invoiceStatusLabel, invoiceStatusTone } from "@/components/shared/status-badge";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { formatMoney } from "@/lib/excaval/money";
+import { formatMoney, paidPercent } from "@/lib/excaval/money";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import type { Client, InvoiceView } from "@/lib/excaval/types";
 import { useInvoiceViews } from "@/lib/excaval/use-views";
@@ -53,7 +53,7 @@ const contacto = (c: Client) => [c.contact, c.phone].filter(Boolean).join(" · "
 /** Ficha de un cliente (`?cliente=`) en el celular. */
 export function ClientDetailOverlay({ clientId, onClose }: { clientId: string | null; onClose: () => void }) {
   return (
-    <DetailOverlay open={!!clientId} onClose={onClose} wide>
+    <DetailOverlay open={!!clientId} onClose={onClose}>
       {clientId ? <ClientSheet key={clientId} clientId={clientId} onClose={onClose} /> : null}
     </DetailOverlay>
   );
@@ -164,7 +164,7 @@ function AccountSummary({ account: { invoices, debe, facturado, enObra } }: { ac
       {facturado > 0 && debe > 0 ? (
         <div>
           <ProgressBar pct={(pagado / facturado) * 100} />
-          <p className="tabular mt-1.5 text-meta text-text-2">Ha pagado el {Math.round((pagado / facturado) * 100)}% de lo facturado</p>
+          <p className="tabular mt-1.5 text-meta text-text-2">Ha pagado el {paidPercent(pagado, facturado)}% de lo facturado</p>
         </div>
       ) : null}
       {enObra.length > 0 ? (

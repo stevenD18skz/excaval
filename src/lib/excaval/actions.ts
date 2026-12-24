@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 import { getMember } from "@/lib/auth/dal";
+import { isUuid } from "./format";
 import { createClient } from "@/lib/supabase/server";
 import { EXPENSE_CAT_META, type ExpenseCat, type Frequency, type MachineStatus, type PaymentMethod } from "./types";
 
@@ -143,10 +144,6 @@ function checkId(result: { data: string | null; error: { code?: string; message:
   const id = check(result);
   if (!id) throw new ActionError(GENERICO);
   return id;
-}
-
-function isUuid(value: unknown): value is string {
-  return typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
 }
 
 function assertUuid(value: unknown): string {

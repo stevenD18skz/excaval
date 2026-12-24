@@ -21,6 +21,10 @@ export function useInvoiceViews(): InvoiceView[] {
 export interface ClientBalance {
   client: Client;
   debe: number;
+  /** Lo que debe de facturas que ya vencieron. */
+  vencido: number;
+  /** Facturas que todavía tienen saldo. */
+  conSaldo: number;
   facturado: number;
   servicios: number;
 }
@@ -32,11 +36,11 @@ export function useClientBalances(): ClientBalance[] {
   return useMemo(() => {
     const totals = new Map<string, Omit<ClientBalance, "client">>();
     for (const i of invoices) {
-      const t = totals.get(i.clientId) ?? { debe: 0, facturado: 0, servicios: 0 };
-      totals.set(i.clientId, { debe: t.debe + i.remaining, facturado: t.facturado + i.amount, servicios: t.servicios + 1 });
+      const t = totals.get(i.clientId) ?? { debe: 0, vencido: 0, conSaldo: 0, facturado: 0, servicios: 0 };
+      totals.set(i.clientId, { debe: t.debe + i.remaining, vencido: t.vencido + (i.overdue ? i.remaining : 0), conSaldo: t.conSaldo + (i.remaining > 0 ? 1 : 0), facturado: t.facturado + i.amount, servicios: t.servicios + 1 });
     }
     return clients
-      .map((client) => ({ client, ...(totals.get(client.id) ?? { debe: 0, facturado: 0, servicios: 0 }) }))
+      .map((client) => ({ client, ...(totals.get(client.id) ?? { debe: 0, vencido: 0, conSaldo: 0, facturado: 0, servicios: 0 }) }))
       .sort((a, b) => b.debe - a.debe || a.client.name.localeCompare(b.client.name));
   }, [clients, invoices]);
 }

@@ -2,6 +2,7 @@
 
 import { Children, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { ScanSearch } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GroupHeader, keep } from "./list";
@@ -69,7 +70,8 @@ interface ItemCardProps {
  * medio, los datos que se leen de un vistazo; abajo, todas las acciones.
  */
 export function ItemCard({ leading, title, sub, amount, amountLabel, chips, progress, foot, actions, detail }: ItemCardProps) {
-  const cover = cn(buttonVariants({ variant: "outline" }), "bg-transparent after:absolute after:inset-0 after:content-['']");
+  // La acción que toca hoy va llena o con borde; las demás, en gris y con su icono: todas siguen a la vista (D-053).
+  const cover = cn(buttonVariants({ variant: "secondary" }), "bg-surface after:absolute after:inset-0 after:content-['']");
   const name = `${detail.label}: ${detail.name}`;
   return (
     <li className="@container relative flex flex-col gap-3 rounded-lg bg-paper p-4 shadow-card transition-shadow duration-150 hover:ring-1 hover:ring-ink">
@@ -87,7 +89,7 @@ export function ItemCard({ leading, title, sub, amount, amountLabel, chips, prog
         <div>
           <p className="tabular mb-1.5 flex items-baseline justify-between gap-3 text-label text-text-2">
             <span>{progress.text}</span>
-            <span className="font-semibold">{Math.round(progress.pct)}%</span>
+            <span className="font-semibold">{progress.pct >= 100 ? 100 : Math.min(99, Math.round(progress.pct))}%</span>
           </p>
           <ProgressBar pct={progress.pct} tone={progress.tone} />
         </div>
@@ -95,15 +97,15 @@ export function ItemCard({ leading, title, sub, amount, amountLabel, chips, prog
       {chips ? <div className="flex flex-wrap items-center gap-1.5">{chips}</div> : null}
       {foot}
       {/* Dos por renglón en una tarjeta angosta; todas en uno si caben. */}
-      <div className="mt-auto flex flex-wrap gap-2 border-t border-divider pt-3 *:flex-1 *:basis-[calc(50%-4px)] *:not-data-detail:relative *:not-data-detail:z-10 @2xl:*:basis-0">
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-divider pt-3 *:flex-1 *:basis-[calc(50%-4px)] *:px-2 [&>*]:text-meta *:not-data-detail:relative *:not-data-detail:z-10 @2xl:*:basis-0">
         {actions}
         {detail.href ? (
           <Link data-detail href={detail.href} aria-label={name} className={cover}>
-            {detail.label}
+            <ScanSearch aria-hidden /> {detail.label}
           </Link>
         ) : (
           <button data-detail type="button" onClick={detail.onClick} aria-label={name} className={cover}>
-            {detail.label}
+            <ScanSearch aria-hidden /> {detail.label}
           </button>
         )}
       </div>
