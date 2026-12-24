@@ -68,6 +68,8 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 
 Las dos son públicas a propósito: lo que protege los datos es RLS. La app **no** usa la clave secreta (`service_role`). `AUTH_SECRET` ya no se usa. En Vercel van las mismas dos variables (Settings → Environment Variables).
 
+`NEXT_PUBLIC_SITE_URL` es opcional: el dominio propio, cuando lo haya. De ahí salen los metadatos, `robots.txt` y el mapa del sitio. Si cambia la marca o la foto de la portada, `node scripts/generar-marca.mjs` vuelve a dibujar la imagen para compartir y el ícono de la pestaña.
+
 ## Base de datos (Supabase)
 
 ```

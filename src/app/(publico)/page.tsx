@@ -1,12 +1,17 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
+import { MachineGlyph, machineShape } from "@/components/icons/excaval-icon";
 import { Brand } from "@/components/layout/brand";
 import { HazardTape } from "@/components/layout/hazard-tape";
 import { SkipLink } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { machines } from "@/lib/excaval/seed-data";
 import { COMPANY_PROFILE, SERVICES } from "@/lib/excaval/company-content";
+import { DATOS_EMPRESA } from "@/lib/sitio";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const NAV_LINKS = [
   { href: "#maquinas", label: "Máquinas" },
@@ -26,6 +31,11 @@ const COTIZAR = whatsappHref("Hola, quiero cotizar el alquiler de una máquina p
 export default function PublicoPage() {
   return (
     <div className="flex flex-1 flex-col bg-surface">
+      <script
+        type="application/ld+json"
+        // El "<" se escapa para que ningún texto pueda cerrar la etiqueta.
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(DATOS_EMPRESA).replace(/</g, "\\u003c") }}
+      />
       <SkipLink />
       <header className="sticky top-0 z-30 bg-ink px-4 text-paper lg:px-8">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4">
@@ -70,7 +80,7 @@ export default function PublicoPage() {
             <div className="relative aspect-[4/3] overflow-hidden rounded-lg lg:aspect-[5/4]">
               <Image
                 src="/Maquinas/maquina_1.jpeg"
-                alt="Máquina de la flota de Excaval trabajando en obra"
+                alt="Retroexcavadora CASE 580M junto a un montón de tierra en una obra"
                 fill
                 loading="eager"
                 fetchPriority="high"
@@ -94,13 +104,12 @@ export default function PublicoPage() {
                     href={whatsappHref(`Hola, quiero cotizar el alquiler de la ${m.name}.`)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-full min-h-20 items-center gap-3 rounded-lg bg-paper px-4 py-4 shadow-card transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
+                    className="grid h-full min-h-20 grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-1.5 lg:gap-y-0.5 rounded-lg bg-paper px-4 py-4 shadow-card transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
                   >
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-figure leading-tight font-bold text-ink">{m.name}</span>
-                      <span className="mt-0.5 block text-body text-text-2">{m.publicDescription}</span>
-                    </span>
-                    <ChevronRight aria-hidden className="h-6 w-6 shrink-0 text-text-3" />
+                    <MachineGlyph shape={machineShape(m)} className="h-9 w-[58px] text-ink lg:row-span-2 lg:h-11 lg:w-[70px]" />
+                    <h3 className="text-figure leading-tight font-bold text-ink lg:self-end">{m.name}</h3>
+                    <ChevronRight aria-hidden className="h-6 w-6 text-text-3 lg:row-span-2" />
+                    <p className="col-span-3 text-body text-text-2 lg:col-span-1 lg:col-start-2 lg:self-start">{m.publicDescription}</p>
                   </a>
                 </li>
               ))}
@@ -111,14 +120,14 @@ export default function PublicoPage() {
         <section id="servicio" className="scroll-mt-20 bg-paper px-4 py-12 lg:px-8 lg:py-16">
           <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_2fr]">
             <h2 className="text-title font-bold text-ink">Cómo trabajamos</h2>
-            <dl className="divide-y divide-divider">
+            <ul className="divide-y divide-divider">
               {SERVICES.map((s) => (
-                <div key={s.title} className="py-5 first:pt-0 last:pb-0">
-                  <dt className="text-figure leading-tight font-bold text-ink">{s.title}</dt>
-                  <dd className="mt-1 max-w-[62ch] text-body text-text-2">{s.body}</dd>
-                </div>
+                <li key={s.title} className="py-5 first:pt-0 last:pb-0">
+                  <h3 className="text-figure leading-tight font-bold text-ink">{s.title}</h3>
+                  <p className="mt-1 max-w-[62ch] text-body text-text-2">{s.body}</p>
+                </li>
               ))}
-            </dl>
+            </ul>
           </div>
         </section>
 

@@ -273,6 +273,8 @@
   [role="radio"],
   [role="tab"] {
     cursor: pointer;
+    /* Sin la espera del doble toque para acercar. Con dos dedos se sigue pudiendo. */
+    touch-action: manipulation;
   }
   :disabled {
     cursor: not-allowed;
