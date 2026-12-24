@@ -32,7 +32,7 @@ function redirectWithCookies(url: URL, from: NextResponse) {
 }
 
 export async function proxy(request: NextRequest) {
-  const { response, userId } = await updateSession(request);
+  const { response, userId, sinConexion } = await updateSession(request);
   const { pathname } = request.nextUrl;
 
   const esProtegida = RUTAS_PROTEGIDAS.some(
@@ -44,7 +44,8 @@ export async function proxy(request: NextRequest) {
   // "Guardando…" quedaría esperando una respuesta que nunca llega).
   const esAccion = request.method === "POST" && request.headers.has("next-action");
 
-  if (esProtegida && !userId && !esAccion) {
+  // Sin conexión con Supabase sigue: la página muestra "Intentar de nuevo" en vez de pedir la clave.
+  if (esProtegida && !userId && !esAccion && !sinConexion) {
     const url = new URL("/login", request.nextUrl);
     // Para devolver al usuario a donde iba después de entrar.
     url.searchParams.set("next", pathname + request.nextUrl.search);

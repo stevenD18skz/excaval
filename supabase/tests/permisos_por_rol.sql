@@ -1,4 +1,4 @@
--- EXCAVAL · Pruebas de permisos por rol (Fases 2 a 5).
+-- EXCAVAL · Pruebas de permisos por rol (Fases 2 a 5) y reglas de plata (D-054).
 -- Corre contra la base de desarrollo con los datos de supabase/seed.sql y los tres
 -- usuarios de prueba. Todo pasa dentro de una transacción que se deshace al final:
 -- no deja rastro. Si algo falla, se detiene con "FALLO: …".
@@ -250,6 +250,83 @@ select pg_temp.act_as('owner');
 select pg_temp.expect_error(
   $q$select public.record_meter_reading((select id from public.machines where code = 'EX-01'), 5, current_date - 5)$q$,
   'menor que la anterior', 'socio baja el horómetro');
+
+-- ── Revisión general (D-054) ────────────────────────────────────────────
+select pg_temp.act_as('secretary');
+create temp table t_rev (k text primary key, v uuid) on commit drop;
+grant all on t_rev to authenticated;
+do $$
+declare
+  v_mes date := (date_trunc('month', (now() at time zone 'America/Bogota')::date) - interval '3 months')::date;
+  v_ob uuid;
+begin
+  -- Gasto deshecho por la secretaria: no puede trabar el cierre de ese mes.
+  perform public.void_obligation(
+    public.create_expense('OTRO', 'Deshecho prueba', 1000, gen_random_uuid(), p_occurred_on => v_mes + 3));
+  -- Algo por pagar anulado antes de que el socio lo apruebe.
+  v_ob := public.create_payable('OTRO', 'Anulado prueba', 1000, current_date + 3, gen_random_uuid());
+  perform public.void_obligation(v_ob);
+  insert into t_rev values ('anulado', v_ob);
+  -- Quincena vieja pagada por la secretaria: el socio la va a anular.
+  v_ob := public.pay_payroll((select id from public.parties where name = 'Sebastián Ríos'), '2025-03-01', gen_random_uuid());
+  insert into t_rev values ('sueldo', v_ob);
+end $$;
+
+select pg_temp.act_as('owner');
+select pg_temp.expect_error(
+  $q$select public.approve_obligation((select v from t_rev where k = 'anulado'))$q$,
+  'no está esperando', 'aprobar algo ya anulado');
+do $$
+declare
+  v_mes date := (date_trunc('month', (now() at time zone 'America/Bogota')::date) - interval '3 months')::date;
+  v_rios uuid := (select id from public.parties where name = 'Sebastián Ríos');
+  v_ob uuid := (select v from t_rev where k = 'sueldo');
+  v_rd uuid := (select id from public.machines where code = 'RD-01');
+begin
+  -- Anular el pago de un sueldo libera la quincena y no deja una cuenta vencida.
+  perform public.reverse_settlement((select id from public.settlements where obligation_id = v_ob), 'Valor equivocado');
+  if (select voided_at from public.obligations where id = v_ob) is null then
+    raise exception 'FALLO: anular el sueldo dejó la cuenta abierta';
+  end if;
+  perform public.pay_payroll(v_rios, '2025-03-01', gen_random_uuid());
+
+  -- Factura de hoy con abono de un mes que después se cierra: ya no se puede anular.
+  v_ob := public.create_receivable((select id from public.parties where name = 'Vialpisos Ltda.'), 'Mes cerrado prueba',
+                                   5000, (now() at time zone 'America/Bogota')::date, (now() at time zone 'America/Bogota')::date + 5);
+  perform public.record_settlement(v_ob, 2000, gen_random_uuid(), null, 'efectivo', v_mes + 5);
+  perform public.close_month(v_mes);
+  update pg_temp.t_rev set v = v_ob where k = 'sueldo';
+
+  -- Una máquina no entra dos veces al taller.
+  perform public.start_maintenance(v_rd, 'Primera parada', 2, 0, false, gen_random_uuid());
+end $$;
+select pg_temp.expect_error($q$select public.void_obligation((select v from t_rev where k = 'sueldo'))$q$,
+  'mes ya está cerrado', 'anular una factura con abonos en un mes cerrado');
+select pg_temp.expect_error(
+  $q$select public.start_maintenance((select id from public.machines where code = 'RD-01'), 'Segunda parada', 2, 0, false, gen_random_uuid())$q$,
+  'ya está en el taller', 'máquina dos veces en el taller');
+
+-- El operario no lee los datos de la empresa.
+select pg_temp.act_as('operator');
+do $$ begin
+  if (select count(*) from public.organizations) <> 0 then raise exception 'FALLO: el operario ve los datos de la empresa'; end if;
+end $$;
+
+-- Una cuenta por pagar normal: anular su pago la deja pendiente otra vez, no la anula.
+-- (Aquí todo es una sola transacción: se atrasa created_at para que la cuenta sea "de antes".)
+reset role;
+select pg_temp.act_as('owner');
+do $$
+declare
+  v_ob uuid := public.create_payable('OTRO', 'Por pagar prueba', 5000, (now() at time zone 'America/Bogota')::date + 3, gen_random_uuid());
+begin
+  update public.obligations set created_at = created_at - interval '1 hour' where id = v_ob;
+  perform public.reverse_settlement(public.settle_in_full(v_ob, gen_random_uuid()), 'Valor equivocado');
+  -- La vista no trae lo anulado: si se anuló, esto da null.
+  if (select balance_cop from public.obligation_balances where id = v_ob) is distinct from 5000 then
+    raise exception 'FALLO: anular un pago normal cambió la cuenta';
+  end if;
+end $$;
 
 reset role;
 select 'todas las pruebas pasaron' as resultado;

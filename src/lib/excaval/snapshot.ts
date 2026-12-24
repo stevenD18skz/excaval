@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Member } from "@/lib/auth/dal";
 import type { Tables } from "@/lib/supabase/database.types";
 import type { ExcavalData } from "./data";
@@ -29,20 +30,6 @@ import type {
 } from "./types";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
-const PAGE = 1000; // tope de filas por consulta de la API de Supabase
-
-/** Lee todas las filas de una consulta, de a 1000, para no cortar en silencio. */
-async function fetchAll<T>(
-  query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
-): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await query(from, from + PAGE - 1);
-    if (error) throw new Error(`No se pudieron leer los datos: ${error.message}`);
-    rows.push(...(data ?? []));
-    if (!data || data.length < PAGE) return rows;
-  }
-}
 
 const DOC_NAME: Record<DocumentKind, string> = {
   SOAT: "SOAT",
@@ -145,7 +132,7 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     incidentRows,
   ] = await Promise.all([
     fetchAll<Tables<"parties">>((a, b) =>
-      supabase.from("parties").select("*").eq("active", true).order("name").range(a, b)
+      supabase.from("parties").select("*").eq("active", true).order("name").order("id").range(a, b)
     ),
     fetchAll<Tables<"machines">>((a, b) =>
       supabase.from("machines").select("*").order("sort_order").order("code").range(a, b)
@@ -157,13 +144,14 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         .is("voided_at", null)
         .order("issued_on", { ascending: false })
         .order("created_at", { ascending: false })
+        .order("id")
         .range(a, b)
     ),
     fetchAll<Tables<"settlements">>((a, b) =>
-      supabase.from("settlements").select("*").order("occurred_on", { ascending: false }).range(a, b)
+      supabase.from("settlements").select("*").order("occurred_on", { ascending: false }).order("id").range(a, b)
     ),
     fetchAll<Tables<"maintenance_records">>((a, b) =>
-      supabase.from("maintenance_records").select("*").order("started_on", { ascending: false }).range(a, b)
+      supabase.from("maintenance_records").select("*").order("started_on", { ascending: false }).order("id").range(a, b)
     ),
     fetchAll<Tables<"quotes">>((a, b) =>
       supabase
@@ -171,16 +159,17 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         .select("*")
         .order("quoted_on", { ascending: false })
         .order("created_at", { ascending: false })
+        .order("id")
         .range(a, b)
     ),
     fetchAll<Pick<Tables<"memberships">, "user_id" | "display_name" | "role" | "active">>((a, b) =>
-      supabase.from("memberships").select("user_id, display_name, role, active").range(a, b)
+      supabase.from("memberships").select("user_id, display_name, role, active").order("user_id").range(a, b)
     ),
     fetchAll<Pick<Tables<"recurrences">, "id" | "frequency" | "active">>((a, b) =>
-      supabase.from("recurrences").select("id, frequency, active").range(a, b)
+      supabase.from("recurrences").select("id, frequency, active").order("id").range(a, b)
     ),
     fetchAll<Pick<Tables<"attachments">, "id" | "obligation_id" | "settlement_id" | "mime_type">>((a, b) =>
-      supabase.from("attachments").select("id, obligation_id, settlement_id, mime_type").range(a, b)
+      supabase.from("attachments").select("id, obligation_id, settlement_id, mime_type").order("id").range(a, b)
     ),
     fetchAll<Tables<"obligations">>((a, b) =>
       supabase
@@ -189,22 +178,23 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
         .eq("rejected", true)
         .gte("voided_at", since30)
         .order("voided_at", { ascending: false })
+        .order("id")
         .range(a, b)
     ),
     fetchAll<Tables<"collection_attempts">>((a, b) =>
-      supabase.from("collection_attempts").select("*").order("created_at", { ascending: false }).range(a, b)
+      supabase.from("collection_attempts").select("*").order("created_at", { ascending: false }).order("id").range(a, b)
     ),
     fetchAll<Tables<"monthly_closures">>((a, b) =>
       supabase.from("monthly_closures").select("*").order("month_start", { ascending: false }).range(a, b)
     ),
     fetchAll<Tables<"meter_readings">>((a, b) =>
-      supabase.from("meter_readings").select("*").order("read_on", { ascending: false }).range(a, b)
+      supabase.from("meter_readings").select("*").order("read_on", { ascending: false }).order("id").range(a, b)
     ),
     fetchAll<Tables<"machine_documents">>((a, b) =>
-      supabase.from("machine_documents").select("*").order("expires_on").range(a, b)
+      supabase.from("machine_documents").select("*").order("expires_on").order("id").range(a, b)
     ),
     fetchAll<Tables<"machine_incidents">>((a, b) =>
-      supabase.from("machine_incidents").select("*").order("created_at", { ascending: false }).limit(200).range(a, b)
+      supabase.from("machine_incidents").select("*").order("created_at", { ascending: false }).order("id").range(a, b)
     ),
   ]);
 

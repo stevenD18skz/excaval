@@ -30,7 +30,7 @@ import {
 import { ExcavalDataProvider } from "@/lib/excaval/data-context";
 import type { ExcavalData } from "@/lib/excaval/data";
 import { operatorFuel, recordMeterReading, reportIncident } from "@/lib/excaval/actions";
-import { newRequestId, perform } from "@/lib/excaval/use-actions";
+import { perform, requestIdFor } from "@/lib/excaval/use-actions";
 import { initials } from "@/lib/excaval/format";
 import { addDays, daysBetween, formatShortDate, today } from "@/lib/excaval/dates";
 import { parseReading } from "@/lib/excaval/rendimiento";
@@ -375,7 +375,6 @@ function TanqueoForm({ code, onDone }: { code: string; onDone: () => void }) {
   const [file, setFile] = useState<SupportState>({ file: null, uploading: false });
   const [gal, setGal] = useState("");
   const [amount, setAmount] = useState(0);
-  const [requestId] = useState(newRequestId);
   const [confirmadoPara, setConfirmadoPara] = useState("");
   const clave = gal;
   const confirmado = confirmadoPara === clave;
@@ -415,16 +414,18 @@ function TanqueoForm({ code, onDone }: { code: string; onDone: () => void }) {
         saving={saving}
         disabled={file.uploading}
         onClick={() =>
-          void submit(!errors.gal && !errors.amount && !file.uploading, () =>
-            perform({
-              key: `tanqueo:${code}`,
+          void submit(!errors.gal && !errors.amount && !file.uploading, () => {
+            const key = `tanqueo:${code}`;
+            const requestId = requestIdFor(key, { gallons, amount, file: file.file });
+            return perform({
+              key,
               call: () => operatorFuel(code, gallons, amount, requestId, file.file),
               onSuccess: (_, id) => {
                 onDone();
                 showActionToast("Tanqueo enviado. Los socios lo verán por revisar.", undefined, id);
               },
-            })
-          )
+            });
+          })
         }
       />
     </>

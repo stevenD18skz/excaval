@@ -1,11 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
 import { supabaseEnv } from "./env";
 
 /**
  * Refresca la sesión de Supabase en cada petición y devuelve la respuesta con
- * las cookies al día, más el id del usuario si hay sesión válida.
+ * las cookies al día, más el id del usuario si hay sesión válida. `sinConexion`:
+ * no se pudo comprobar, que no es lo mismo que no tener sesión.
  * Patrón oficial de @supabase/ssr para Next.js (proxy.ts).
  */
 export async function updateSession(request: NextRequest) {
@@ -30,8 +32,8 @@ export async function updateSession(request: NextRequest) {
 
   // No poner código entre createServerClient y getClaims: puede cerrar sesiones
   // al azar (advertencia de la guía de Supabase).
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
   const userId = typeof data?.claims?.sub === "string" ? data.claims.sub : null;
 
-  return { response, userId };
+  return { response, userId, sinConexion: isAuthRetryableFetchError(error) };
 }
