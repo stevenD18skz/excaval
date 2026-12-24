@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { OperarioView, type OperatorHome } from "./operario-view";
 
 export const metadata: Metadata = {
-  title: "Mi máquina · EXCAVAL",
+  title: "Mi máquina",
   robots: { index: false, follow: false },
 };
 

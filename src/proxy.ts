@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { RUTAS_PROTEGIDAS } from "@/lib/sitio";
 import { updateSession } from "@/lib/supabase/proxy";
 
 /**
@@ -9,20 +10,6 @@ import { updateSession } from "@/lib/supabase/proxy";
  * `verifySession()` en el layout del panel revisa además que el usuario
  * pertenezca a la empresa.
  */
-
-/** Prefijos que exigen sesión. Todo lo demás es público. */
-const RUTAS_PROTEGIDAS = [
-  "/dashboard",
-  "/cobros",
-  "/pagos",
-  "/resumen",
-  "/operario",
-  "/cuentas",
-  "/salidas",
-  "/maquinas",
-  "/clientes",
-  "/presupuesto",
-];
 
 /** Copia las cookies de sesión refrescadas a una redirección. */
 function redirectWithCookies(url: URL, from: NextResponse) {

@@ -502,3 +502,21 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 - **El aviso de error se puede cerrar:** en el celular tapaba "Guardar", y "Reintentar" manda lo de antes, no lo corregido.
 - **El aviso de las 6:00 a. m.** no cuenta como vencido lo que espera aprobación (igual que D-053).
 - **El operario no lee los datos de la empresa** (saldo inicial, tope de aprobación), como pide D-038.
+
+### D-055 · Reglas de página terminada ✅ (dic 2026)
+**Pedido del cliente:** que la página no parezca una plantilla. Se tomaron las reglas de calidad de su proyecto PsySim que aplican aquí. Muchas ya se cumplían y se medían (D-048, D-049). Lo que faltaba:
+
+- **Encontrarla y compartirla:** descripción, dirección canónica, `robots.txt`, mapa del sitio, datos de la empresa para buscadores (JSON-LD), `llms.txt` e imagen propia al pegar el enlace en WhatsApp. Todo sale de `lib/sitio.ts` y de los textos de la portada, sin copias aparte. La administración y la entrada no se indexan.
+- **Título propio por pantalla:** "Cobros · EXCAVAL" en la pestaña. Antes casi todas decían "Administración".
+- **Siempre hay un `h1`,** también en "Cargando…" y en la pantalla del operario sin máquina.
+- **Ícono de la pestaña de EXCAVAL.** Era el de la plantilla de Next; también se borraron sus imágenes sin uso.
+- **Portada:** cada máquina con su silueta, y títulos de verdad para máquinas y servicios.
+- **Cabeceras de seguridad:** permisos del navegador cerrados, y sin complementos ni formularios hacia otros sitios.
+- **El reintento de D-054 al leer el acceso ahora sí vuelve a preguntar.** Next devolvía la respuesta del primer intento.
+- **La descripción ya no dice "operario certificado":** es una de las afirmaciones por confirmar de D-047.
+
+Lo vigila `e2e/pagina-profesional.spec.ts`.
+
+**No se tomó de PsySim:** la política de contenido con una clave por visita (obligaría a armar la portada en cada visita y a perder su velocidad), ni la guía de redacción (la de Excaval es DISENO §7).
+
+**Pendiente del cliente:** confirmar teléfono, correo y dirección, que ahora también leen los buscadores, y lo de D-047. El aviso de tratamiento de datos (Ley 1581) necesita la razón social, el NIT y un responsable.

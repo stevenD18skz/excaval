@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/actions";
 
 export const metadata: Metadata = {
-  title: "Entrar · EXCAVAL",
+  title: "Entrar",
   description: "Ingreso al panel de administración de Excaval.",
   robots: { index: false, follow: false },
 };

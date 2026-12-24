@@ -4,7 +4,7 @@ import { Brand } from "@/components/layout/brand";
 import { HazardTape } from "@/components/layout/hazard-tape";
 import { Button } from "@/components/ui/button";
 
-export const metadata: Metadata = { title: "Página no encontrada · EXCAVAL" };
+export const metadata: Metadata = { title: "Página no encontrada" };
 
 /** Enlace viejo o mal escrito: se dice en palabras y se ofrece por dónde seguir. */
 export default function NotFound() {

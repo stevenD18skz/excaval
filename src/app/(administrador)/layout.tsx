@@ -10,12 +10,8 @@ import { ScreenSkeleton } from "@/components/layout/screen-skeleton";
 import { SkipLink } from "@/components/layout/skip-link";
 import { BottomNav } from "@/components/layout/bottom-nav";
 
-// El panel no hereda el título de marketing de la raíz, ni se indexa.
+// Cada pantalla pone su propio título. Nada del panel se indexa.
 export const metadata: Metadata = {
-  title: {
-    template: "%s · EXCAVAL",
-    default: "Administración · EXCAVAL",
-  },
   robots: { index: false, follow: false },
 };
 
