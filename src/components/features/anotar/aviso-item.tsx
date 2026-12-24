@@ -59,7 +59,8 @@ export function AvisoItem({ aviso, showAction = false }: { aviso: Aviso; showAct
       title={aviso.title}
       note={aviso.status}
       noteTone={NOTE[aviso.tone]}
-      sub={aviso.detail}
+      sub={aviso.kind === "novedad" ? aviso.detail : aviso.detail ? <span className="line-clamp-1">{aviso.detail}</span> : undefined}
+      amount={aviso.amount > 0 ? formatMoney(aviso.amount) : undefined}
       subFull={aviso.kind === "novedad"}
       action={canWrite && (showAction || inPlace) ? <AvisoAction aviso={aviso} /> : undefined}
     />
@@ -121,7 +122,7 @@ function AvisoAction({ aviso }: { aviso: Aviso }) {
       return (
         <div className="flex flex-col gap-2">
           <p className="rounded-md bg-status-maintenance-bg px-3 py-2 text-body text-ink">
-            <strong className="font-bold">{r.rejectedBy}:</strong> {r.reason}
+            <strong className="font-semibold">{r.rejectedBy}:</strong> {r.reason}
           </p>
           <Button
             type="button"

@@ -99,7 +99,7 @@ export function FormHeader({ title, subtitle, leading }: { title: ReactNode; sub
     <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-divider bg-paper py-4 pr-16 pl-4">
       {leading}
       <div className="min-w-0">
-        <DialogPrimitive.Title render={<h2 />} className="text-figure font-extrabold text-ink">
+        <DialogPrimitive.Title render={<h2 />} className="text-figure font-semibold tracking-[-.02em] text-ink">
           {title}
         </DialogPrimitive.Title>
         {subtitle ? <p className="mt-0.5 text-meta text-text-2">{subtitle}</p> : null}
@@ -110,7 +110,7 @@ export function FormHeader({ title, subtitle, leading }: { title: ReactNode; sub
 
 /** `ground`: suelo gris para las hojas que son listas y no formularios. */
 export function FormBody({ children, ground = false }: { children: ReactNode; ground?: boolean }) {
-  return <div className={cn("flex flex-col", ground ? "min-h-[50dvh] gap-6 bg-surface px-3 py-5" : "gap-5 p-4")}>{children}</div>;
+  return <div className={cn("flex flex-col", ground ? "min-h-[50dvh] gap-6 bg-surface px-4 py-5" : "gap-5 p-4")}>{children}</div>;
 }
 
 export function Field({
@@ -131,7 +131,7 @@ export function Field({
   const Label = htmlFor ? "label" : "p";
   return (
     <div role="group" aria-label={label}>
-      <Label {...(htmlFor ? { htmlFor } : {})} className="block text-body font-bold text-ink">
+      <Label {...(htmlFor ? { htmlFor } : {})} className="block text-body font-semibold text-ink">
         {label}
         {optional ? <span className="font-normal text-text-3"> (opcional)</span> : null}
       </Label>
@@ -162,7 +162,7 @@ export function MoneyInput({
 }) {
   return (
     <div className="flex min-h-14 items-center gap-1.5 rounded-md border border-border-control bg-paper px-3.5 focus-ring-within">
-      <span aria-hidden className="font-heading text-figure font-bold text-ink">
+      <span aria-hidden className="font-heading text-figure font-semibold text-ink">
         $
       </span>
       <input
@@ -175,7 +175,7 @@ export function MoneyInput({
           const digits = e.target.value.replace(/\D/g, "").slice(0, 13);
           onChange(digits ? parseInt(digits, 10) : 0);
         }}
-        className="tabular min-h-13 w-full bg-transparent text-right text-figure font-extrabold text-ink outline-none placeholder:text-text-4"
+        className="tabular min-h-13 w-full bg-transparent text-right text-figure font-semibold text-ink outline-none placeholder:text-text-4"
         placeholder="0"
       />
     </div>
@@ -261,7 +261,7 @@ export function ChoiceGrid<T extends string>({
               "relative flex min-h-14 rounded-md border px-3 py-2 text-left font-semibold transition-colors duration-150",
               // Con icono: icono arriba y texto abajo, para que la palabra no se parta en 3 líneas.
               opt.icon ? "flex-col items-start gap-1.5 pr-8 text-meta" : "items-center gap-2.5 text-body",
-              active ? "border-ink bg-ink text-paper" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong"
+              active ? "border-ink bg-accent-100 text-ink ring-1 ring-ink ring-inset" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong"
             )}
           >
             {opt.icon}
@@ -340,9 +340,9 @@ export function MachinePicker({
             tabIndex={active || (!options.some((x) => x.code === value) && o === options[0]) ? 0 : -1}
             onClick={() => onChange(o.code)}
             className={cn(
-              "min-h-14 min-w-0 rounded-md border px-3 py-2 text-left text-body leading-tight font-bold transition-colors duration-150",
+              "min-h-14 min-w-0 rounded-md border px-3 py-2 text-left text-body leading-tight font-semibold transition-colors duration-150",
               o.code === "—" && "col-span-2 min-h-12",
-              active ? "border-ink bg-ink text-paper" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong"
+              active ? "border-ink bg-accent-100 text-ink ring-1 ring-ink ring-inset" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong"
             )}
           >
             {o.code === "—" ? (
@@ -390,7 +390,7 @@ export function DateShortcuts({
               onClick={() => onChange(date)}
               className={cn(
                 "min-h-12 rounded-md border px-2 text-meta font-semibold transition-colors duration-150",
-                active ? "border-ink bg-ink text-paper" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong"
+                active ? "border-ink bg-accent-100 text-ink ring-1 ring-ink ring-inset" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface-strong"
               )}
             >
               {s.label}
@@ -496,7 +496,7 @@ export function SupportPicker({
 
   if (value.uploading) {
     return (
-      <div role="status" className="flex min-h-20 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border-control text-body text-text-2">
+      <div role="status" className="flex min-h-20 items-center justify-center gap-2 rounded-lg border border-dashed border-border-control text-body text-text-2">
         <Loader2 aria-hidden className="h-5 w-5 animate-spin" />
         Reduciendo y subiendo la foto…
       </div>
@@ -533,7 +533,7 @@ export function SupportPicker({
     <div className="flex flex-col gap-2">
       <label
         className={cn(
-          "flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-ink bg-surface px-4 text-body font-semibold text-ink hover:bg-accent-100 focus-ring-within",
+          "flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border-control bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-strong focus-ring-within",
           big ? "min-h-20" : "min-h-14"
         )}
       >
@@ -607,7 +607,7 @@ export function PartyPicker({
 
   if (value) {
     return (
-      <div className="flex min-h-14 items-center justify-between gap-2 rounded-md bg-accent-100 px-3.5">
+      <div className="flex min-h-14 items-center justify-between gap-2 rounded-md bg-surface px-3.5">
         <span className="text-body font-semibold text-ink">{value.name}</span>
         <Button type="button" variant="outline" onClick={() => onChange(null)}>
           Cambiar
@@ -663,7 +663,7 @@ export function PartyPicker({
       <button
         type="button"
         onClick={() => setCreating(true)}
-        className="flex min-h-12 w-full items-center gap-2 bg-surface px-3.5 text-body font-semibold text-ink hover:bg-accent-100"
+        className="flex min-h-12 w-full items-center gap-2 bg-surface px-3.5 text-body font-semibold text-ink hover:bg-surface-strong"
       >
         <Plus aria-hidden className="h-5 w-5" strokeWidth={2.2} />
         {kind === "client" ? "Nuevo cliente" : "Nuevo proveedor"}

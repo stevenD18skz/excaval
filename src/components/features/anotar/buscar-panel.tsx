@@ -173,7 +173,7 @@ export function BuscarPanel() {
             {recent.length > 0 ? (
               <section>
                 <div className="flex items-center justify-between px-1">
-                  <h3 className="text-section font-bold text-ink">Búsquedas recientes</h3>
+                  <h3 className="text-section font-semibold text-ink">Búsquedas recientes</h3>
                   <Button type="button" variant="ghost" onClick={clearRecent}>
                     Borrar
                   </Button>
@@ -195,7 +195,7 @@ export function BuscarPanel() {
                 { label: "Pagos de esta semana", href: "/pagos?f=semana" },
                 { label: "Máquinas en taller", href: "/maquinas?mfilter=MAINTENANCE" },
                 { label: "Clientes", href: "/clientes" },
-                { label: "Resumen del mes", href: "/resumen" },
+                { label: "Resultados del mes", href: "/resumen" },
               ].map((a) => (
                 <ListRow key={a.href} href={a.href} title={a.label} className="min-h-14 items-center" />
               ))}

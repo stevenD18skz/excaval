@@ -49,13 +49,13 @@ export function MachineStatusControl({
             onClick={() => onChange(s)}
             className={cn(
               "flex min-h-16 items-center gap-3 rounded-md border px-3 py-2 text-left transition-colors duration-150",
-              active ? "border-ink bg-ink text-paper" : "border-border-control bg-paper text-ink hover:bg-surface active:bg-surface"
+              active ? "border-ink bg-accent-100 text-ink ring-1 ring-ink ring-inset" : "border-divider-strong bg-paper text-ink hover:bg-surface active:bg-surface-strong"
             )}
           >
             <StatusIcon status={s} />
             <span className="min-w-0 flex-1">
-              <span className="block text-body font-bold">{machineStatusLabel(s)}</span>
-              <span className={cn("block text-meta", active ? "text-text-on-dark" : "text-text-2")}>
+              <span className="block text-body font-semibold">{machineStatusLabel(s)}</span>
+              <span className={cn("block text-meta", "text-text-2")}>
                 {active && s === "WORKING" ? "Tócalo para cambiar de cliente u obra" : HINT[s]}
               </span>
             </span>

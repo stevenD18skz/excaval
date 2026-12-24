@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect } from "react";
-import { ClipboardCheck, Lock, Plus } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, ClipboardCheck, Lock, Plus } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
-import { Sign } from "@/components/layout/sign";
+import { Hero, SplitBar } from "@/components/layout/hero";
 import { Segmented } from "@/components/shared/segmented";
+import { ChipFilter } from "@/components/shared/chip-filter";
 import { FilterChip } from "@/components/shared/filter-chip";
+import { CardGroup } from "@/components/shared/item-card";
 import { MonthStepper } from "@/components/shared/month-stepper";
-import { CollapsibleGroup, ListGroup, ListRow } from "@/components/shared/list";
-import { ProgressBar } from "@/components/shared/progress-bar";
+import { ListGroup, ListRow } from "@/components/shared/list";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { ExpenseRow } from "@/components/features/expenses/expense-row";
-import { PayableRow } from "@/components/features/expenses/payable-row";
+import { PayableCard } from "@/components/features/expenses/payable-card";
 import { PayrollRow } from "@/components/features/expenses/payroll-row";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useConfirmPayments } from "@/components/features/anotar/use-confirm";
@@ -40,65 +42,18 @@ import {
 } from "@/lib/excaval/dates";
 import { formatMoney } from "@/lib/excaval/money";
 import { EXPENSE_CAT_META, type ExpenseCat, type Payable } from "@/lib/excaval/types";
-import { cn, plural } from "@/lib/utils";
+import { plural } from "@/lib/utils";
 
 const FILTRO_LABEL: Record<string, string> = {
   vencidos: "Vencidos",
   semana: "Vencen esta semana",
   aprobacion: "Esperan aprobación",
   repiten: "Se repiten",
+  despues: "Vencen más adelante",
 };
 
-const suma = (list: Payable[]) => formatMoney(list.reduce((a, p) => a + p.remaining, 0));
-
-/** El letrero responde la pestaña que se está mirando: nunca una cifra que contradiga la lista de abajo. */
-function PagosSign({ tab }: { tab: string }) {
-  const { params } = useUrlParams("/pagos");
-  const payables = useExcavalData((d) => d.payables);
-  const expenses = useExcavalData((d) => d.expenses);
-  const payroll = useExcavalData((d) => d.payroll);
-  const hoy = today();
-  const mesKey = monthKey(hoy);
-
-  if (tab === "gastos") {
-    const mes = parseMonth(params.get("mes"), mesKey);
-    const delMes = expenses.filter((e) => monthKey(e.date) === mes);
-    const nomina = delMes.filter((e) => e.cat === "SUELDO");
-    const gastos = delMes.filter((e) => e.cat !== "SUELDO");
-    return (
-      <Sign
-        label={`Gastos de ${monthName(mes)}`}
-        value={formatMoney(sumAmounts(gastos))}
-        sub={plural(gastos.length, "gasto", "gastos")}
-        rows={[{ label: "Con la nómina", value: formatMoney(sumAmounts(gastos) + sumAmounts(nomina)) }]}
-      />
-    );
-  }
-  if (tab === "nomina" && payroll.length > 0) {
-    const estado = payrollStatus(payroll, expenses, parsePayrollPeriod(params.get("q"), payrollPeriodOf(hoy)));
-    const faltan = estado.filter((p) => !p.paid);
-    return (
-      <Sign
-        label={faltan.length ? "Falta pagar de la quincena" : "Quincena pagada"}
-        value={formatMoney(sumAmounts(faltan.length ? faltan : estado))}
-        sub={faltan.length ? `${estado.length - faltan.length} de ${estado.length} operarios pagados` : `${plural(estado.length, "operario", "operarios")} al día`}
-      />
-    );
-  }
-  const vencidos = payables.filter((p) => p.dueOn < hoy).length;
-  return (
-    <Sign
-      label="Debes"
-      value={suma(payables)}
-      sub={
-        payables.length === 0
-          ? "No tienes pagos pendientes"
-          : `${plural(payables.length, "pago", "pagos")}, ${vencidos ? plural(vencidos, "vencido", "vencidos") : "ninguno vencido"}`
-      }
-      rows={[{ label: `Ya salió en ${monthName(mesKey)}`, value: formatMoney(sumAmounts(expenses.filter((e) => monthKey(e.date) === mesKey))) }]}
-    />
-  );
-}
+const total = (list: Payable[]) => list.reduce((a, p) => a + p.remaining, 0);
+const suma = (list: Payable[]) => formatMoney(total(list));
 
 /** Pagos (D-009, D-044): Por pagar · Gastos · Nómina. */
 export function PagosView() {
@@ -116,7 +71,7 @@ export function PagosView() {
   }, [pagoId]);
 
   return (
-    <PageShell title="Pagos" sign={<PagosSign tab={tab} />}>
+    <PageShell title="Pagos">
       <Segmented
         label="Sección de pagos"
         value={tab}
@@ -161,30 +116,55 @@ function PorPagar() {
       ? orden
           .filter((p) => !proveedor || p.partyId === proveedor)
           .filter((p) =>
+            // Los mismos grupos de las casillas: un pago por aprobar se cuenta una sola vez.
             filtro === "vencidos"
-              ? p.dueOn < hoy
+              ? grupos.vencidos.includes(p)
               : filtro === "semana"
-                ? p.dueOn >= hoy && p.dueOn <= semana
-                : filtro === "aprobacion"
-                  ? p.awaitingApproval
-                  : filtro === "repiten"
-                    ? !!p.frequency
-                    : true
+                ? grupos.semana.includes(p)
+                : filtro === "despues"
+                  ? grupos.despues.includes(p)
+                  : filtro === "aprobacion"
+                    ? p.awaitingApproval
+                    : filtro === "repiten"
+                      ? !!p.frequency
+                      : true
           )
       : null;
+
+  const casilla = (key: string) => ({
+    key,
+    active: filtro === key,
+    onClick: () => set({ f: filtro === key ? null : key, proveedor: null }),
+  });
+  const panel =
+    payables.length === 0 ? null : (
+      <Hero
+        label="Debes"
+        value={suma(payables)}
+        sub={plural(payables.length, "pago pendiente", "pagos pendientes")}
+        partsLabel="Filtrar por pagar"
+        parts={[
+          { ...casilla("vencidos"), label: "Vencido", tone: "loss", amount: total(grupos.vencidos), value: suma(grupos.vencidos) },
+          { ...casilla("semana"), label: "Esta semana", tone: "out", amount: total(grupos.semana), value: suma(grupos.semana) },
+          { ...casilla("despues"), label: "Más adelante", tone: "rest", amount: total(grupos.despues), value: suma(grupos.despues) },
+          { ...casilla("aprobacion"), label: "Por aprobar", tone: "light", amount: total(grupos.esperando), value: suma(grupos.esperando) },
+        ]}
+      />
+    );
 
   if (filtrados) {
     const nombre = proveedor ? (payables.find((p) => p.partyId === proveedor)?.partyName ?? "Proveedor") : (FILTRO_LABEL[filtro!] ?? "Filtro");
     const quitar = () => set({ f: null, proveedor: null });
     return (
       <>
+        {panel}
         <FilterChip label={nombre} onClear={quitar} />
         {filtrados.length > 0 ? (
-          <ListGroup title={nombre} meta={suma(filtrados)}>
+          <CardGroup title={nombre} meta={suma(filtrados)}>
             {filtrados.map((p) => (
-              <PayableRow key={p.id} payable={p} />
+              <PayableCard key={p.id} payable={p} quickPay={filtro === "vencidos" || filtro === "aprobacion"} />
             ))}
-          </ListGroup>
+          </CardGroup>
         ) : (
           <EmptyState title="No hay pagos así ahora" text="Quita el filtro para ver todo lo que debes." action={{ label: "Ver todos", onClick: quitar }} />
         )}
@@ -194,6 +174,7 @@ function PorPagar() {
 
   return (
     <>
+      {panel}
       {rechazos.length > 0 ? (
         <ListGroup title="No aprobados" tone="danger" meta={plural(rechazos.length, "pago", "pagos")}>
           {rechazos.map((a) => (
@@ -206,7 +187,7 @@ function PorPagar() {
           <ListRow
             onClick={() => open({ kind: "aprobaciones" })}
             leading={
-              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-accent-500 text-ink">
+              <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-status-available-bg text-status-available-text">
                 <ClipboardCheck className="h-5 w-5" strokeWidth={2} />
               </span>
             }
@@ -222,34 +203,32 @@ function PorPagar() {
           action={actions.canWrite ? { label: "Anotar algo por pagar", onClick: () => open({ kind: "por-pagar" }) } : undefined}
         />
       ) : null}
-      {grupos.esperando.length > 0 ? (
-        <ListGroup title={role === "owner" ? "Por aprobar" : "Esperan aprobación"} meta={suma(grupos.esperando)}>
-          {grupos.esperando.map((p) => (
-            <PayableRow key={p.id} payable={p} quickPay />
-          ))}
-        </ListGroup>
-      ) : null}
       {grupos.vencidos.length > 0 ? (
-        <ListGroup title="Vencidos" meta={suma(grupos.vencidos)} tone="danger">
+        <CardGroup title="Vencidos" meta={suma(grupos.vencidos)} tone="danger">
           {grupos.vencidos.map((p) => (
-            <PayableRow key={p.id} payable={p} quickPay />
+            <PayableCard key={p.id} payable={p} quickPay />
           ))}
-        </ListGroup>
+        </CardGroup>
+      ) : null}
+      {grupos.esperando.length > 0 ? (
+        <CardGroup title={role === "owner" ? "Por aprobar" : "Esperan aprobación"} meta={suma(grupos.esperando)}>
+          {grupos.esperando.map((p) => (
+            <PayableCard key={p.id} payable={p} quickPay />
+          ))}
+        </CardGroup>
       ) : null}
       {grupos.semana.length > 0 ? (
-        <ListGroup title="Esta semana" meta={suma(grupos.semana)}>
+        <CardGroup title="Esta semana" meta={suma(grupos.semana)}>
           {grupos.semana.map((p) => (
-            <PayableRow key={p.id} payable={p} />
+            <PayableCard key={p.id} payable={p} />
           ))}
-        </ListGroup>
+        </CardGroup>
       ) : null}
-      <CollapsibleGroup
-        title="Más adelante"
-        meta={suma(grupos.despues)}
-        items={grupos.despues.map((p) => (
-          <PayableRow key={p.id} payable={p} />
+      <CardGroup title="Más adelante" meta={suma(grupos.despues)} limit>
+        {grupos.despues.map((p) => (
+          <PayableCard key={p.id} payable={p} />
         ))}
-      />
+      </CardGroup>
     </>
   );
 }
@@ -280,6 +259,7 @@ function Gastos() {
     })),
   ];
   const irA = (m: string) => set({ mes: m === mesKey ? null : m, cat: null });
+  const nomina = sumAmounts(expenses.filter((e) => e.cat === "SUELDO" && monthKey(e.date) === mes));
 
   return (
     <>
@@ -300,23 +280,23 @@ function Gastos() {
         onNext={() => irA(shiftMonth(mes, 1))}
         nextDisabled={mes >= mesKey}
       />
+      {delMes.length > 0 ? (
+        <Hero
+          label={`Gastos de ${monthName(mes)}`}
+          value={formatMoney(sumAmounts(delMes))}
+          sub={plural(delMes.length, "gasto, sin contar la nómina", "gastos, sin contar la nómina")}
+        >
+          <Link
+            href={`/resumen?mes=${mes}`}
+            className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-md bg-ink-soft px-3 text-meta font-semibold text-paper transition-colors duration-150 hover:bg-ink-line active:bg-ink-line"
+          >
+            <span>{nomina > 0 ? `Con la nómina: ${formatMoney(sumAmounts(delMes) + nomina)}` : "Ver en qué se fue"}</span>
+            <ChevronRight aria-hidden className="h-5 w-5 shrink-0" />
+          </Link>
+        </Hero>
+      ) : null}
       {chips.length > 2 ? (
-        <div role="group" aria-label="Filtrar gastos" className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
-          {chips.map((chip) => (
-            <button
-              key={chip.value}
-              type="button"
-              onClick={() => set({ cat: chip.value === "todas" ? null : chip.value })}
-              aria-pressed={chip.value === cat}
-              className={cn(
-                "min-h-12 shrink-0 rounded-md px-4 text-meta font-semibold transition-colors duration-150",
-                chip.value === cat ? "bg-ink text-paper" : "bg-paper text-ink hover:bg-surface-strong"
-              )}
-            >
-              {chip.label} <span className="tabular">{chip.count}</span>
-            </button>
-          ))}
-        </div>
+        <ChipFilter label="Filtrar gastos" options={chips} value={cat} onChange={(v) => set({ cat: v === "todas" ? null : v })} />
       ) : null}
       {lista.length > 0 ? (
         <ListGroup title={chips.find((c) => c.value === cat && cat !== "todas")?.label ?? "Gastos"} meta={formatMoney(sumAmounts(lista))}>
@@ -376,17 +356,21 @@ function Nomina() {
         onNext={() => irA(nextPayrollPeriod(quincena))}
         nextDisabled={quincena >= actual}
       />
-      <div className="rounded-lg bg-paper p-4">
-        <p className="text-body font-bold text-ink">
-          Pagados {pagados} de {estado.length}
-        </p>
-        <ProgressBar pct={(pagados / estado.length) * 100} className="mt-2" />
+      <Hero
+        label={faltan.length ? "Falta pagar de la quincena" : "Quincena pagada"}
+        value={formatMoney(sumAmounts(faltan.length ? faltan : estado))}
+        sub={`Pagados ${pagados} de ${estado.length} operarios`}
+      >
+        <SplitBar
+          className="mt-4"
+          parts={estado.map((p) => ({ key: p.id, amount: p.amount, tone: p.paid ? ("in" as const) : ("rest" as const) })).sort((a, b) => a.tone.localeCompare(b.tone))}
+        />
         {faltan.length > 1 && actions.canWrite ? (
-          <Button type="button" size="lg" className="mt-4 w-full lg:w-auto" onClick={() => confirm.payrollAll(faltan, quincena)}>
+          <Button type="button" variant="accent" size="lg" className="mt-4 w-full lg:w-auto" onClick={() => confirm.payrollAll(faltan, quincena)}>
             {pagados === 0 ? "Pagar la quincena a todos" : `Pagar a los ${faltan.length} que faltan`}
           </Button>
         ) : null}
-      </div>
+      </Hero>
       <ListGroup title="Operarios">
         {estado.map((entry) => (
           <PayrollRow key={entry.id} entry={entry} onPay={actions.canWrite ? () => confirm.payroll(entry, quincena) : undefined} />

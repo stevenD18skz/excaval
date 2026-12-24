@@ -1,12 +1,13 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-import { AlertTriangle, ChevronRight, Fuel, Gauge } from "lucide-react";
+import { AlertTriangle, ChevronRight, Fuel, Gauge, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Plate } from "@/components/shared/plate";
 import { StatusBadge, machineStatusLabel } from "@/components/shared/status-badge";
-import { Sign } from "@/components/layout/sign";
+import { Brand } from "@/components/layout/brand";
+import { Hero } from "@/components/layout/hero";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListGroup, ListRow } from "@/components/shared/list";
 import { LogoutButton } from "@/components/layout/logout-button";
@@ -117,30 +118,22 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
 
   return (
     <ExcavalDataProvider value={data}>
-      <header className="sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 bg-accent-500 pr-2 pl-4 text-ink">
-        <h1 className="flex min-w-0 items-center gap-2 text-section leading-tight font-extrabold">
+      <header className="header-line sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 bg-surface pr-2 pl-4 text-ink">
+        <h1 className="flex min-w-0 items-center gap-3 text-section leading-tight font-semibold">
           {m ? <Plate size="lg">{m.code}</Plate> : null}
-          <span className="min-w-0">{m ? m.name : "EXCAVAL"}</span>
+          {m ? <span className="min-w-0">{m.name}</span> : <Brand />}
         </h1>
         <button
           type="button"
           aria-label={`${initials(me.name)}, tu cuenta`}
           onClick={() => abrir("perfil")}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-ink text-body font-bold text-accent-500"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-meta font-semibold text-paper"
         >
           {initials(me.name)}
         </button>
       </header>
       <main>
-        {m ? (
-          <Sign
-            label={`Último ${km ? "kilometraje" : "horómetro"}`}
-            value={m.meter_reading !== null ? `${fmt(m.meter_reading)} ${unit}` : "Sin lectura"}
-            sub={lastReading ? (lastReading.read_on === today() ? `Anotado: ${cuando(lastReading.created_at)}` : `Lectura del ${formatShortDate(lastReading.read_on)}`) : undefined}
-            rows={[{ label: m.location, value: <span className="text-body">{machineStatusLabel(m.status)}</span> }]}
-          />
-        ) : null}
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 px-3 pt-5 pb-10">
+        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 px-4 pt-2 pb-10">
           {!m ? (
             <>
               <EmptyState
@@ -151,10 +144,22 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
             </>
           ) : (
             <>
-              <div className="flex flex-col gap-3">
+              <Hero
+                label={`Último ${km ? "kilometraje" : "horómetro"}`}
+                value={m.meter_reading !== null ? `${fmt(m.meter_reading)} ${unit}` : "Sin lectura"}
+                sub={lastReading ? (lastReading.read_on === today() ? `Anotado: ${cuando(lastReading.created_at)}` : `Lectura del ${formatShortDate(lastReading.read_on)}`) : undefined}
+              >
+                <p className="mt-3 flex items-start gap-2 text-meta text-text-on-dark">
+                  <MapPin aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>
+                    {machineStatusLabel(m.status)}. {m.location}
+                  </span>
+                </p>
+              </Hero>
+              <div className="flex flex-col gap-2.5">
                 <BigButton
                   primary
-                  icon={<Gauge aria-hidden className="h-8 w-8 shrink-0 text-accent-500" />}
+                  icon={<Gauge aria-hidden className="h-8 w-8 shrink-0" />}
                   title={km ? "Anotar kilometraje" : "Anotar horómetro"}
                   sub="Al terminar el turno"
                   onClick={() => abrir("horometro")}
@@ -249,14 +254,14 @@ function BigButton({
       type="button"
       onClick={onClick}
       className={cn(
-        "flex min-h-24 w-full items-center gap-4 rounded-lg p-4 text-left transition-colors duration-150",
-        primary ? "bg-ink text-paper hover:bg-ink-soft active:bg-ink-soft" : "bg-paper text-ink hover:bg-accent-100 active:bg-accent-100"
+        "flex min-h-22 w-full items-center gap-4 rounded-lg p-4 text-left transition-colors duration-150",
+        primary ? "bg-accent-500 text-ink hover:bg-accent-400 active:bg-accent-600" : "bg-paper text-ink shadow-card hover:bg-surface active:bg-surface-strong"
       )}
     >
       {icon}
       <span className="min-w-0 flex-1">
-        <span className="block text-figure font-extrabold">{title}</span>
-        <span className={cn("mt-0.5 block text-body", primary ? "text-text-on-dark" : "text-text-2")}>{sub}</span>
+        <span className="block text-section font-semibold">{title}</span>
+        <span className={cn("mt-0.5 block text-body", primary ? "text-ink" : "text-text-2")}>{sub}</span>
       </span>
       <ChevronRight aria-hidden className="h-6 w-6 shrink-0" />
     </button>
@@ -321,7 +326,7 @@ function HorometroOperario({
             inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ""))}
-            className="tabular h-16 font-heading text-figure font-bold"
+            className="tabular h-16 font-heading text-figure font-semibold"
             autoFocus
           />
         </Field>

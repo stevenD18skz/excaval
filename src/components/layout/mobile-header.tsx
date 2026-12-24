@@ -9,20 +9,23 @@ export interface BackLink {
 }
 
 /** Encabezado fijo del celular: dónde estoy, buscar, avisos y mi cuenta. */
-export function MobileHeader({ title, back, className }: { title: string; back?: BackLink; className?: string }) {
+export function MobileHeader({ title, subtitle, back, className }: { title: string; subtitle?: string; back?: BackLink; className?: string }) {
   return (
-    <header className={cn("sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 bg-accent-500 pr-2 pl-4", className)}>
+    <header className={cn("header-line sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 bg-surface pr-2 pl-4", className)}>
       {back ? (
         <Link
           href={back.href}
           aria-label={`Volver a ${back.label}`}
-          className="-ml-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-accent-300 active:bg-accent-300"
+          className="-ml-3 flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-ink transition-colors duration-150 hover:bg-surface-strong active:bg-surface-strong"
         >
-          <ArrowLeft aria-hidden className="h-6 w-6" strokeWidth={2.2} />
+          <ArrowLeft aria-hidden className="h-6 w-6" strokeWidth={1.9} />
         </Link>
       ) : null}
-      <h1 className="min-w-0 flex-1 text-title font-extrabold tracking-[-.01em] text-ink">{title}</h1>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="min-w-0 flex-1 py-2">
+        <h1 className="text-title font-bold tracking-[-.02em] text-ink">{title}</h1>
+        {subtitle ? <p className="text-label text-text-3">{subtitle}</p> : null}
+      </div>
+      <div className="flex shrink-0 items-center">
         <SearchButton />
         <BellButton />
         <ProfileButton />

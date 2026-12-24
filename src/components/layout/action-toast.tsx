@@ -15,14 +15,14 @@ export function showActionToast(
 ) {
   toast.custom(
     (toastId) => (
-      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-[0_8px_24px_rgba(20,20,20,.28)]">
+      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-float">
         <Check className="h-5 w-5 shrink-0 text-accent-500" strokeWidth={2.2} aria-hidden />
         <span role="status" className="flex-1 text-meta">{message}</span>
         {onUndo ? (
           <button
             type="button"
             onClick={() => onUndo(toastId)}
-            className="min-h-12 shrink-0 rounded-md bg-accent-500 px-4 text-meta font-bold text-ink"
+            className="min-h-12 shrink-0 rounded-md bg-paper px-4 text-meta font-semibold text-ink"
           >
             Deshacer
           </button>
@@ -37,7 +37,7 @@ export function showActionToast(
 export function showSavingToast(id: string | number, message = "Guardando…") {
   toast.custom(
     () => (
-      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-[0_8px_24px_rgba(20,20,20,.28)]">
+      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-float">
         <Loader2 className="h-5 w-5 shrink-0 animate-spin text-paper" strokeWidth={2.2} aria-hidden />
         <span role="status" className="flex-1 text-meta">{message}</span>
       </div>
@@ -50,7 +50,7 @@ export function showSavingToast(id: string | number, message = "Guardando…") {
 export function showErrorToast(id: string | number, message: string, onRetry?: () => void) {
   toast.custom(
     (toastId) => (
-      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-[0_8px_24px_rgba(20,20,20,.28)]">
+      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-float">
         <AlertTriangle className="h-5 w-5 shrink-0 text-accent-500" strokeWidth={2.2} aria-hidden />
         <span role="alert" className="flex-1 text-meta">
           <strong className="font-semibold">No se pudo guardar.</strong> {message}
@@ -62,7 +62,7 @@ export function showErrorToast(id: string | number, message: string, onRetry?: (
               toast.dismiss(toastId);
               onRetry();
             }}
-            className="min-h-12 shrink-0 rounded-md bg-accent-500 px-4 text-meta font-bold text-ink"
+            className="min-h-12 shrink-0 rounded-md bg-paper px-4 text-meta font-semibold text-ink"
           >
             Reintentar
           </button>
@@ -85,7 +85,7 @@ export function showErrorToast(id: string | number, message: string, onRetry?: (
 export function showNoticeToast(id: string | number, message: string, onRetry: () => void) {
   toast.custom(
     (toastId) => (
-      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-[0_8px_24px_rgba(20,20,20,.28)]">
+      <div className="flex items-center gap-3 rounded-lg bg-ink p-3 pl-4 text-paper shadow-float">
         <AlertTriangle className="h-5 w-5 shrink-0 text-accent-500" strokeWidth={2.2} aria-hidden />
         <span role="alert" className="flex-1 text-meta">
           {message}
@@ -99,7 +99,7 @@ export function showNoticeToast(id: string | number, message: string, onRetry: (
             toast.dismiss(toastId);
             onRetry();
           }}
-          className="min-h-12 shrink-0 rounded-md bg-accent-500 px-4 text-meta font-bold text-ink"
+          className="min-h-12 shrink-0 rounded-md bg-paper px-4 text-meta font-semibold text-ink"
         >
           Subir foto
         </button>

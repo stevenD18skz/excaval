@@ -16,7 +16,7 @@ export function SearchField({
   autoFocus?: boolean;
 }) {
   return (
-    <div className="focus-ring-within flex min-h-14 items-center gap-2 rounded-md border border-border-control bg-paper pl-3.5">
+    <div className="focus-ring-within flex min-h-14 items-center gap-2 rounded-md bg-paper pl-3.5 shadow-card ring-1 ring-border-control/60 ring-inset">
       <Search aria-hidden className="h-5 w-5 shrink-0 text-text-2" />
       <input
         type="search"

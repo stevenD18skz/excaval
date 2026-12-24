@@ -43,13 +43,16 @@ export async function asentar(page: Page) {
   await page.waitForFunction(() =>
     document
       .getAnimations()
-      .every((a) => a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity),
+      // Las que siguen el desplazamiento (la línea del encabezado) nunca terminan: no cuentan.
+      .every((a) => a.timeline !== document.timeline || a.playState !== "running" || a.effect?.getComputedTiming().endTime === Infinity),
   );
 }
 
 export async function abrir(page: Page, ruta: string) {
   await page.goto(ruta);
   await page.locator("h1:visible").first().waitFor();
+  // Next envía el título de la página un momento después que el contenido.
+  await page.waitForFunction(() => document.title.length > 0);
   await asentar(page);
 }
 

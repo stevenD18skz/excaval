@@ -21,7 +21,8 @@ for (const [rol, estados] of Object.entries(ESTADOS)) {
 
         await abrir(page, ruta);
         if (necesita) {
-          const hay = await page.locator(necesita).locator("visible=true").count();
+          const dato = page.locator(necesita).locator("visible=true").first();
+          const hay = await dato.waitFor({ timeout: 5_000 }).then(() => true, () => false);
           test.skip(!hay, "La base no tiene ahora datos para abrir este estado");
         }
         for (const paso of pasos) await paso(page);

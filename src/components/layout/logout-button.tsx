@@ -10,7 +10,7 @@ function Boton() {
     <button
       type="submit"
       disabled={pending}
-      className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md border border-border-control bg-paper px-4 text-body font-semibold text-ink hover:bg-surface disabled:opacity-50"
+      className="flex min-h-14 w-full items-center justify-center gap-2 rounded-md bg-paper px-4 text-body font-semibold shadow-card transition-colors duration-150 text-ink hover:bg-surface disabled:opacity-50"
     >
       <LogOut className="h-5 w-5" strokeWidth={1.8} aria-hidden />
       {pending ? "Saliendo…" : "Cerrar sesión"}

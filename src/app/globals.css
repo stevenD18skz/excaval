@@ -5,40 +5,39 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* EXCAVAL — estructura */
-  --ink: #141414;
-  --ink-soft: #242422;
-  --ink-line: #2c2c2a;
-  --ink-dim: #4a4a46;
+  /* EXCAVAL: estructura. Grafito, blanco y un gris frío muy claro (D-050). */
+  --ink: #17191c;
+  --ink-soft: #22262b;
+  --ink-line: #343a41;
+  --ink-dim: #464c54;
   --paper: #ffffff;
-  /* Suelo de la app: gris claro para que las listas blancas se separen solas, sin borde. */
-  --surface: #f0f0eb;
-  --surface-strong: #dfdfd8;
+  /* Suelo de la app: las superficies blancas se separan solas. */
+  --surface: #f3f4f6;
+  --surface-strong: #e5e7eb;
 
-  /* EXCAVAL: líneas entre filas */
-  --divider: rgba(20, 20, 20, 0.14);
-  --divider-strong: rgba(20, 20, 20, 0.24);
+  /* EXCAVAL: líneas entre filas y contorno de tarjetas */
+  --divider: rgba(23, 25, 28, 0.1);
+  --divider-strong: rgba(23, 25, 28, 0.2);
 
-  /* EXCAVAL — texto */
-  --text: #141414;
-  --text-2: #3a3a38;
-  --text-3: #4d4d4a; /* 8,5:1 sobre blanco (D-011) */
-  --text-4: #6b6b67; /* SOLO deshabilitado / placeholder: 5,4:1 */
-  --text-on-dark: #d6d6d0;
-  --nav-inactive: #d6d6d0;
-  --border-control: #595955; /* borde de lo que se toca: inputs, chips, botones secundarios */
+  /* EXCAVAL: texto */
+  --text: #17191c;
+  --text-2: #3f454d; /* 9,7:1 sobre blanco */
+  --text-3: #4f5661; /* 7,4:1 sobre blanco (D-011) */
+  --text-4: #69707a; /* SOLO deshabilitado / placeholder: 5:1 */
+  --text-on-dark: #c9ced6;
+  --border-control: #7c838d; /* borde de campos y opciones: 3,8:1 */
 
   /* Tamaños: móvil primero; escritorio en el @media de abajo */
-  --fs-hero: 42px;
-  --fs-title: 27px;
-  --fs-figure: 23px;
-  --fs-section: 19px;
+  --fs-hero: 36px;
+  --fs-title: 25px;
+  --fs-figure: 21px;
+  --fs-section: 18px;
   --fs-body: 17px;
   --fs-field: 18px;
   --fs-meta: 15px;
 
-  /* EXCAVAL — rampa de acento (amarillo industrial) */
-  --accent-100: #fff6d9;
+  /* EXCAVAL: acento (amarillo de maquinaria). Se usa poco: Anotar, placas y dónde estás. */
+  --accent-100: #fff7dd;
   --accent-200: #ffe89e;
   --accent-300: #ffd85c;
   --accent-400: #ffcb26;
@@ -48,16 +47,27 @@
   --accent-900: #3d2d00;
   --accent-ink: #5c4400;
 
-  /* EXCAVAL — semántica de estado */
+  /* EXCAVAL: semántica de estado */
   --status-working: #1c7a4b;
-  --status-working-bg: #e4f2ea;
+  --status-working-bg: #e6f3ec;
   --status-working-text: #0f5334;
-  --status-available: #ffc20a;
-  --status-available-bg: #fff6d9;
+  --status-available: #c98500;
+  --status-available-bg: #fdf3d7;
   --status-available-text: #5c4400;
   --status-maintenance: #b3341f;
-  --status-maintenance-bg: #fae7e3;
+  --status-maintenance-bg: #fbeae6;
   --status-maintenance-text: #8a2716;
+
+  /* Gráficas: el color sigue a lo que mide, en todas las pantallas (validados contra daltonismo y fondo). */
+  --chart-in: #1c7a4b;
+  --chart-out: #c98500;
+  --chart-loss: #b3341f;
+  --chart-rest: #8a919c;
+  /* Los mismos papeles sobre el panel grafito. */
+  --chart-in-dark: #2fa36b;
+  --chart-out-dark: #ffc20a;
+  --chart-loss-dark: #e0604a;
+  --chart-rest-dark: #7d8590;
 
   /* shadcn — remapeado a la paleta EXCAVAL */
   --background: var(--paper);
@@ -78,16 +88,16 @@
   --destructive-foreground: var(--paper);
   --border: var(--divider);
   --input: var(--border-control);
-  --ring: var(--accent-500);
-  --radius: 10px;
+  --ring: var(--ink);
+  --radius: 12px;
 }
 
 @media (min-width: 1024px) {
   :root {
-    --fs-hero: 48px;
-    --fs-title: 32px;
-    --fs-figure: 26px;
-    --fs-section: 20px;
+    --fs-hero: 42px;
+    --fs-title: 28px;
+    --fs-figure: 23px;
+    --fs-section: 18px;
     --fs-body: 16px;
     --fs-field: 16px;
     --fs-meta: 14px;
@@ -111,7 +121,6 @@
   --color-text-3: var(--text-3);
   --color-text-4: var(--text-4);
   --color-text-on-dark: var(--text-on-dark);
-  --color-nav-inactive: var(--nav-inactive);
   --color-border-control: var(--border-control);
 
   /* Escala tipográfica (D-003, DISENO.md §3). Nunca text-[Npx] sueltos.
@@ -156,6 +165,15 @@
   --color-status-maintenance-bg: var(--status-maintenance-bg);
   --color-status-maintenance-text: var(--status-maintenance-text);
 
+  --color-chart-in: var(--chart-in);
+  --color-chart-out: var(--chart-out);
+  --color-chart-loss: var(--chart-loss);
+  --color-chart-rest: var(--chart-rest);
+  --color-chart-in-dark: var(--chart-in-dark);
+  --color-chart-out-dark: var(--chart-out-dark);
+  --color-chart-loss-dark: var(--chart-loss-dark);
+  --color-chart-rest-dark: var(--chart-rest-dark);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -176,19 +194,23 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Overpass: la letra de las señales de carretera, hecha para leerse de lejos y al sol (D-043). */
-  --font-heading: var(--font-overpass), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-overpass), ui-sans-serif, system-ui, sans-serif;
+  /* Archivo: grotesca de trazo parejo y cifras de ancho fijo; se lee bien en listas de plata (D-050). */
+  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
-  /* Radios (D-043): 6 placas y etiquetas · 10 lo que se toca · 14 superficies · 20 hojas */
+  /* Radios: 6 placas y etiquetas · 12 lo que se toca · 16 superficies · 24 hojas */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 14px;
-  --radius-2xl: 20px;
-  --radius-3xl: 20px;
-  --radius-4xl: 20px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-3xl: 24px;
+  --radius-4xl: 24px;
+
+  /* Una sola elevación: la superficie blanca apenas se despega del suelo. */
+  --shadow-card: 0 0 0 1px rgba(23, 25, 28, 0.06), 0 1px 2px rgba(23, 25, 28, 0.05);
+  --shadow-float: 0 0 0 1px rgba(23, 25, 28, 0.06), 0 10px 28px rgba(23, 25, 28, 0.18);
 }
 
 @layer base {
@@ -234,7 +256,7 @@
     cursor: not-allowed;
   }
   /* Foco con anillo doble: negro pegado + amarillo por fuera. Se ve sobre
-     blanco (18:1) y sobre negro (el amarillo). D-011. */
+     blanco (17:1) y sobre grafito (el amarillo). D-011. */
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 0;
@@ -252,6 +274,12 @@
   }
 }
 
+@keyframes header-line {
+  from {
+    border-color: transparent;
+  }
+}
+
 @layer utilities {
   /* Anillo de foco doble en un contenedor cuyo input interno no muestra el suyo. */
   .focus-ring-within:focus-within {
@@ -266,6 +294,48 @@
   .focus-ring-within :is(input, textarea):focus-visible {
     outline: none;
     box-shadow: none;
+  }
+  /* El encabezado fijo muestra su línea solo cuando hay contenido pasando por debajo. */
+  .header-line {
+    border-bottom: 1px solid var(--divider);
+  }
+  @supports (animation-timeline: scroll()) {
+    .header-line {
+      animation: header-line linear both;
+      animation-timeline: scroll();
+      animation-range: 0 24px;
+    }
+  }
+  /* Recorrer una gráfica: un control deslizante de verdad (dedo, ratón y flechas), invisible sobre el dibujo. */
+  .chart-range {
+    position: absolute;
+    inset: -8px 0;
+    width: 100%;
+    height: calc(100% + 16px);
+    margin: 0;
+    appearance: none;
+    background: transparent;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .chart-range::-webkit-slider-runnable-track {
+    height: 100%;
+  }
+  .chart-range::-webkit-slider-thumb {
+    appearance: none;
+    width: 1px;
+    height: 100%;
+  }
+  .chart-range::-moz-range-thumb {
+    width: 1px;
+    height: 100%;
+    border: 0;
+  }
+  .chart-focus:has(:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 6px;
+    box-shadow: 0 0 0 10px var(--accent-500);
   }
   /* Foco hacia adentro: filas dentro de una lista con las esquinas recortadas. */
   .focus-inset:focus-visible {

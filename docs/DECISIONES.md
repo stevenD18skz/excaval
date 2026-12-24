@@ -417,3 +417,16 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 - **Usuarios:** los `TEST_*` de `.env.local`. Sin ellos se omiten las pantallas privadas.
 - **Datos:** si la base no tiene con qué abrir un estado (por ejemplo, nada por aprobar), esa prueba se omite y lo dice.
 - **Una pantalla o ficha nueva** se agrega a `e2e/estados.ts`.
+
+### D-050 · Tablero sobrio, tarjetas y gráficas ✅ (dic 2026)
+**Pedido del cliente** tras probar la primera versión en el celular: texto muy denso, aspecto anticuado, pagos difíciles de leer y sin gráficas. Reemplaza de D-043 el letrero amarillo, Overpass y las medidas; el amarillo y el negro siguen siendo la marca.
+
+- **El amarillo baja a acento:** la marca, las placas, ＋ Anotar y la acción principal sobre el panel oscuro. Porqué: un encabezado amarillo con marco grueso cansaba y competía con los datos.
+- **Un panel oscuro por pantalla** (`layout/hero.tsx`) con la cifra que responde y una barra que la reparte. Porqué: es el único bloque oscuro, así que se mira primero. En Pagos, Cobros y Máquinas sus casillas también filtran la lista.
+- **Archivo** en vez de Overpass, con tres pesos. Porqué: tiene cifras claras y más pesos útiles; con todo en 800 nada resaltaba.
+- **Cada factura y cada pago es una tarjeta** (`shared/item-card.tsx`): arriba quién y cuánto, debajo etiquetas (cuándo vence, placa, si se repite) y una barra si hay abonos. El concepto ocupa un renglón y se lee completo en la ficha. Porqué: antes eran cuatro renglones de texto seguidos y el dato se perdía. Los gastos ya hechos siguen en filas, porque son muchos y solo se consultan.
+- **Resultados** (`/resumen`) reemplaza a "Resumen del mes", con tres pestañas: **Empresa** (día a día, mes a mes, en qué se fue, quién pagó), **Máquinas** (cuánto dejó cada una, en total y por hora) y **Detalle** (lo que ya usaba el contador, con descargas y cierre). El contador entra directo a Detalle.
+- **La ficha de cada máquina** muestra lo que facturó y gastó, mes a mes, por hora y en qué gastó, en el mes, 3 meses o desde el inicio.
+- **La comparación con el mes anterior es justa:** si el mes va por el día 23, se compara con los primeros 23 días del anterior.
+- **Colores de las gráficas:** verde entró, ámbar oscuro salió, rojo solo pérdida. Pasan la prueba de daltonismo, y siempre van con palabra, cifra y signo.
+- **Las gráficas empiezan en el primer mes con datos.** No se dibujan meses vacíos ni cifras supuestas.

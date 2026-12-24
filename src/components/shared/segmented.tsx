@@ -17,10 +17,10 @@ interface SegmentedProps {
   className?: string;
 }
 
-/** Selector de 2 a 4 opciones: la elegida en negro, las demás sobre gris. 48px de alto. */
+/** Selector de 2 a 4 opciones: la elegida se levanta en blanco sobre el carril gris. 48px de alto. */
 export function Segmented({ options, value, onChange, label, className }: SegmentedProps) {
   return (
-    <div role="group" aria-label={label} className={cn("flex gap-1 rounded-lg bg-surface-strong p-1", className)}>
+    <div role="group" aria-label={label} className={cn("flex rounded-lg bg-surface-strong p-[3px]", className)}>
       {options.map((opt) => {
         const active = opt.value === value;
         return (
@@ -30,8 +30,8 @@ export function Segmented({ options, value, onChange, label, className }: Segmen
             aria-pressed={active}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "min-h-12 min-w-0 flex-1 rounded-md px-2 text-meta leading-tight font-semibold transition-colors duration-150",
-              active ? "bg-ink text-paper" : "text-text-2 hover:bg-surface active:bg-surface"
+              "min-h-12 min-w-0 flex-1 rounded-[13px] px-2 text-meta leading-tight transition-colors duration-150",
+              active ? "bg-paper font-semibold text-ink shadow-card" : "font-medium text-text-2 hover:text-ink active:bg-paper/60"
             )}
           >
             {opt.label}

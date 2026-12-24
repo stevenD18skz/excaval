@@ -44,19 +44,19 @@ _Auditorías completas: [auditorias/](./auditorias/)._
 
 ## 3. Tipografía
 
-Una sola familia: **Overpass** (D-043). La jerarquía sale del tamaño y del peso, no de cambiar de letra.
+Una sola familia: **Archivo** (D-050), alojada en `src/app/fonts`. La jerarquía sale del tamaño y del peso, no de cambiar de letra.
 
 | Rol | Token | Móvil | Escritorio | Peso | Notas |
 |---|---|---|---|---|---|
-| Cifra del letrero | `text-hero` | 42px | 48px | 800 | Una por pantalla. Cifras tabulares |
-| Título de pantalla (`<h1>`) | `text-title` | 27px | 32px | 800 | "Cobros", no "COBROS" |
-| Cifra de apoyo, título de hoja | `text-figure` | 23px | 26px | 800 | |
-| Título de grupo | `text-section` | 19px | 20px | 700 | |
-| **Texto base**, título de fila, botones | `text-body` | **17px** | 16px | 400 a 700 | Mínimo para contenido |
+| Cifra del panel | `text-hero` | 36px | 42px | 700 | Una por pantalla. Cifras tabulares |
+| Título de pantalla (`<h1>`) | `text-title` | 25px | 28px | 700 | "Cobros", no "COBROS" |
+| Cifra de apoyo, título de hoja | `text-figure` | 21px | 23px | 600 | |
+| Título de grupo, monto de una tarjeta | `text-section` | 18px | 18px | 600 a 700 | |
+| **Texto base**, título de fila, botones | `text-body` | **17px** | 16px | 400 a 600 | Mínimo para contenido |
 | Inputs | `text-field` | **18px** | 16px | 400 | Nunca < 16px (zoom de iOS) |
 | Texto secundario | `text-meta` | 15px | 14px | 400 a 600 | Fechas, ubicación |
-| Insignia, etiqueta | `text-label` | 14px | 14px | 600 | Mínimo absoluto para información |
-| Pestaña de la nav inferior | `text-nav` | 13px | | 600 | **Única** excepción |
+| Insignia, etiqueta | `text-label` | 14px | 14px | 500 a 600 | Mínimo absoluto para información |
+| Pestaña de la nav inferior | `text-nav` | 13px | | 500 a 700 | **Única** excepción |
 
 Reglas:
 - **Mayúsculas** solo en la marca "EXCAVAL" y en placas de máquina (EX-01).
@@ -65,21 +65,23 @@ Reglas:
 
 ## 4. Color
 
-Amarillo en el encabezado y en ＋ Anotar. Negro en la acción principal y en lo elegido. Suelo `--surface` `#F0F0EB` con listas blancas encima, sin borde. Rojo solo para lo vencido o lo que se pierde (D-043).
+Suelo gris claro `--surface` `#F3F4F6`, tarjetas blancas encima y **un** panel oscuro por pantalla. Amarillo solo como acento: marca, placas, ＋ Anotar y la acción principal sobre lo oscuro. Rojo solo para lo vencido o lo que se pierde (D-050).
 
-| Token | Hoy | Nuevo | Contraste | Uso |
-|---|---|---|---|---|
-| `--text` | `#141414` | `#141414` | 18,1:1 | Texto principal |
-| `--text-2` | `#3a3a38` | `#3a3a38` | 11,4:1 | Texto de apoyo importante |
-| `--text-3` | `#6c6c68` | **`#4D4D4A`** | 8,5:1 (AAA) | Texto secundario (fechas, notas) |
-| `--text-4` | `#8a8a86` | **`#6B6B67`**, solo deshabilitado/placeholder | 5,4:1 | Nunca para información |
-| `--text-on-dark` | `#a3a39e` | **`#D6D6D0`** | 12,6:1 | Texto secundario sobre negro |
-| `--nav-inactive` | `#8f8f8a` | **`#D6D6D0`** | 12,6:1 | Pestañas inactivas (la activa: amarillo + fondo `ink-soft`) |
-| `--border-control` (nuevo) | `rgba(20,20,20,.24)` ≈ 1,7:1 | **`#595955`** | 7:1 | Borde de inputs, chips y botones secundarios |
-| Amarillo como texto sobre blanco | `accent-700 #a87c00` (3,8:1) | **prohibido** → `--text` | — | El amarillo es **fondo**, no texto, sobre claro |
-| Foco | `outline` amarillo (1,6:1 sobre blanco) | **anillo doble**: 2px `#141414` + 2px `#FFC20A` por fuera | 18:1 | Todo elemento enfocable |
+| Token | Valor | Uso |
+|---|---|---|
+| `--ink` | `#17191C` | Texto principal, panel oscuro, botón principal |
+| `--text-2` | `#3F454D` | Texto de apoyo importante |
+| `--text-3` | `#4F5661` | Texto secundario (fechas, conceptos) |
+| `--text-4` | `#69707A` | Solo deshabilitado y placeholder, nunca información |
+| `--text-on-dark` | `#C9CED6` | Texto secundario sobre el panel oscuro |
+| `--border-control` | `#7C838D` | Borde de campos |
+| Amarillo como texto sobre blanco | **prohibido** | El amarillo es fondo |
+| Foco | Anillo doble: oscuro + amarillo | Todo elemento enfocable |
+| `--chart-in` | `#1C7A4B` | Gráficas: entró, facturó |
+| `--chart-out` | `#C98500` | Gráficas: salió, gastó |
+| `--chart-loss` | `#B3341F` | Gráficas: perdió, vencido |
 
-Los `--divider` (hairlines) se conservan para separar **contenido**; nunca para delimitar algo tocable.
+Cada color de gráfica tiene su versión `-dark` para el panel oscuro. Los `--divider` separan **contenido**; nunca delimitan algo tocable.
 
 **Semántica de plata (nueva, explícita):**
 
@@ -95,7 +97,7 @@ Los `--divider` (hairlines) se conservan para separar **contenido**; nunca para 
 
 - **Área táctil mínima: 48 × 48 px.** Botón principal: **56px** de alto, ancho completo en móvil.
 - Separación mínima entre dos objetivos táctiles: 8px.
-- Márgenes laterales móvil: 12px hasta la superficie blanca y 16px dentro de ella.
+- Márgenes laterales móvil: 16px hasta la superficie blanca y 16px dentro de ella.
 - Escala de espaciado: 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - La barra inferior respeta `env(safe-area-inset-bottom)` en vez del `pb-[22px]` fijo.
 
@@ -104,8 +106,15 @@ Los `--divider` (hairlines) se conservan para separar **contenido**; nunca para 
 | Componente | Para qué | Regla |
 |---|---|---|
 | `PageShell` | Armazón de toda pantalla | Un solo árbol para celular y escritorio |
-| `Sign` (el letrero) | La cifra que responde la pantalla | Uno por pantalla, máximo 2 cifras de apoyo |
-| `ListGroup` + `ListRow` | Toda lista | La fila completa se toca. Máximo una acción a la vista |
+| `Hero` / `DebtPanel` | La cifra que responde la pantalla y su reparto | Uno por pantalla. Sus casillas pueden filtrar la lista |
+| `CardGroup` + `ItemCard` | Facturas y pagos por hacer | Quién y cuánto arriba, etiquetas en medio, máximo una acción |
+| `Chip` / `DueChip` | Un dato corto / cuándo vence | Icono + palabra. `DueChip`: rojo vencido, ámbar esta semana, neutro después |
+| `ChipFilter` | Filtrar una lista o elegir periodo | Una fila que se desliza |
+| `charts/DayChart` | El mes día a día | Entró y salió acumulados. Se desliza para ver cada día |
+| `charts/MonthColumns` | Mes a mes | Tocar un mes muestra sus cifras |
+| `charts/RankBars` | De mayor a menor | Un solo color; cifra siempre escrita |
+| `charts/DivergingBars` | Gana o pierde | Derecha gana, izquierda pierde, con signo |
+| `ListGroup` + `ListRow` | Las demás listas | La fila completa se toca. Máximo una acción a la vista |
 | `CollapsibleGroup` | Lo que no urge | 5 filas y "Ver N más" |
 | `FormOverlay` + `FormHeader` + `FormBody` | Toda hoja o ventana | `ground` si adentro hay listas. Nunca dos encimadas |
 | `ActionBar` / `SubmitBar` | Acciones de una hoja | Fijas abajo. El botón lleva el monto escrito |
@@ -164,33 +173,21 @@ Reglas: tú; frases ≤ 12 palabras; verbos de acción en botones ("Anotar gasto
 
 ## 10. Pantallas clave
 
-### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009, D-043)
-Responde, en este orden: **¿cuánto me deben y cuánto debo? → ¿qué atiendo hoy? → ¿cómo va el mes? → ¿dónde están mis máquinas?**
+### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009, D-050)
+Responde, en este orden: **¿cuánto me deben y cuánto debo? → ¿qué atiendo hoy? → ¿cómo va el mes? → ¿cuánto deja cada máquina? → ¿dónde están?**
 
-```
-┌──────────────────────────────────────┐
-│ Inicio                      🔍 🔔 SD │  amarillo
-│ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-│ ┃ Te deben                         ┃ │  el letrero
-│ ┃ $ 42.080.000                   › ┃ │
-│ ┃ ──────────────────────────────── ┃ │
-│ ┃ Debes               $ 3.300.000 ›┃ │
-│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
-├──────────────────────────────────────┤
-│ Pendientes de hoy                    │  4 filas máximo; el resto
-│  2 pagos por aprobar               › │  en "Ver todos los avisos"
-│  Constructora Andina               › │
-│  [ Cobrar por WhatsApp ]             │
-├──────────────────────────────────────┤
-│ Diciembre: entró más de lo que salió │  única tarjeta negra
-├──────────────────────────────────────┤
-│ Máquinas · Máquinas con alerta       │
-└──────────────────────────────────────┘
-        Inicio  Cobros  [＋]  Pagos  Máquinas
-```
+1. Panel oscuro: "Te deben" y "Debes", cada uno con su barra y lo vencido.
+2. Accesos a Resultados, Clientes y Cotizar (solo celular: no están en la barra de abajo).
+3. Pendientes de hoy: pocos, y el resto en "Ver todos los avisos".
+4. Cómo va el mes: resultado y gráfica día a día.
+5. Qué dejó cada máquina, dónde están y cuáles tienen alerta.
+6. Últimos movimientos.
+
+### Resultados (D-050)
+**Empresa:** entró menos salió, comparado con el mes anterior a la misma fecha; día a día; mes a mes; en qué se fue; quién pagó. **Máquinas:** cuánto dejó cada una, en total y por hora; tocar una abre su ficha. **Detalle:** lo que falta revisar, descargas y cierre.
 
 ### Anotar gasto (D-010)
 Una pantalla: **[📷 Tomar foto del recibo]** → monto → categoría (botones grandes) → máquina (opcional) → nota (opcional) → **[Guardar gasto de $ 1.200.000]**. Meta: ≤ 4 toques + el monto, < 60 s.
 
-### Fila de "Te deben"
-Título: **nombre del cliente**. A la derecha: **lo que falta**, y debajo "de $ 28.400.000" si ya abonó. Debajo, cuándo vence. Tocarla abre el detalle con **Ya pagó todo**, **Pagó una parte** y **WhatsApp**.
+### Tarjeta de factura o de pago (D-050)
+Arriba, **quién** y **cuánto falta**; debajo, el concepto en un renglón. Si hay abonos, barra con "Abonó $ X de $ Y". Etiquetas: cuándo vence, placa, número de factura o "Cada mes". Lo vencido deja a la vista una acción ("Cobrar", "Ya pagué"). Tocar la tarjeta abre el detalle.

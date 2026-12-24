@@ -102,7 +102,7 @@ function InvoiceChooser({
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="text-body font-semibold text-ink">{clientName.get(i.clientId)}</span>
-                      <span className="tabular text-body font-bold text-ink">Falta {formatMoney(i.remaining)}</span>
+                      <span className="tabular text-body font-semibold text-ink">Falta {formatMoney(i.remaining)}</span>
                     </span>
                     <span className="text-meta text-text-2">{i.concept}</span>
                     <span
@@ -180,7 +180,7 @@ function PaymentForm({
             {invoice.concept} · Factura {invoice.reference}
           </p>
           <p className="mt-2 text-meta font-semibold text-text-2">Falta por cobrar</p>
-          <p className="tabular font-heading text-figure font-bold text-ink">{formatMoney(saldo)}</p>
+          <p className="tabular font-heading text-figure font-semibold text-ink">{formatMoney(saldo)}</p>
           <p className="text-meta text-text-2">Total de la factura: {formatMoney(invoice.amount)}</p>
           {onChange ? (
             <Button type="button" variant="outline" className="mt-2" onClick={onChange}>

@@ -35,8 +35,10 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     { nombre: "inicio", ruta: "/dashboard" },
     { nombre: "cobros", ruta: "/cobros" },
     { nombre: "cobros, cobradas", ruta: "/cobros", pasos: [toca(/^Cobradas/)] },
+    { nombre: "cobros, solo vencido", ruta: "/cobros?f=vencidas" },
     { nombre: "cobros por cliente", ruta: "/cobros?tab=clientes" },
     { nombre: "pagos", ruta: "/pagos" },
+    { nombre: "pagos, solo vencido", ruta: "/pagos?f=vencidos" },
     { nombre: "gastos", ruta: "/pagos?tab=gastos" },
     { nombre: "nómina", ruta: "/pagos?tab=nomina" },
     { nombre: "máquinas", ruta: "/maquinas" },
@@ -44,7 +46,12 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     { nombre: "clientes", ruta: "/clientes" },
     { nombre: "cotizar, elegir máquina", ruta: "/presupuesto" },
     { nombre: "cotizar", ruta: "/presupuesto?maquina=EX-01" },
-    { nombre: "resumen", ruta: "/resumen" },
+    { nombre: "máquinas, solo en taller", ruta: "/maquinas?mfilter=MAINTENANCE" },
+    { nombre: "resultados, empresa", ruta: "/resumen" },
+    { nombre: "resultados, máquinas", ruta: "/resumen?ver=maquinas" },
+    { nombre: "resultados, máquinas desde el inicio", ruta: "/resumen?ver=maquinas", pasos: [toca(/^Desde el inicio/)] },
+    { nombre: "resultados, detalle del mes", ruta: "/resumen?ver=mes" },
+    { nombre: "resultados, mes sin movimientos", ruta: "/resumen?mes=2026-08" },
     { nombre: "avisos", ruta: "/dashboard?panel=avisos" },
     { nombre: "aprobaciones", ruta: "/dashboard?panel=aprobaciones" },
     {
@@ -100,6 +107,7 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     { nombre: "ficha de cliente", ruta: "/clientes", necesita: FILA_ENLACE, pasos: [primero(FILA_ENLACE)] },
     { nombre: "máquina, estado", ruta: "/maquinas?maquina=EX-01" },
     { nombre: "máquina, cuánto deja", ruta: "/maquinas?maquina=EX-01&mtab=rendimiento" },
+    { nombre: "máquina, cuánto deja en 3 meses", ruta: "/maquinas?maquina=EX-01&mtab=rendimiento", pasos: [toca(/^Últimos 3 meses/)] },
     { nombre: "máquina, papeles", ruta: "/maquinas?maquina=VQ-01&mtab=documentos" },
     {
       nombre: "poner a trabajar, errores",
@@ -121,7 +129,8 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
   ACCOUNTANT: [
     { nombre: "inicio", ruta: "/dashboard" },
     { nombre: "cobros", ruta: "/cobros" },
-    { nombre: "resumen", ruta: "/resumen" },
+    { nombre: "resultados, detalle del mes", ruta: "/resumen" },
+    { nombre: "resultados, empresa", ruta: "/resumen?ver=empresa" },
   ],
   OPERATOR: [
     { nombre: "inicio", ruta: "/operario" },

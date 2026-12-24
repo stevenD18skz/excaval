@@ -19,10 +19,10 @@ export interface HourStats {
   costoPorUnidad: number | null;
 }
 
-export type Periodo = "mes" | "trimestre";
+export type Periodo = "mes" | "trimestre" | "todo";
 
 export function periodRange(month: string, periodo: Periodo): { start: ISODate; end: ISODate } {
-  const first = periodo === "mes" ? month : shiftMonth(month, -2);
+  const first = periodo === "mes" ? month : periodo === "trimestre" ? shiftMonth(month, -2) : "0000-01";
   const next = shiftMonth(month, 1);
   return { start: `${first}-01`, end: `${next}-01` }; // end exclusivo
 }

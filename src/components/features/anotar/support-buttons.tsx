@@ -119,11 +119,14 @@ export function WhatsAppButton({
   invoice,
   className,
   primary = false,
+  compact = false,
 }: {
   invoice: InvoiceView;
   className?: string;
   /** Solo en la factura más atrasada: es LA acción del día. */
   primary?: boolean;
+  /** Dentro de una tarjeta: solo "Cobrar", con el nombre completo para lectores de pantalla. */
+  compact?: boolean;
 }) {
   const client = useExcavalData((d) => d.clients.find((c) => c.id === invoice.clientId));
   const me = useExcavalData((d) => d.me);
@@ -151,7 +154,7 @@ export function WhatsAppButton({
         className={className}
         onClick={() => open({ kind: "telefono", clientId: client.id })}
       >
-        <Phone aria-hidden /> Agregar teléfono para WhatsApp
+        <Phone aria-hidden /> {compact ? "Agregar teléfono" : "Agregar teléfono para WhatsApp"}
       </Button>
     );
   }
@@ -167,8 +170,10 @@ export function WhatsAppButton({
         void logCollectionAttempt(invoice.id).catch(() => null);
       }}
       className={cn(buttonVariants({ variant: primary ? "default" : "outline" }), className)}
+      aria-label={compact ? `${already ? "Escribir otra vez" : "Cobrar"} por WhatsApp a ${client.name}` : undefined}
     >
-      <MessageCircle aria-hidden /> {already ? "Escribir otra vez por WhatsApp" : "Cobrar por WhatsApp"}
+      <MessageCircle aria-hidden />{" "}
+      {compact ? (already ? "Escribir otra vez" : "Cobrar") : already ? "Escribir otra vez por WhatsApp" : "Cobrar por WhatsApp"}
     </a>
   );
 }

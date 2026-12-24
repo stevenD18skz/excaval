@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Brand } from "@/components/layout/brand";
 import { LoginForm } from "@/components/features/auth/login-form";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/actions";
@@ -18,16 +19,16 @@ export default async function LoginPage({
   const { next, aviso } = await searchParams;
 
   return (
-    <main className="flex flex-1 flex-col bg-accent-500 lg:items-center lg:justify-center lg:py-12">
-      <div className="px-5 pt-10 pb-6 lg:w-full lg:max-w-[460px] lg:px-0 lg:pt-0">
-        <p className="w-fit rounded-md border-[3px] border-ink px-3 pt-1.5 pb-1 text-title font-black text-ink">EXCAVAL</p>
-      </div>
-      <div className="flex flex-1 flex-col rounded-t-2xl bg-paper px-5 pt-7 pb-8 lg:w-full lg:max-w-[460px] lg:flex-none lg:rounded-2xl lg:p-8">
-        <h1 className="mb-6 text-title font-extrabold text-ink">Entra a tu cuenta</h1>
+    <main className="flex flex-1 flex-col items-center bg-surface px-4 pt-12 pb-8 lg:justify-center lg:py-12">
+      <p className="w-full max-w-[440px] pb-6">
+        <Brand size="lg" />
+      </p>
+      <div className="flex w-full max-w-[440px] flex-col rounded-2xl bg-paper p-6 shadow-card lg:p-8">
+        <h1 className="mb-6 text-title font-bold tracking-[-.02em] text-ink">Entra a tu cuenta</h1>
 
         {aviso === "sin-acceso" ? (
           <div role="alert" className="mb-6 rounded-lg bg-status-available-bg p-4">
-            <p className="text-body font-bold text-ink">Tu usuario todavía no tiene acceso.</p>
+            <p className="text-body font-semibold text-ink">Tu usuario todavía no tiene acceso.</p>
             <p className="mt-1 text-body text-text-2">Pídele a un socio que te dé acceso a la empresa, o entra con otro correo.</p>
             <form action={logout} className="mt-3">
               <Button type="submit" variant="outline">

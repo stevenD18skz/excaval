@@ -17,7 +17,7 @@ export function PerfilPanel() {
       <FormHeader title={me.name} subtitle={me.role === "accountant" ? "Contador, solo consulta" : ROLE_LABEL[me.role]} />
       <FormBody ground>
         <ListGroup>
-          <ListRow href="/resumen" title="Resumen del mes" sub="Descargar, imprimir o cerrar el mes" className="items-center" />
+          <ListRow href="/resumen?ver=mes" title="Detalle y cierre del mes" sub="Descargar, imprimir o cerrar" className="items-center" />
         </ListGroup>
         <PushSettings />
         {me.role === "owner" && members.length > 0 ? (

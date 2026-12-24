@@ -1,13 +1,14 @@
 "use client";
 
 import { PageShell } from "@/components/layout/page-shell";
-import { Sign } from "@/components/layout/sign";
+import { Hero, type HeroTone } from "@/components/layout/hero";
 import { Segmented } from "@/components/shared/segmented";
+import { ChipFilter } from "@/components/shared/chip-filter";
 import { FilterChip } from "@/components/shared/filter-chip";
-import { CollapsibleGroup, ListGroup } from "@/components/shared/list";
+import { CardGroup } from "@/components/shared/item-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ClientList } from "@/components/features/clients/client-list";
-import { InvoiceRow } from "@/components/features/invoices/invoice-row";
+import { InvoiceCard } from "@/components/features/invoices/invoice-card";
 import { InvoiceDetailOverlay } from "@/components/features/invoices/invoice-detail-overlay";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalData } from "@/lib/excaval/data-context";
@@ -24,6 +25,7 @@ const FILTRO_LABEL: Record<string, string> = {
   vencidas: "Vencidas",
   pronto: "Vencen esta semana",
   abono: "Con abono",
+  despues: "Vencen más adelante",
 };
 
 const suma = (list: InvoiceView[]) => formatMoney(porCobrar(list));
@@ -54,7 +56,7 @@ export function CobrosView() {
   const semana = pendientes.filter((i) => !i.overdue && i.dueOn <= addDays(hoy, 7));
   const despues = pendientes.filter((i) => i.dueOn > addDays(hoy, 7));
   const filtradas =
-    filtro === "vencidas" ? vencidas : filtro === "pronto" ? semana : filtro === "abono" ? pendientes.filter((i) => i.paidAmount > 0) : null;
+    filtro === "vencidas" ? vencidas : filtro === "pronto" ? semana : filtro === "despues" ? despues : filtro === "abono" ? pendientes.filter((i) => i.paidAmount > 0) : null;
 
   const cobradas = invoices
     .filter((i) => i.status === "PAID")
@@ -62,7 +64,7 @@ export function CobrosView() {
     .sort((a, b) => (b.paidOn ?? "").localeCompare(a.paidOn ?? ""));
 
   const row = (inv: InvoiceView, i?: number) => (
-    <InvoiceRow
+    <InvoiceCard
       key={inv.id}
       invoice={inv}
       clientName={clientName.get(inv.clientId) ?? "Cliente"}
@@ -71,22 +73,31 @@ export function CobrosView() {
     />
   );
 
+  const casilla = (key: string, label: string, list: InvoiceView[], tone: HeroTone) => ({
+    key,
+    label,
+    tone,
+    amount: porCobrar(list),
+    value: suma(list),
+    active: filtro === key,
+    onClick: () => set({ f: filtro === key ? null : key }),
+  });
+  const panel = (
+    <Hero
+      label="Te deben"
+      value={suma(pendientes)}
+      sub={`${plural(pendientes.length, "factura", "facturas")}. Cobrado en ${monthName(mesKey)}: ${formatMoney(mes.entro)}`}
+      partsLabel="Filtrar por cobrar"
+      parts={[
+        casilla("vencidas", "Vencido", vencidas, "loss"),
+        casilla("pronto", "Esta semana", semana, "out"),
+        casilla("despues", "Más adelante", despues, "rest"),
+      ]}
+    />
+  );
+
   return (
-    <PageShell
-      title="Cobros"
-      sign={
-        <Sign
-          label="Te deben"
-          value={suma(pendientes)}
-          sub={
-            pendientes.length === 0
-              ? "Ningún cliente tiene saldo"
-              : `${plural(pendientes.length, "factura", "facturas")}, ${vencidas.length ? plural(vencidas.length, "vencida", "vencidas") : "ninguna vencida"}`
-          }
-          rows={[{ label: `Cobrado en ${monthName(mesKey)}`, value: formatMoney(mes.entro) }]}
-        />
-      }
-    >
+    <PageShell title="Cobros">
       <Segmented
         label="Sección de cobros"
         value={tab}
@@ -103,7 +114,7 @@ export function CobrosView() {
         <ClientList hrefFor={(id) => `/clientes?cliente=${id}`} />
       ) : tab === "cobradas" ? (
         <>
-          <Segmented
+          <ChipFilter
             label="Periodo"
             value={periodo}
             onChange={(v) => set({ p: v === "mes" ? null : v })}
@@ -112,12 +123,11 @@ export function CobrosView() {
               { value: "anterior", label: "Mes anterior" },
               { value: "todas", label: "Todas" },
             ]}
-            className="lg:w-[520px]"
           />
           {cobradas.length > 0 ? (
-            <ListGroup title="Pagadas" meta={formatMoney(cobradas.reduce((a, i) => a + i.amount, 0))}>
+            <CardGroup title="Pagadas" meta={formatMoney(cobradas.reduce((a, i) => a + i.amount, 0))} limit>
               {cobradas.map((i) => row(i))}
-            </ListGroup>
+            </CardGroup>
           ) : (
             <EmptyState title="Ninguna factura pagada en este periodo" text="Cuando un cliente termine de pagar, su factura pasa a esta lista." />
           )}
@@ -130,28 +140,32 @@ export function CobrosView() {
         />
       ) : filtradas ? (
         <>
+          {panel}
           <FilterChip label={FILTRO_LABEL[filtro!]} onClear={() => set({ f: null })} />
           {filtradas.length > 0 ? (
-            <ListGroup title={FILTRO_LABEL[filtro!]} meta={suma(filtradas)}>
+            <CardGroup title={FILTRO_LABEL[filtro!]} meta={suma(filtradas)}>
               {filtradas.map((i, n) => row(i, i.overdue ? n : undefined))}
-            </ListGroup>
+            </CardGroup>
           ) : (
             <EmptyState title="No hay facturas así ahora" text="Quita el filtro para ver todo lo que te deben." action={{ label: "Ver todas", onClick: () => set({ f: null }) }} />
           )}
         </>
       ) : (
         <>
+          {panel}
           {vencidas.length > 0 ? (
-            <ListGroup title="Vencidas" meta={suma(vencidas)} tone="danger">
+            <CardGroup title="Vencidas" meta={suma(vencidas)} tone="danger">
               {vencidas.map(row)}
-            </ListGroup>
+            </CardGroup>
           ) : null}
           {semana.length > 0 ? (
-            <ListGroup title="Esta semana" meta={suma(semana)}>
+            <CardGroup title="Esta semana" meta={suma(semana)}>
               {semana.map((i) => row(i))}
-            </ListGroup>
+            </CardGroup>
           ) : null}
-          <CollapsibleGroup title="Más adelante" meta={suma(despues)} items={despues.map((i) => row(i))} />
+          <CardGroup title="Más adelante" meta={suma(despues)} limit>
+            {despues.map((i) => row(i))}
+          </CardGroup>
         </>
       )}
 

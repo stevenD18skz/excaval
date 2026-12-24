@@ -99,11 +99,12 @@ Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador
 - [x] Vencimientos de documentos de máquina (SOAT, técnico-mecánica, pólizas) con aviso. · D-040
 - [ ] **Si llegan usuarios con iPhone:** resumen diario por correo e instrucciones para instalar la app desde Safari. · D-019
 
-## Rediseño · Letrero de obra
+## Rediseño
 
-**Estado:** construido en `develop` (dic 2026), sin publicar. Decisiones D-043 a D-047.
+**Estado:** primera versión publicada (dic 2026, D-043 a D-049). Segunda versión, tablero sobrio con tarjetas y gráficas (D-050), construida en `develop`.
 
-- [x] Identidad, letrero por pantalla, listas y hojas nuevas en toda la app, operario, login y portada.
+- [x] Identidad, listas y hojas nuevas en toda la app, operario, login y portada.
+- [x] Tarjetas en Pagos y Cobros, Resultados de la empresa y de cada máquina con gráficas. · D-050
 - [ ] Fotos reales de obras y máquinas, y textos de la empresa (los entrega el cliente). · D-047
 - [ ] Probarlo a pleno sol con un socio en su propio celular.
 

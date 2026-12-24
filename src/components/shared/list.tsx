@@ -14,17 +14,22 @@ interface ListGroupProps {
   className?: string;
 }
 
+/** Título de un grupo con su subtotal o conteo. */
+export function GroupHeader({ title, meta, tone = "default" }: Pick<ListGroupProps, "title" | "meta" | "tone">) {
+  return (
+    <div className="mb-2.5 flex break-after-avoid items-baseline justify-between gap-3 px-1">
+      <h2 className={cn("text-section font-semibold tracking-[-.01em]", tone === "danger" ? "text-status-maintenance-text" : "text-ink")}>{title}</h2>
+      {meta ? <span className="tabular shrink-0 text-meta font-medium text-text-2">{meta}</span> : null}
+    </div>
+  );
+}
+
 /** Un grupo: título con su subtotal y una sola superficie blanca con filas, en vez de una caja por dato. */
 export function ListGroup({ title, meta, tone = "default", children, className }: ListGroupProps) {
   return (
-    <section className={className}>
-      {title ? (
-        <div className="mb-2 flex break-after-avoid items-baseline justify-between gap-3 px-1">
-          <h2 className={cn("text-section font-bold", tone === "danger" ? "text-status-maintenance-text" : "text-ink")}>{title}</h2>
-          {meta ? <span className="tabular shrink-0 text-meta font-semibold text-text-2">{meta}</span> : null}
-        </div>
-      ) : null}
-      <ul className="divide-y divide-divider overflow-hidden rounded-lg bg-paper">{children}</ul>
+    <section className={cn("@container", className)}>
+      {title ? <GroupHeader title={title} meta={meta} tone={tone} /> : null}
+      <ul className="divide-y divide-divider overflow-hidden rounded-lg bg-paper shadow-card">{children}</ul>
     </section>
   );
 }
@@ -45,7 +50,7 @@ export function CollapsibleGroup({ title, meta, items }: { title: ReactNode; met
           <button
             type="button"
             onClick={() => setAll(true)}
-            className="focus-inset min-h-14 w-full px-4 text-left text-body font-semibold text-ink underline underline-offset-4 hover:bg-surface"
+            className="focus-inset min-h-14 w-full px-4 text-center text-body font-semibold text-ink transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
           >
             Ver {items.length - shown.length} más
           </button>
@@ -113,26 +118,31 @@ export function ListRow({
     <>
       {leading}
       <span className="min-w-0 flex-1">
-        <span className={cn("text-body leading-snug font-bold text-ink", typeof title === "string" ? "line-clamp-2" : "block")}>{keep(title)}</span>
-        {sub ? <span className={cn("mt-0.5 text-meta text-text-2", subFull ? "block" : "line-clamp-2")}>{keep(sub)}</span> : null}
+        {/* Quién y cuánto en el mismo renglón; el detalle debajo, a todo el ancho. */}
+        <span className="flex items-baseline justify-between gap-3">
+          <span className={cn("min-w-0 text-body leading-snug font-semibold text-ink", typeof title === "string" ? "line-clamp-2" : "block")}>{keep(title)}</span>
+          {amount ? (
+            <span className={cn("tabular shrink-0 text-body leading-snug font-semibold whitespace-nowrap text-ink", amountClassName)}>{amount}</span>
+          ) : null}
+        </span>
+        {sub || amountSub ? (
+          <span className="mt-0.5 flex items-baseline justify-between gap-3">
+            <span className={cn("min-w-0 text-meta text-text-3", subFull ? "block" : "line-clamp-2")}>{keep(sub)}</span>
+            {amountSub ? <span className="tabular shrink-0 text-label text-text-2">{amountSub}</span> : null}
+          </span>
+        ) : null}
         {note ? <span className={cn("mt-0.5 block text-meta", NOTE_TONE[noteTone])}>{keep(note)}</span> : null}
       </span>
-      {amount ? (
-        <span className="shrink-0 text-right">
-          <span className={cn("tabular block text-body leading-snug font-bold whitespace-nowrap text-ink", amountClassName)}>{amount}</span>
-          {amountSub ? <span className="tabular mt-0.5 block text-label text-text-2">{amountSub}</span> : null}
-        </span>
-      ) : null}
       {href || onClick ? <ChevronRight aria-hidden className="-mr-1.5 h-5 w-5 shrink-0 self-center text-text-3 print:hidden" strokeWidth={2} /> : null}
     </>
   );
   const cls = cn(
-    "flex min-h-16 w-full items-start gap-3 px-4 py-3 text-left print:min-h-0 print:py-1.5",
-    (href || onClick) && "focus-inset transition-colors duration-150 hover:bg-surface active:bg-accent-100",
+    "flex min-h-16 w-full items-start gap-3 px-4 py-3.5 text-left print:min-h-0 print:py-1.5",
+    (href || onClick) && "focus-inset transition-colors duration-150 hover:bg-surface active:bg-surface-strong",
     className
   );
   return (
-    <li className={cn("break-inside-avoid", action && "lg:flex lg:items-center", itemClassName)}>
+    <li className={cn("break-inside-avoid", action && "@3xl:flex @3xl:items-center", itemClassName)}>
       {href ? (
         <Link href={href} className={cls}>
           {inner}
@@ -144,7 +154,7 @@ export function ListRow({
       ) : (
         <div className={cls}>{inner}</div>
       )}
-      {action ? <div className="px-4 pb-4 lg:w-72 lg:shrink-0 lg:py-3 lg:pl-0">{action}</div> : null}
+      {action ? <div className="px-4 pb-4 @3xl:w-72 @3xl:shrink-0 @3xl:py-3 @3xl:pl-0">{action}</div> : null}
     </li>
   );
 }

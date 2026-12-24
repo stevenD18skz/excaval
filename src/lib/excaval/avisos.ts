@@ -1,6 +1,5 @@
 import type { ExcavalData } from "./data";
 import { addDays, daysBetween, dueLabel, formatShortDate, type ISODate } from "./dates";
-import { formatMoney } from "./money";
 import type { Expense, Incident, InvoiceView, MachineDocument, Payable, Rejection, ReviewItem } from "./types";
 import { INCIDENT_LABEL } from "./types";
 
@@ -19,7 +18,7 @@ export interface Aviso {
   group: AvisoGroup;
   /** Quién o qué: cliente, proveedor o concepto. */
   title: string;
-  /** Detalle corto: concepto y monto. */
+  /** Detalle corto: el concepto. El monto va aparte, en `amount`. */
   detail: string;
   /** "Venció hace 12 días" · "Por aprobar · Laura" · "Sin soporte". */
   status: string;
@@ -71,7 +70,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "aprobar",
         group: "espera",
         title: p.partyName || p.concept,
-        detail: [formatMoney(p.remaining), p.partyName ? p.concept : null, dueLabel(p.dueOn, hoy)].filter(Boolean).join(" · "),
+        detail: [p.partyName ? p.concept : null, dueLabel(p.dueOn, hoy)].filter(Boolean).join(" · "),
         status: `Por aprobar · ${p.createdBy}`,
         tone: "warn",
         amount: p.remaining,
@@ -85,7 +84,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "revisar",
         group: "espera",
         title: r.partyName || r.concept,
-        detail: [formatMoney(r.amount), r.partyName ? r.concept : null].filter(Boolean).join(" · "),
+        detail: r.partyName ? r.concept : "",
         status: `Por revisar · ${r.recordedBy}`,
         tone: "info",
         amount: r.amount,
@@ -100,7 +99,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
         kind: "rechazo",
         group: "espera",
         title: r.partyName || r.concept,
-        detail: [formatMoney(r.amount), r.partyName ? r.concept : null].filter(Boolean).join(" · "),
+        detail: r.partyName ? r.concept : "",
         status: `No aprobado · ${r.rejectedBy}`,
         tone: "danger",
         amount: r.amount,
@@ -119,7 +118,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       kind: "cobro",
       group: vencida ? "vencido" : "pronto",
       title: clientName.get(inv.clientId) ?? "Cliente",
-      detail: `Falta ${formatMoney(inv.remaining)} · ${inv.concept}`,
+      detail: inv.concept,
       status: dueLabel(inv.dueOn, hoy),
       tone: vencida ? "danger" : "warn",
       amount: inv.remaining,
@@ -138,7 +137,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       kind: "pago",
       group: vencido ? "vencido" : "pronto",
       title: p.partyName || p.concept,
-      detail: [formatMoney(p.remaining), p.partyName ? p.concept : null].filter(Boolean).join(" · "),
+      detail: p.partyName ? p.concept : "",
       status: p.awaitingApproval ? "Esperando aprobación de un socio" : dueLabel(p.dueOn, hoy),
       tone: vencido ? "danger" : "warn",
       amount: p.remaining,
@@ -158,7 +157,7 @@ export function buildAvisos(data: ExcavalData, invoices: InvoiceView[], hoy: ISO
       kind: "soporte",
       group: "soporte",
       title: e.desc,
-      detail: `${formatShortDate(e.date)} · ${formatMoney(e.amount)}`,
+      detail: formatShortDate(e.date),
       status: "Sin foto del recibo",
       tone: "danger",
       amount: e.amount,

@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { ActionBar, FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { DetailFigure, FactList } from "@/components/shared/detail";
-import { payableStatus } from "@/components/features/expenses/payable-row";
+import { payableStatus } from "@/components/features/expenses/payable-card";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";

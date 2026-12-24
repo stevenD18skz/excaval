@@ -4,22 +4,18 @@ import { AlertTriangle, Gauge } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { usePanel } from "@/components/features/anotar/panel-context";
-import { DetailFigure, FactList } from "@/components/shared/detail";
+import { FactList } from "@/components/shared/detail";
 import { DetailMissing, DetailOverlay } from "@/components/shared/detail-overlay";
-import { CategoryIcon } from "@/components/shared/category-icon";
-import { ListGroup, ListRow } from "@/components/shared/list";
 import { Plate } from "@/components/shared/plate";
 import { SectionLabel } from "@/components/shared/section-label";
 import { Segmented } from "@/components/shared/segmented";
-import { StatusBadge, machineStatusLabel } from "@/components/shared/status-badge";
-import { machineFinancialsFor, machineMovements } from "@/lib/excaval/aggregates";
+import { machineStatusLabel } from "@/components/shared/status-badge";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { formatShortDate } from "@/lib/excaval/dates";
-import { formatMoney, formatSigned } from "@/lib/excaval/money";
 import type { Machine, MachineStatus } from "@/lib/excaval/types";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
-import { DocumentsTab, MachineIncidents, PerHourBlock, useDocAlerts } from "./machine-extras";
+import { DocumentsTab, MachineIncidents, useDocAlerts } from "./machine-extras";
+import { MachinePerformance } from "./machine-performance";
 import { MachinePhotoUpload } from "./machine-photo-upload";
 import { MachineStatusControl } from "./machine-status-control";
 
@@ -56,7 +52,7 @@ function MachineDetail({ code, onClose }: { code: string; onClose: () => void })
   return (
     <>
       <FormHeader leading={<Plate size="lg">{machine.code}</Plate>} title={machine.name} subtitle={machine.type} />
-      <FormBody>
+      <FormBody ground={tab !== "estado"}>
         <Segmented
           label="Sección de la ficha"
           value={tab}
@@ -67,7 +63,7 @@ function MachineDetail({ code, onClose }: { code: string; onClose: () => void })
             { value: "documentos", label: "Papeles", count: urgentes.length || undefined },
           ]}
         />
-        {tab === "documentos" ? <DocumentsTab machine={machine} /> : tab === "rendimiento" ? <Rendimiento machine={machine} /> : <Estado machine={machine} />}
+        {tab === "documentos" ? <DocumentsTab machine={machine} /> : tab === "rendimiento" ? <MachinePerformance machine={machine} /> : <Estado machine={machine} />}
       </FormBody>
     </>
   );
@@ -127,74 +123,6 @@ function Estado({ machine: m }: { machine: Machine }) {
           <FactList items={m.specs} />
         </div>
       ) : null}
-    </>
-  );
-}
-
-function Rendimiento({ machine: m }: { machine: Machine }) {
-  const invoices = useExcavalData((d) => d.invoices);
-  const expenses = useExcavalData((d) => d.expenses);
-  const records = useExcavalData((d) => d.maintenanceRecords.filter((r) => r.machineCode === m.code));
-  const fin = machineFinancialsFor(m.code, invoices, expenses);
-  const movements = machineMovements(m.code, invoices, expenses);
-
-  return (
-    <>
-      <PerHourBlock machine={m} />
-      <div>
-        <SectionLabel as="h3">Desde el inicio</SectionLabel>
-        <DetailFigure
-          className="mt-2"
-          label={fin.neta >= 0 ? "Facturó más de lo que gastó" : "Gastó más de lo que facturó"}
-          value={formatSigned(fin.neta)}
-          sub={fin.neta > 0 ? `De cada $ 100 que facturó, le quedaron $ ${fin.margen}` : undefined}
-        />
-        <FactList
-          items={[
-            { label: "Facturó", value: formatMoney(fin.ingresos) },
-            { label: "Gastó", value: formatMoney(fin.egresos) },
-          ]}
-        />
-      </div>
-      {records.length > 0 ? (
-        <div>
-          <SectionLabel as="h3">Mantenimientos</SectionLabel>
-          <ListGroup className="-mx-4 mt-1">
-            {records.map((r) => (
-              <ListRow
-                key={r.id}
-                title={
-                  <span className="flex flex-wrap items-center gap-2">
-                    {r.reason}
-                    {r.status === "EN_CURSO" ? <StatusBadge tone="maintenance">En curso</StatusBadge> : null}
-                  </span>
-                }
-                sub={`Desde el ${formatShortDate(r.startDate)}, ${r.estimatedDays} días estimados`}
-                amount={r.cost > 0 ? formatMoney(r.cost) : undefined}
-              />
-            ))}
-          </ListGroup>
-        </div>
-      ) : null}
-      <div>
-        <SectionLabel as="h3">Movimientos de la máquina</SectionLabel>
-        {movements.length === 0 ? (
-          <p className="mt-2 text-body text-text-2">Todavía no hay facturas ni gastos de esta máquina.</p>
-        ) : (
-          <ListGroup className="-mx-4 mt-1">
-            {movements.map((mv) => (
-              <ListRow
-                key={mv.id}
-                leading={<CategoryIcon kind={mv.icon} />}
-                title={mv.title}
-                sub={mv.sub}
-                amount={formatSigned(mv.kind === "income" ? mv.amount : -mv.amount)}
-                amountClassName={mv.kind === "income" ? "text-status-working-text" : undefined}
-              />
-            ))}
-          </ListGroup>
-        )}
-      </div>
     </>
   );
 }

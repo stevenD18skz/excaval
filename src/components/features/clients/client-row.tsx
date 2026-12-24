@@ -1,3 +1,4 @@
+import { InitialsTile } from "@/components/shared/item-card";
 import { ListRow } from "@/components/shared/list";
 import { formatMoney } from "@/lib/excaval/money";
 import type { Client } from "@/lib/excaval/types";
@@ -7,8 +8,9 @@ export function ClientRow({ client, debe, href }: { client: Client; debe: number
   return (
     <ListRow
       href={href}
+      leading={<InitialsTile name={client.name} />}
       title={client.name}
-      sub={[client.contact, client.phone].filter(Boolean).join(" · ") || "Sin contacto anotado"}
+      sub={client.contact || client.phone || "Sin contacto anotado"}
       amount={debe > 0 ? formatMoney(debe) : undefined}
       className="items-center"
     />

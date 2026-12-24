@@ -1,43 +1,34 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ChevronDown, ChevronRight, CircleCheck, ClipboardCheck, Wrench, XCircle } from "lucide-react";
+import { Calculator, ChartNoAxesColumn, ChevronRight, CircleCheck, ClipboardCheck, Users, Wrench, XCircle } from "lucide-react";
 import { Plate } from "@/components/shared/plate";
 import { CategoryIcon } from "@/components/shared/category-icon";
-import { SectionLabel } from "@/components/shared/section-label";
 import { ListGroup, ListRow } from "@/components/shared/list";
-import { Button } from "@/components/ui/button";
-import { BalanceChart } from "@/components/features/dashboard/balance-chart";
-import { MachineProfitChart } from "@/components/features/dashboard/machine-profit-chart";
-import { MonthCard } from "@/components/features/dashboard/month-card";
-import { ExpenseBreakdown } from "@/components/features/expenses/expense-breakdown";
+import { DivergingBars } from "@/components/shared/charts/bars";
+import { ChartCard } from "@/components/shared/charts/chart-card";
+import { DayChart } from "@/components/shared/charts/day-chart";
 import { PageShell } from "@/components/layout/page-shell";
-import { Sign } from "@/components/layout/sign";
+import { DebtPanel } from "@/components/layout/hero";
 import { machineStatusLabel } from "@/components/shared/status-badge";
 import { MACHINE_STATUS_ORDER, StatusIcon } from "@/components/features/machines/status-icon";
 import { AvisoItem } from "@/components/features/anotar/aviso-item";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { SetupCard } from "@/components/features/avisos/push-settings";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import {
-  computeMonth,
-  expenseBreakdown,
-  machineFinancials,
-  monthHistory,
-  porCobrar,
-  vencidas,
-} from "@/lib/excaval/aggregates";
+import { balanceLabel, computeMonth, machineFinancials, porCobrar, vencidas } from "@/lib/excaval/aggregates";
 import { topAvisos } from "@/lib/excaval/avisos";
-import { addDays, capitalize, daysBetween, formatShortDate, monthKey, monthName, today } from "@/lib/excaval/dates";
+import { addDays, capitalize, daysBetween, formatShortDate, monthKey, monthName, today, todayLabel } from "@/lib/excaval/dates";
+import { hourStats, periodRange } from "@/lib/excaval/rendimiento";
+import { daySeries } from "@/lib/excaval/resultados";
 import { useAvisos, useInvoiceViews } from "@/lib/excaval/use-views";
 import { EXPENSE_CAT_META } from "@/lib/excaval/types";
 import { formatMoney, formatSigned } from "@/lib/excaval/money";
 import { cn, plural } from "@/lib/utils";
 
 /**
- * Inicio (DISENO §10): el letrero dice cuánto te deben y cuánto debes; después,
- * qué atender hoy → cómo va el mes → dónde están las máquinas → gráficas.
+ * Inicio (DISENO §10): cuánto te deben y cuánto debes; después, qué atender
+ * hoy → cómo va el mes → cuánto deja cada máquina → dónde están.
  */
 export default function DashboardPage() {
   const me = useExcavalData((d) => d.me);
@@ -53,7 +44,6 @@ export default function DashboardPage() {
   const invoices = useInvoiceViews();
   const avisos = useAvisos();
   const { open } = usePanel();
-  const [graficas, setGraficas] = useState(false);
 
   const hoy = today();
   const mesKey = monthKey(hoy);
@@ -78,33 +68,39 @@ export default function DashboardPage() {
   const paradas = novedades.some((a) => a.tone === "danger");
   const enFilas = urgentes.length + novedades.length + avisos.filter((a) => a.group === "espera").length;
 
-  const teDebenRow = {
-    label: "Te deben",
-    value: formatMoney(porCobrar(invoices)),
-    sub: teDebenVencidas ? plural(teDebenVencidas, "factura vencida", "facturas vencidas") : "Nada vencido",
-    href: "/cobros",
-  };
-  const debesRow = {
-    label: "Debes",
-    value: formatMoney(debes),
-    sub: debesVencidos
-      ? plural(debesVencidos, "pago vencido", "pagos vencidos")
-      : debesSemana
-        ? `${plural(debesSemana, "pago", "pagos")} esta semana`
-        : "Nada vencido",
-    href: "/pagos",
-  };
-  const sign = contador ? (
-    <Sign
-      label={`Balance de ${monthName(mesKey)}`}
-      value={formatSigned(mes.balance)}
-      sub="Lo que entró menos lo que salió"
-      href="/resumen"
-      rows={[teDebenRow, debesRow]}
+  const cuentas = (
+    <DebtPanel
+      lines={[
+        {
+          label: "Te deben",
+          href: "/cobros",
+          total: porCobrar(invoices),
+          late: porCobrar(invoices.filter((i) => i.overdue)),
+          value: formatMoney(porCobrar(invoices)),
+          lateText: teDebenVencidas ? plural(teDebenVencidas, "factura vencida", "facturas vencidas") : "Nada vencido",
+          tone: "in",
+        },
+        {
+          label: "Debes",
+          href: "/pagos",
+          total: debes,
+          late: payables.filter((p) => p.dueOn < hoy).reduce((a, p) => a + p.remaining, 0),
+          value: formatMoney(debes),
+          lateText: debesVencidos
+            ? plural(debesVencidos, "pago vencido", "pagos vencidos")
+            : debesSemana
+              ? `${plural(debesSemana, "pago", "pagos")} esta semana`
+              : "Nada vencido",
+          tone: "out",
+        },
+      ]}
     />
-  ) : (
-    <Sign {...teDebenRow} rows={[debesRow]} />
   );
+  const rango = periodRange(mesKey, "mes");
+  const maquinasMes = machines
+    .map((m) => ({ m, s: hourStats(m.code, [], rawInvoices, expenses, rango.start, rango.end) }))
+    .filter((r) => r.s.ingresos > 0 || r.s.egresos > 0)
+    .sort((a, b) => b.s.neta - a.s.neta);
 
   // Máquinas con alerta: gastan más de lo que facturan, o llevan más días en taller de lo estimado.
   const alertas = machines.flatMap((m) => {
@@ -158,7 +154,7 @@ export default function DashboardPage() {
       {me.role === "owner" && porAprobar.length + reviews.length > 0 ? (
         <ListRow
           onClick={() => open({ kind: "aprobaciones" })}
-          leading={<IconBox icon={ClipboardCheck} className="bg-accent-500 text-ink" />}
+          leading={<IconBox icon={ClipboardCheck} className="bg-status-available-bg text-status-available-text" />}
           title={[
             porAprobar.length ? `${plural(porAprobar.length, "pago", "pagos")} por aprobar` : null,
             reviews.length ? `${porAprobar.length ? reviews.length : plural(reviews.length, "pago", "pagos")} por revisar` : null,
@@ -239,53 +235,46 @@ export default function DashboardPage() {
     </ListGroup>
   );
 
-  return (
-    <PageShell title="Inicio" sign={sign}>
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          {pendientes}
-          <div className="lg:hidden">
-            <MonthCard mes={mes} />
-          </div>
-          {flota}
-          {alertas.length > 0 ? (
-            <ListGroup title="Máquinas con alerta">
-              {alertas.map((a) => (
-                <ListRow
-                  key={`${a.code}-${a.reason}`}
-                  href={`/maquinas?maquina=${a.code}${a.tab}`}
-                  leading={<Plate className="mt-0.5">{a.code}</Plate>}
-                  title={a.name}
-                  note={a.reason}
-                  noteTone="danger"
-                />
-              ))}
-            </ListGroup>
-          ) : null}
-          <SetupCard />
-        </div>
+  const verMas = (href: string, label: string, texto = "Ver más") => (
+    <Link
+      href={href}
+      aria-label={label}
+      className="-my-2 -mr-2 flex min-h-12 shrink-0 items-center gap-0.5 rounded-md px-2 text-meta font-semibold text-ink transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
+    >
+      {texto} <ChevronRight aria-hidden className="h-5 w-5" />
+    </Link>
+  );
 
-        <div className="flex min-w-0 flex-col gap-6">
-          <div className="hidden lg:block">
-            <MonthCard mes={mes} />
-          </div>
-          {contador ? null : (
-            <Button type="button" variant="outline" className="w-full lg:hidden" aria-expanded={graficas} onClick={() => setGraficas((v) => !v)}>
-              {graficas ? "Ocultar gráficas" : "Ver gráficas y últimos movimientos"}
-              <ChevronDown aria-hidden className={cn("transition-transform duration-150", graficas && "rotate-180")} />
-            </Button>
-          )}
-          <div className={cn("flex flex-col gap-6", !graficas && !contador && "hidden lg:flex")}>
-            <div className="rounded-lg bg-paper p-4">
-              <BalanceChart months={monthHistory(hoy, 6, payments, expenses)} height={150} />
-            </div>
-            <div className="rounded-lg bg-paper p-4">
-              <SectionLabel>A dónde se fue la plata en {monthName(mesKey)}</SectionLabel>
-              <ExpenseBreakdown items={expenseBreakdown(mes.expenses)} className="mt-3" />
-            </div>
-            <div className="rounded-lg bg-paper p-4">
-              <MachineProfitChart data={machineFin} />
-            </div>
+  return (
+    <PageShell title="Inicio" subtitle={todayLabel(hoy)}>
+      {cuentas}
+      <nav aria-label="Otras pantallas" className={cn("grid gap-2 lg:hidden", contador ? "grid-cols-2" : "grid-cols-3")}>
+        {ATAJOS.filter((a) => !contador || !a.writeOnly).map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-18 flex-col items-center justify-center gap-1.5 rounded-lg bg-paper px-2 py-3 text-meta font-medium text-ink shadow-card transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
+          >
+            <Icon aria-hidden className="h-6 w-6 text-text-2" strokeWidth={1.8} />
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          {pendientes}
+          <ChartCard className="order-1 lg:order-none" title={`Cómo va ${monthName(mesKey)}`} action={verMas("/resumen", "Ver más: resultados del mes")}>
+            {mes.entro === 0 && mes.salio === 0 ? (
+              <p className="text-body text-text-2">Todavía no hay movimientos este mes.</p>
+            ) : (
+              <>
+                <p className="tabular text-title font-semibold tracking-[-.02em] text-ink">{formatSigned(mes.balance)}</p>
+                <p className="mb-4 text-meta text-text-3">{balanceLabel(mes)}. No es el saldo del banco.</p>
+                <DayChart series={daySeries(mesKey, hoy, payments, expenses)} />
+              </>
+            )}
+          </ChartCard>
+          <div className="order-5 lg:order-none">
             <ListGroup title="Últimos movimientos">
               {movements.map((m) => (
                 <ListRow
@@ -301,18 +290,59 @@ export default function DashboardPage() {
               ))}
               {movements.length === 0 ? <ListRow title="Todavía no hay movimientos" sub={`${capitalize(monthName(mesKey))} empieza en blanco.`} /> : null}
             </ListGroup>
-            <Link
-              href="/resumen"
-              className="flex min-h-12 items-center justify-center gap-1 text-body font-semibold text-ink underline underline-offset-4"
+          </div>
+        </div>
+
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          {maquinasMes.length > 0 ? (
+            <ChartCard
+              className="order-2 lg:order-none"
+              title={`Qué dejó cada máquina en ${monthName(mesKey)}`}
+              action={verMas("/resumen?ver=maquinas", "Ver más: resultados de las máquinas")}
             >
-              Ver el resumen del mes <ChevronRight aria-hidden className="h-5 w-5" />
-            </Link>
+              <DivergingBars
+                items={maquinasMes.map(({ m, s }) => ({
+                  key: m.code,
+                  href: `/maquinas?maquina=${m.code}&mtab=rendimiento`,
+                  leading: <Plate>{m.code}</Plate>,
+                  title: m.name,
+                  amount: s.neta,
+                  value: formatSigned(s.neta),
+                }))}
+              />
+            </ChartCard>
+          ) : null}
+          <div className="order-3 lg:order-none">{flota}</div>
+          {alertas.length > 0 ? (
+            <div className="order-4 lg:order-none">
+              <ListGroup title="Máquinas con alerta">
+                {alertas.map((a) => (
+                  <ListRow
+                    key={`${a.code}-${a.reason}`}
+                    href={`/maquinas?maquina=${a.code}${a.tab}`}
+                    leading={<Plate className="mt-0.5">{a.code}</Plate>}
+                    title={a.name}
+                    note={a.reason}
+                    noteTone="danger"
+                  />
+                ))}
+              </ListGroup>
+            </div>
+          ) : null}
+          <div className="order-6 empty:hidden lg:order-none">
+            <SetupCard />
           </div>
         </div>
       </div>
     </PageShell>
   );
 }
+
+const ATAJOS = [
+  { href: "/resumen", label: "Resultados", icon: ChartNoAxesColumn, writeOnly: false },
+  { href: "/clientes", label: "Clientes", icon: Users, writeOnly: false },
+  { href: "/presupuesto", label: "Cotizar", icon: Calculator, writeOnly: true },
+] as const;
 
 function IconBox({ icon: Icon, className }: { icon: typeof CircleCheck; className: string }) {
   return (

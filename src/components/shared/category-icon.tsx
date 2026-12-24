@@ -49,7 +49,7 @@ export function CategoryIcon({ kind, size = "md", className }: CategoryIconProps
         size === "lg" ? "h-12 w-12" : "h-11 w-11",
         kind === "income"
           ? "bg-status-working-bg text-status-working-text"
-          : "bg-surface text-ink",
+          : "bg-surface text-text-2",
         className
       )}
     >

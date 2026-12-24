@@ -7,10 +7,10 @@ export const metadata: Metadata = { title: "Página no encontrada · EXCAVAL" };
 /** Enlace viejo o mal escrito: se dice en palabras y se ofrece por dónde seguir. */
 export default function NotFound() {
   return (
-    <main className="flex min-h-full flex-1 items-center justify-center bg-accent-500 p-4">
-      <div className="flex w-full max-w-md flex-col gap-3 rounded-lg border-[3px] border-ink p-5 text-ink">
-        <h1 className="text-title font-extrabold">Esta página no existe</h1>
-        <p className="text-body font-semibold">El enlace está mal escrito o ya cambió.</p>
+    <main className="flex min-h-full flex-1 items-center justify-center bg-surface p-4">
+      <div className="flex w-full max-w-md flex-col gap-3 rounded-lg bg-paper p-6 text-ink shadow-card">
+        <h1 className="text-title font-bold tracking-[-.02em]">Esta página no existe</h1>
+        <p className="text-body text-text-2">El enlace está mal escrito o ya cambió.</p>
         <Button render={<Link href="/dashboard" />} nativeButton={false} size="lg" className="mt-2">
           Ir a la administración
         </Button>

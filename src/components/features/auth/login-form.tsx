@@ -69,7 +69,7 @@ export function LoginForm({ next }: LoginFormProps) {
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="email"
-            className="text-body font-bold text-ink"
+            className="text-body font-semibold text-ink"
           >
             Correo
           </label>
@@ -88,7 +88,7 @@ export function LoginForm({ next }: LoginFormProps) {
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="password"
-            className="text-body font-bold text-ink"
+            className="text-body font-semibold text-ink"
           >
             Contraseña
           </label>

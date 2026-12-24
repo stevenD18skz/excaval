@@ -75,7 +75,7 @@ function Body({ payable, onDone }: { payable: Payable; onDone: () => void }) {
             {payable.concept} · {EXPENSE_CAT_META[payable.cat].label}
           </p>
           <p className="mt-2 text-meta font-semibold text-text-2">Falta por pagar</p>
-          <p className="tabular font-heading text-figure font-bold text-ink">{formatMoney(saldo)}</p>
+          <p className="tabular font-heading text-figure font-semibold text-ink">{formatMoney(saldo)}</p>
           {payable.paid > 0 ? (
             <p className="text-meta text-text-2">
               Pagado {formatMoney(payable.paid)} de {formatMoney(payable.amount)}

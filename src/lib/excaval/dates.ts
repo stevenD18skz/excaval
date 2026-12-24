@@ -144,6 +144,18 @@ export function dueLabel(dueOn: ISODate, todayIso: ISODate): string {
   return `Vence el ${formatShortDate(dueOn)}`;
 }
 
+/** Lo mismo en corto, para una etiqueta: "Venció hace 9 días" · "Vence en 3 días" · "Vence 15 ene". */
+export function dueShort(dueOn: ISODate, todayIso: ISODate): string {
+  const diff = daysBetween(todayIso, dueOn);
+  if (diff > 7) return `Vence ${formatShortDate(dueOn)}`;
+  return diff > 1 ? `Vence en ${diff} días` : dueLabel(dueOn, todayIso);
+}
+
+/** `Miércoles 23 de diciembre` */
+export function todayLabel(iso: ISODate): string {
+  return capitalize(`${weekday(iso)} ${Number(iso.slice(8, 10))} de ${monthName(monthKey(iso))}`);
+}
+
 // ---------- Quincenas (nómina) ----------
 
 /** `2026-12-Q1` (días 1–15) o `2026-12-Q2` (16–fin de mes). */

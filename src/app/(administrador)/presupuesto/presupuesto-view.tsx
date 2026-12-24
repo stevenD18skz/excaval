@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { Loader2, MessageCircle } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
-import { Sign } from "@/components/layout/sign";
+import { Hero } from "@/components/layout/hero";
 import { Field, MoneyInput, useSubmit } from "@/components/features/forms/form-kit";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CollapsibleGroup, ListGroup, ListRow } from "@/components/shared/list";
@@ -18,7 +18,7 @@ import type { Machine } from "@/lib/excaval/types";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
 
-/** Cotizar: elige la máquina, escribe las horas y el letrero muestra el valor. No crea ningún cobro. */
+/** Cotizar: elige la máquina, escribe las horas y el panel muestra el valor. No crea ningún cobro. */
 export function PresupuestoView() {
   const { params, href, set } = useUrlParams("/presupuesto");
   const machines = useExcavalData((d) => d.machines);
@@ -79,24 +79,19 @@ function Calculadora({ machine, historial, onChange }: { machine: Machine; histo
   const total = hours * rate;
 
   return (
-    <PageShell
-      title="Cotizar"
-      back={VOLVER}
-      sign={
-        <div aria-live="polite">
-          <Sign
-            label="Valor de la cotización"
-            value={formatMoney(total)}
-            sub={hours > 0 ? `${hours} horas a ${formatMoney(rate)} la hora` : "Escribe las horas para calcular"}
-          />
-        </div>
-      }
-    >
+    <PageShell title="Cotizar" back={VOLVER}>
+      <div aria-live="polite">
+        <Hero
+          label="Valor de la cotización"
+          value={formatMoney(total)}
+          sub={hours > 0 ? `${hours} horas a ${formatMoney(rate)} la hora` : "Escribe las horas para calcular"}
+        />
+      </div>
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
-        <section className="flex flex-col gap-5 rounded-lg bg-paper p-4 lg:p-5">
+        <section className="flex flex-col gap-5 rounded-lg bg-paper p-4 shadow-card lg:p-5">
           <div className="flex items-center gap-3">
             <Plate size="lg">{machine.code}</Plate>
-            <h2 className="min-w-0 flex-1 text-body leading-snug font-bold text-ink">{machine.name}</h2>
+            <h2 className="min-w-0 flex-1 text-body leading-snug font-semibold text-ink">{machine.name}</h2>
             <Button type="button" variant="outline" onClick={onChange}>
               Cambiar
             </Button>
@@ -107,7 +102,7 @@ function Calculadora({ machine, historial, onChange }: { machine: Machine; histo
               inputMode="numeric"
               value={hoursText}
               onChange={(e) => setHoursText(e.target.value.replace(/\D/g, "").slice(0, 5))}
-              className="tabular h-14 text-figure font-bold"
+              className="tabular h-14 text-figure font-semibold"
             />
           </Field>
           <Field label="Precio por hora" htmlFor={`${uid}-precio`} error={tried && rate <= 0 ? "Escribe el precio por hora." : null}>
