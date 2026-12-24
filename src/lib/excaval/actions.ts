@@ -159,7 +159,8 @@ function assertAmount(value: unknown): number {
 }
 
 async function machineIdByCode(supabase: Supabase, code: string): Promise<string> {
-  const { data } = await supabase.from("machines").select("id").eq("code", code).maybeSingle();
+  const { data, error } = await supabase.from("machines").select("id").eq("code", code).maybeSingle();
+  if (error) throw error;
   if (!data) throw new ActionError("No encontramos esa máquina.");
   return data.id;
 }

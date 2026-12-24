@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { AlertTriangle, Check, Loader2 } from "lucide-react";
+import { AlertTriangle, Check, Loader2, X } from "lucide-react";
 
 /**
  * Toast negro/amarillo del sistema, con Deshacer opcional. Con Deshacer dura 8 s:
@@ -46,7 +46,10 @@ export function showSavingToast(id: string | number, message = "Guardando…") {
   );
 }
 
-/** No se pudo guardar: el motivo y "Reintentar". No se cierra solo: hay que verlo. */
+/**
+ * No se pudo guardar: el motivo y "Reintentar". No se cierra solo: hay que verlo. Se puede
+ * cerrar: en el celular tapa "Guardar", y "Reintentar" manda lo de antes, no lo corregido.
+ */
 export function showErrorToast(id: string | number, message: string, onRetry?: () => void) {
   toast.custom(
     (toastId) => (
@@ -56,16 +59,26 @@ export function showErrorToast(id: string | number, message: string, onRetry?: (
           <strong className="font-semibold">No se pudo guardar.</strong> {message}
         </span>
         {onRetry ? (
-          <button
-            type="button"
-            onClick={() => {
-              toast.dismiss(toastId);
-              onRetry();
-            }}
-            className="min-h-12 shrink-0 rounded-md bg-paper px-4 text-meta font-semibold text-ink"
-          >
-            Reintentar
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(toastId);
+                onRetry();
+              }}
+              className="min-h-12 shrink-0 rounded-md bg-paper px-4 text-meta font-semibold text-ink"
+            >
+              Reintentar
+            </button>
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              onClick={() => toast.dismiss(toastId)}
+              className="-mr-1 flex h-12 w-12 shrink-0 items-center justify-center text-text-on-dark"
+            >
+              <X className="h-5 w-5" strokeWidth={2.2} aria-hidden />
+            </button>
+          </>
         ) : (
           <button
             type="button"

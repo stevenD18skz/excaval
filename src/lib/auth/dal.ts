@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import type { Enums } from "@/lib/supabase/database.types";
 
@@ -18,22 +19,33 @@ export interface Member {
  * Usuario conectado y su rol en la empresa, o null. `getClaims` valida la firma
  * del token; la membresía se lee con RLS (solo ve la suya).
  * `cache` la memoiza dentro de un mismo render.
+ * Si no hubo conexión, lanza un error (pantalla "Intentar de nuevo"): no es lo
+ * mismo que no tener sesión o no tener acceso.
  */
 export const getMember = cache(async (): Promise<Member | null | "sin-empresa"> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
+  const { data, error: authError } = await supabase.auth.getClaims();
+  if (isAuthRetryableFetchError(authError)) throw authError;
   const claims = data?.claims;
   if (!claims?.sub) return null;
 
-  const { data: membership } = await supabase
-    .from("memberships")
-    .select("org_id, role, display_name")
-    .eq("user_id", claims.sub)
-    .eq("active", true)
-    .order("created_at")
-    .limit(1)
-    .maybeSingle();
-
+  const leer = () =>
+    supabase
+      .from("memberships")
+      .select("org_id, role, display_name")
+      .eq("user_id", claims.sub)
+      .eq("active", true)
+      .order("created_at")
+      .limit(1)
+      .maybeSingle();
+  let { data: membership, error } = await leer();
+  if (error) {
+    // Recién iniciada la sesión, la base puede rechazarla por una fracción de segundo
+    // ("JWT issued at future": sus relojes no van iguales). Un momento después ya entra.
+    await new Promise((r) => setTimeout(r, 1000));
+    ({ data: membership, error } = await leer());
+  }
+  if (error) throw new Error(`No se pudo leer el acceso: ${error.message}`);
   if (!membership) return "sin-empresa";
   return {
     userId: claims.sub,

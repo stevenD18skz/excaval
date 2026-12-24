@@ -7,6 +7,8 @@ import { deletePushSubscription, pushPublicKey, savePushSubscription } from "./a
  * Chrome soporta Web Push sin instalar la app, pero instalada se abre como app.
  */
 
+const AVISOS_AL_SALIR = "excaval-avisos-al-salir";
+
 export type PushState = "no-soportado" | "bloqueado" | "activo" | "inactivo";
 
 export function pushSupported(): boolean {
@@ -56,17 +58,35 @@ export async function enablePush(): Promise<string | null> {
     userAgent: navigator.userAgent,
   }).catch(() => null);
   if (!saved?.ok) return saved && !saved.ok ? saved.error : "Sin conexión. Intenta de nuevo.";
+  localStorage.removeItem(AVISOS_AL_SALIR);
   return null;
 }
 
 export async function disablePush(): Promise<void> {
   if (!pushSupported()) return;
-  const reg = await registration();
-  const sub = await reg.pushManager.getSubscription();
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  const sub = await reg?.pushManager.getSubscription();
   if (sub) {
     await deletePushSubscription(sub.endpoint).catch(() => null);
     await sub.unsubscribe();
   }
+}
+
+/**
+ * Al cerrar sesión: este celular deja de recibir los avisos de plata de quien sale
+ * (D-054). Queda anotado para ofrecer activarlos otra vez cuando alguien entre.
+ */
+export async function disablePushOnLogout(): Promise<void> {
+  if (!pushSupported()) return;
+  const reg = await navigator.serviceWorker.getRegistration("/");
+  if (!(await reg?.pushManager.getSubscription())) return;
+  await disablePush();
+  localStorage.setItem(AVISOS_AL_SALIR, "1");
+}
+
+/** ¿Los avisos estaban activos y se apagaron por cerrar sesión? */
+export function pushOffByLogout(): boolean {
+  return localStorage.getItem(AVISOS_AL_SALIR) === "1";
 }
 
 /** ¿Se abrió como app instalada (pantalla de inicio)? */

@@ -47,7 +47,7 @@ import { payrollPeriodLabel, type PayrollPeriod } from "./dates";
 import { formatMoney } from "./money";
 import { formatShortDate } from "./dates";
 import { FREQUENCY_LABEL, type MachineStatus, type Payable, type ReviewItem } from "./types";
-import { newRequestId, perform } from "./use-actions";
+import { perform, requestIdFor } from "./use-actions";
 
 export type {
   NewExpenseInput,
@@ -106,9 +106,10 @@ export function useExcavalActions() {
       /** "Ya pagó todo". */
       markInvoicePaid(invoiceId: string, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = `pagar:${invoiceId}`;
+        const requestId = requestIdFor(key, null);
         return perform({
-          key: `pagar:${invoiceId}`,
+          key,
           call: () => settleInvoiceInFull(invoiceId, requestId),
           onSuccess: ({ paymentId, amount }, id) => {
             showActionToast(
@@ -123,9 +124,10 @@ export function useExcavalActions() {
 
       addExpense(input: NewExpenseInput, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = "gasto";
+        const requestId = requestIdFor(key, input);
         return perform({
-          key: "gasto",
+          key,
           call: () => createExpense(input, requestId),
           onSuccess: ({ expenseId, amount }, id) => {
             onDone?.();
@@ -143,10 +145,11 @@ export function useExcavalActions() {
 
       payPayroll(workerId: string, period: PayrollPeriod) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = `nomina:${workerId}:${period}`;
+        const requestId = requestIdFor(key, null);
         const entry = payroll.find((p) => p.id === workerId);
         return perform({
-          key: `nomina:${workerId}:${period}`,
+          key,
           call: () => payPayroll(workerId, period, requestId),
           onSuccess: ({ expenseId }, id) =>
             showActionToast(
@@ -191,9 +194,10 @@ export function useExcavalActions() {
 
       startMaintenance(input: NewMaintenanceInput, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = `taller:${input.machineCode}`;
+        const requestId = requestIdFor(key, input);
         return perform({
-          key: `taller:${input.machineCode}`,
+          key,
           call: () => startMaintenance(input, requestId),
           onSuccess: (_, id) => {
             onDone?.();
@@ -228,9 +232,10 @@ export function useExcavalActions() {
         onDone?: () => void
       ) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = `cobro:${invoiceId}`;
+        const requestId = requestIdFor(key, { amount, details });
         return perform({
-          key: `cobro:${invoiceId}`,
+          key,
           call: () => recordInvoicePayment(invoiceId, amount, details, requestId),
           onSuccess: ({ paymentId }, id) => {
             onDone?.();
@@ -247,9 +252,10 @@ export function useExcavalActions() {
 
       createInvoice(input: NewInvoiceInput, clientName: string, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = "factura";
+        const requestId = requestIdFor(key, input);
         return perform({
-          key: "factura",
+          key,
           call: () => createInvoice(input, requestId),
           onSuccess: ({ invoiceId }, id) => {
             onDone?.();
@@ -264,9 +270,10 @@ export function useExcavalActions() {
 
       createPayable(input: NewPayableInput, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = "por-pagar";
+        const requestId = requestIdFor(key, input);
         return perform({
-          key: "por-pagar",
+          key,
           call: () => createPayable(input, requestId),
           onSuccess: (_, id) => {
             onDone?.();
@@ -286,9 +293,10 @@ export function useExcavalActions() {
       /** "Ya pagué": total o parcial, con comprobante. */
       payPayable(payable: Payable, amount: number, details: PaymentDetails, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = `pagar-cuenta:${payable.id}`;
+        const requestId = requestIdFor(key, { amount, details });
         return perform({
-          key: `pagar-cuenta:${payable.id}`,
+          key,
           call: () => payPayable(payable.id, amount, details, requestId),
           onSuccess: ({ paymentId }, id) => {
             onDone?.();
@@ -362,9 +370,10 @@ export function useExcavalActions() {
 
       payPayrollAll(period: PayrollPeriod, missing: number, total: number, onDone?: () => void) {
         if (denied()) return Promise.resolve(false);
-        const requestId = newRequestId();
+        const key = `nomina-todos:${period}`;
+        const requestId = requestIdFor(key, null);
         return perform({
-          key: `nomina-todos:${period}`,
+          key,
           call: () => payPayrollAll(period, requestId),
           onSuccess: ({ count }, id) => {
             onDone?.();

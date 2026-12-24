@@ -6,6 +6,17 @@ import { attachSupport, type ActionResult, type PendingSupport } from "./actions
 
 const SIN_CONEXION = "Sin conexión. Revisa la señal y vuelve a intentar.";
 
+/**
+ * Id de cada envío que todavía no se sabe si quedó guardado. Si se cae la señal
+ * justo al responder, la persona vuelve a tocar "Guardar" con los mismos datos:
+ * al repetir el id, la base reconoce el envío y no lo anota dos veces (D-054).
+ */
+const pendingIds = new Map<string, { id: string; at: number }>();
+const REINTENTO_MS = 10 * 60_000;
+const forgetId = (key: string) => {
+  for (const k of pendingIds.keys()) if (k.startsWith(`${key}\n`)) pendingIds.delete(k);
+};
+
 /** Acciones en curso, por clave (p. ej. "pagar:<factura>"): un doble toque no envía dos veces. */
 const inFlight = new Set<string>();
 
@@ -52,6 +63,7 @@ export async function perform<T>({
   }
 
   if (result.ok) {
+    forgetId(key);
     if (onSuccess) onSuccess(result.data, toastId);
     else toast.dismiss(toastId);
     const pending = (result.data as { pendingSupport?: PendingSupport | null } | null)?.pendingSupport;
@@ -72,8 +84,13 @@ export async function perform<T>({
   return false;
 }
 
-/** Un id por intento del usuario (se reutiliza si reintenta). */
-export function newRequestId(): string {
-  return crypto.randomUUID();
+/** El id de un envío: `key` es la misma de `perform`; `content`, lo que se va a guardar. */
+export function requestIdFor(key: string, content: unknown): string {
+  const k = `${key}\n${JSON.stringify(content)}`;
+  const known = pendingIds.get(k);
+  if (known && Date.now() - known.at < REINTENTO_MS) return known.id;
+  const id = crypto.randomUUID();
+  pendingIds.set(k, { id, at: Date.now() });
+  return id;
 }
 

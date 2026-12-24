@@ -31,5 +31,6 @@ export async function signInWithPassword(email: string, password: string): Promi
 
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  // Solo este celular: la sesión de los demás equipos sigue abierta.
+  await supabase.auth.signOut({ scope: "local" });
 }

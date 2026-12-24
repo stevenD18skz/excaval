@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom";
 import { LogOut } from "lucide-react";
 import { logout } from "@/lib/auth/actions";
+import { disablePushOnLogout } from "@/lib/excaval/push";
 
 function Boton() {
   const { pending } = useFormStatus();
@@ -18,9 +19,15 @@ function Boton() {
   );
 }
 
+async function salir() {
+  // Con la sesión todavía abierta: después ya no se puede quitar la suscripción.
+  await disablePushOnLogout().catch(() => null);
+  await logout();
+}
+
 export function LogoutButton({ className }: { className?: string }) {
   return (
-    <form action={logout} className={className}>
+    <form action={salir} className={className}>
       <Boton />
     </form>
   );

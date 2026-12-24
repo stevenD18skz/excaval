@@ -1,6 +1,7 @@
 import { zipSync, strToU8 } from "fflate";
 import { getMember } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAll, fetchByIds } from "@/lib/supabase/fetch-all";
 import type { Tables } from "@/lib/supabase/database.types";
 import { EXPENSE_CAT_META, METHOD_LABEL, type ExpenseCat, type PaymentMethod } from "@/lib/excaval/types";
 
@@ -8,10 +9,12 @@ import { EXPENSE_CAT_META, METHOD_LABEL, type ExpenseCat, type PaymentMethod } f
  * Exportar el mes (agy Fase 4 §3): Excel (CSV con BOM, separador ";", que Excel
  * en español abre bien) o ZIP con las fotos y PDF de soporte. Todo se lee con la
  * sesión de quien descarga (RLS): nadie baja datos de otra empresa.
+ * Lo anulado no sale, igual que en la pantalla: así =SUMA() da el mismo balance.
+ * Si algo no se pudo leer, no se entrega un archivo incompleto.
  */
 
 type Settlement = Tables<"settlements">;
-type Obligation = Tables<"obligations">;
+type Supabase = Awaited<ReturnType<typeof createClient>>;
 
 const SAFE = /[\\/:*?"<>|\s]+/g;
 const safe = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(SAFE, "-").replace(/-+/g, "-").slice(0, 60);
@@ -23,6 +26,52 @@ function cell(value: string | number | null | undefined): string {
   let text = value.replace(/\r?\n/g, " ");
   if (/^[=+\-@]/.test(text)) text = `'${text}`;
   return /[;"]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+async function readMonth(supabase: Supabase, desde: string, hasta: string) {
+  const all = await fetchAll<Settlement>((a, b) =>
+    supabase
+      .from("settlements")
+      .select("*")
+      .gte("occurred_on", desde)
+      .lt("occurred_on", hasta)
+      .order("occurred_on")
+      .order("created_at")
+      .order("id")
+      .range(a, b)
+  );
+  const obligations = await fetchByIds<Tables<"obligations">>([...new Set(all.map((s) => s.obligation_id))], (ids, a, b) =>
+    supabase.from("obligations").select("*").in("id", ids).is("voided_at", null).order("id").range(a, b)
+  );
+  const vigentes = new Set(obligations.map((o) => o.id));
+  const settlements = all.filter((s) => vigentes.has(s.obligation_id));
+
+  type Attachment = Pick<Tables<"attachments">, "id" | "obligation_id" | "settlement_id" | "object_key" | "mime_type">;
+  const attachmentsBy = (column: "obligation_id" | "settlement_id", of: string[]) =>
+    fetchByIds<Attachment>(of, (ids, a, b) =>
+      supabase
+        .from("attachments")
+        .select("id, obligation_id, settlement_id, object_key, mime_type")
+        .in(column, ids)
+        .order("id")
+        .range(a, b)
+    );
+  const [parties, machines, members, byObligation, bySettlement] = await Promise.all([
+    fetchAll<Pick<Tables<"parties">, "id" | "name" | "tax_id">>((a, b) =>
+      supabase.from("parties").select("id, name, tax_id").order("id").range(a, b)
+    ),
+    fetchAll<Pick<Tables<"machines">, "id" | "code">>((a, b) =>
+      supabase.from("machines").select("id, code").order("id").range(a, b)
+    ),
+    fetchAll<Pick<Tables<"memberships">, "user_id" | "display_name" | "role">>((a, b) =>
+      supabase.from("memberships").select("user_id, display_name, role").order("user_id").range(a, b)
+    ),
+    attachmentsBy("obligation_id", obligations.map((o) => o.id)),
+    attachmentsBy("settlement_id", settlements.map((s) => s.id)),
+  ]);
+  // Un archivo puede colgar de la cuenta y del pago a la vez: una sola vez.
+  const attachments = [...new Map([...byObligation, ...bySettlement].map((a) => [a.id, a])).values()];
+  return { settlements, obligations, parties, machines, members, attachments };
 }
 
 export async function GET(request: Request) {
@@ -40,44 +89,28 @@ export async function GET(request: Request) {
   const [y, m] = mes.split("-").map(Number);
   const hasta = new Date(Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1)).toISOString().slice(0, 10);
 
-  const { data: settlements, error } = await supabase
-    .from("settlements")
-    .select("*")
-    .gte("occurred_on", desde)
-    .lt("occurred_on", hasta)
-    .order("occurred_on")
-    .order("created_at");
-  if (error) return new Response("No se pudo generar el archivo. Intenta de nuevo.", { status: 500 });
+  let loaded: Awaited<ReturnType<typeof readMonth>>;
+  try {
+    loaded = await readMonth(supabase, desde, hasta);
+  } catch (err) {
+    console.error("[excaval] exportar falló", err);
+    return new Response("No se pudo generar el archivo. Intenta de nuevo.", { status: 500 });
+  }
+  const { settlements, obligations, parties, machines, members, attachments } = loaded;
 
-  const obligationIds = [...new Set((settlements ?? []).map((s) => s.obligation_id))];
-  const [{ data: obligations }, { data: parties }, { data: machines }, { data: members }, { data: attachments }] =
-    await Promise.all([
-      obligationIds.length
-        ? supabase.from("obligations").select("*").in("id", obligationIds)
-        : Promise.resolve({ data: [] as Obligation[] }),
-      supabase.from("parties").select("id, name, tax_id"),
-      supabase.from("machines").select("id, code"),
-      supabase.from("memberships").select("user_id, display_name, role"),
-      obligationIds.length
-        ? supabase.from("attachments").select("id, obligation_id, settlement_id, object_key, mime_type").or(
-            `obligation_id.in.(${obligationIds.join(",")}),settlement_id.in.(${(settlements ?? []).map((s) => s.id).join(",") || "00000000-0000-0000-0000-000000000000"})`
-          )
-        : Promise.resolve({ data: [] }),
-    ]);
-
-  const obById = new Map((obligations ?? []).map((o) => [o.id, o]));
-  const partyById = new Map((parties ?? []).map((p) => [p.id, p]));
-  const codeById = new Map((machines ?? []).map((mq) => [mq.id, mq.code]));
-  const memberById = new Map((members ?? []).map((mb) => [mb.user_id, mb]));
-  const settlementObligation = new Map((settlements ?? []).map((s) => [s.id, s.obligation_id]));
+  const obById = new Map(obligations.map((o) => [o.id, o]));
+  const partyById = new Map(parties.map((p) => [p.id, p]));
+  const codeById = new Map(machines.map((mq) => [mq.id, mq.code]));
+  const memberById = new Map(members.map((mb) => [mb.user_id, mb]));
+  const settlementObligation = new Map(settlements.map((s) => [s.id, s.obligation_id]));
 
   // Nombre de cada soporte dentro del ZIP (también va en la columna del Excel).
   const filesByObligation = new Map<string, { key: string; path: string }[]>();
-  for (const a of attachments ?? []) {
+  for (const a of attachments) {
     const obId = a.obligation_id ?? (a.settlement_id ? settlementObligation.get(a.settlement_id) : undefined);
     const ob = obId ? obById.get(obId) : undefined;
     if (!ob) continue;
-    const firstPay = (settlements ?? []).find((s) => s.obligation_id === ob.id);
+    const firstPay = settlements.find((s) => s.obligation_id === ob.id);
     const day = firstPay?.occurred_on ?? ob.issued_on;
     const ext = a.mime_type === "application/pdf" ? "pdf" : "jpg";
     const party = ob.party_id ? partyById.get(ob.party_id)?.name : undefined;
@@ -135,7 +168,7 @@ export async function GET(request: Request) {
     "Archivo soporte",
     "Nota",
   ];
-  const rows = (settlements ?? []).flatMap((s: Settlement) => {
+  const rows = settlements.flatMap((s: Settlement) => {
     const ob = obById.get(s.obligation_id);
     if (!ob) return [];
     const entrada = ob.direction === "receivable";

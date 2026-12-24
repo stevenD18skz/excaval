@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { showActionToast, showErrorToast } from "@/components/layout/action-toast";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { disablePush, enablePush, isInstalled, pushState, type PushState } from "@/lib/excaval/push";
+import { disablePush, enablePush, isInstalled, pushOffByLogout, pushState, type PushState } from "@/lib/excaval/push";
 import { sendTestPush } from "@/lib/excaval/actions";
 
 /**
@@ -150,7 +150,9 @@ export function SetupCard() {
     );
   }
 
-  if (role === "accountant" || role === "operator" || state !== "inactivo" || Notification.permission !== "default") return null;
+  if (role === "accountant" || role === "operator" || state !== "inactivo") return null;
+  // Con permiso dado y avisos apagados, la persona los apagó a propósito… o cerró sesión.
+  if (Notification.permission !== "default" && !pushOffByLogout()) return null;
   if (dismissedRecently("excaval-avisos-ahora-no")) return null;
 
   return (
