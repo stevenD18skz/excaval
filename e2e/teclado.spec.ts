@@ -38,7 +38,7 @@ const HOJAS: [nombre: string, ruta: string, abre: (page: Page) => ReturnType<Pag
   ["Aprobaciones", "/dashboard", (p) => p.getByRole("button", { name: /pagos? por aprobar/ })],
   ["Ficha de factura", "/cobros", (p) => p.locator("main li a")],
   ["Ya pagué", "/pagos", (p) => p.getByRole("button", { name: "Ya pagué" })],
-  ["Pagar la quincena", "/pagos?tab=nomina", (p) => p.getByRole("button", { name: /Pagar la quincena/ })],
+  ["Pagar la quincena", "/pagos?tab=nomina", (p) => p.getByRole("button", { name: /Pagar (la quincena|a los)/ })],
   ["Ficha de gasto", "/pagos?tab=gastos", (p) => p.locator("main li button")],
   ["Ficha de máquina", "/maquinas", (p) => p.getByRole("link", { name: /VQ-01/ })],
   ["Ficha de cliente", "/clientes", (p) => p.locator("main li a")],

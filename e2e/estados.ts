@@ -100,8 +100,8 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     {
       nombre: "pagar la quincena, confirmar",
       ruta: "/pagos?tab=nomina",
-      necesita: 'main button:text-matches("^Pagar la quincena")',
-      pasos: [toca(/^Pagar la quincena/)],
+      necesita: 'main button:text-matches("^Pagar (la quincena|a los)")',
+      pasos: [toca(/^Pagar (la quincena|a los)/)],
     },
     { nombre: "ficha de gasto", ruta: "/pagos?tab=gastos", necesita: FILA_BOTON, pasos: [primero(FILA_BOTON)] },
     { nombre: "ficha de cliente", ruta: "/clientes", necesita: FILA_ENLACE, pasos: [primero(FILA_ENLACE)] },
