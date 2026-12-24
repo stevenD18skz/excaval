@@ -486,13 +486,13 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 **No se hizo, y por qué:** agrupar Cobros por cliente (Clientes ya lo hace), pasar acciones a "Más" (contradice D-052) y quitar los botones de estado de la tarjeta (se usan a diario; "Disponible" pide confirmación).
 
 ### D-054 · Revisión general: reglas de plata y conexión ✅ (dic 2026)
-**Pedido del cliente:** revisar la lógica del negocio, la API y la conexión con la base, buscando errores. Los fallos de la base se reprodujeron en una transacción que se deshace. Migración: `20261224170000_correcciones_revision.sql`. **Falta aplicarla en Supabase:** hasta entonces, las reglas marcadas con (base) no rigen.
+**Pedido del cliente:** revisar la lógica del negocio, la API y la conexión con la base, buscando errores. Los fallos de la base se reprodujeron en una transacción que se deshace. Migración: `20261224191154_correcciones_revision.sql`. Aplicada en Supabase el 24 de diciembre de 2026.
 
 **Plata**
-- **"Anular pago" de un gasto de contado o de un sueldo anula el gasto completo.** (base) Antes quedaba una cuenta abierta y vencida, y esa quincena no se podía volver a pagar. Una cuenta por pagar normal no cambia: si se anula su pago, vuelve a quedar pendiente. Se distinguen porque el gasto de contado y su pago nacen en la misma transacción (igual `created_at`).
-- **Lo deshecho no se revisa.** (base) Un gasto que la secretaria deshacía seguía contando como "sin revisar" y ese mes no se podía cerrar.
-- **Un mes cerrado no cambia por anular una cuenta de otro mes:** (base) para anularla, también deben estar abiertos los meses de sus pagos. Sigue pendiente lo de D-028: pedir que se reversen los abonos antes de anular una factura.
-- **No se aprueba lo ya anulado o rechazado,** (base) ni entra al taller una máquina que ya está en el taller.
+- **"Anular pago" de un gasto de contado o de un sueldo anula el gasto completo.** Antes quedaba una cuenta abierta y vencida, y esa quincena no se podía volver a pagar. Una cuenta por pagar normal no cambia: si se anula su pago, vuelve a quedar pendiente. Se distinguen porque el gasto de contado y su pago nacen en la misma transacción (igual `created_at`).
+- **Lo deshecho no se revisa.** Un gasto que la secretaria deshacía seguía contando como "sin revisar" y ese mes no se podía cerrar.
+- **Un mes cerrado no cambia por anular una cuenta de otro mes:** para anularla, también deben estar abiertos los meses de sus pagos. Sigue pendiente lo de D-028: pedir que se reversen los abonos antes de anular una factura.
+- **No se aprueba lo ya anulado o rechazado,** ni entra al taller una máquina que ya está en el taller.
 - **El Excel del mes no trae lo anulado:** así `=SUMA()` da el balance de la pantalla (D-036). Si algo no se pudo leer, no se entrega un archivo incompleto.
 - **Volver a tocar "Guardar" con los mismos datos** en los 10 minutos siguientes a un envío que falló repite su id: si ya había quedado guardado, no se anota dos veces.
 
@@ -500,5 +500,5 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 - **Sin señal no es lo mismo que sin permiso:** si falla la lectura del acceso, se reintenta una vez y luego sale "Intentar de nuevo". Antes decía "Tu usuario todavía no tiene acceso".
 - **Cerrar sesión** solo cierra ese equipo, y ese celular deja de recibir los avisos de plata. Al volver a entrar se ofrece activarlos otra vez.
 - **El aviso de error se puede cerrar:** en el celular tapaba "Guardar", y "Reintentar" manda lo de antes, no lo corregido.
-- **El aviso de las 6:00 a. m.** (base) no cuenta como vencido lo que espera aprobación (igual que D-053).
-- **El operario no lee los datos de la empresa** (base) (saldo inicial, tope de aprobación), como pide D-038.
+- **El aviso de las 6:00 a. m.** no cuenta como vencido lo que espera aprobación (igual que D-053).
+- **El operario no lee los datos de la empresa** (saldo inicial, tope de aprobación), como pide D-038.

@@ -236,11 +236,11 @@ do $$ begin
   if (select count(*) from public.settlements) <> 0 then raise exception 'FALLO: el operario ve pagos'; end if;
   if (select count(*) from public.parties) <> 0 then raise exception 'FALLO: el operario ve clientes y nómina'; end if;
   if (select count(*) from public.machines) <> 1 then raise exception 'FALLO: el operario ve otras máquinas'; end if;
-  -- Corregir la lectura del mismo día está permitido; bajar respecto a un día anterior no.
-  perform public.record_meter_reading((select id from public.machines limit 1), 10, current_date - 20);
+  -- Anotar sí puede; bajar respecto a un día anterior no. Fechas de hace 10 años: antes de cualquier lectura real.
+  perform public.record_meter_reading((select id from public.machines limit 1), 10, current_date - 3650);
 end $$;
 select pg_temp.expect_error(
-  $q$select public.record_meter_reading((select id from public.machines limit 1), 5, current_date - 10)$q$,
+  $q$select public.record_meter_reading((select id from public.machines limit 1), 5, current_date - 3640)$q$,
   'menor que la anterior', 'operario baja el horómetro');
 select pg_temp.expect_error($q$select public.create_expense('OTRO', 'x', 1, gen_random_uuid())$q$, 'rol no permite', 'operario anota gasto de oficina');
 select pg_temp.expect_error(
