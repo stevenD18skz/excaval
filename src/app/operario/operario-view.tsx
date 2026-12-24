@@ -123,6 +123,7 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
         <h1 className="flex min-w-0 items-center gap-3 text-section leading-tight font-semibold">
           {m ? <Plate size="lg">{m.code}</Plate> : null}
           {m ? <span className="min-w-0">{m.name}</span> : <Brand />}
+          {m ? null : <span className="sr-only">, mi máquina</span>}
         </h1>
         <button
           type="button"

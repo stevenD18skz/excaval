@@ -50,6 +50,8 @@ export async function asentar(page: Page) {
 
 export async function abrir(page: Page, ruta: string) {
   await page.goto(ruta);
+  // Mientras carga también hay un h1 ("Cargando…"): se espera el de la pantalla.
+  await page.locator("main:not([aria-busy])").first().waitFor();
   await page.locator("h1:visible").first().waitFor();
   // Next envía el título de la página un momento después que el contenido.
   await page.waitForFunction(() => document.title.length > 0);

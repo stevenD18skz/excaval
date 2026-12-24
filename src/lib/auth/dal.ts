@@ -37,6 +37,8 @@ export const getMember = cache(async (): Promise<Member | null | "sin-empresa"> 
       .eq("active", true)
       .order("created_at")
       .limit(1)
+      // Sin una señal propia, Next devuelve la respuesta del primer intento y no vuelve a preguntar.
+      .abortSignal(new AbortController().signal)
       .maybeSingle();
   let { data: membership, error } = await leer();
   if (error) {

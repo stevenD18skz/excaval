@@ -179,6 +179,8 @@ Reglas: tú; frases ≤ 12 palabras; verbos de acción en botones ("Anotar gasto
 - [ ] ¿Usa todo el ancho a 1366, 1920 y 2540px? (D-052)
 - [ ] ¿Conserva los datos y acciones que ya tenía? Si se quita algo, se pregunta antes (D-052)
 - [ ] Lighthouse (accesibilidad) en 100 y axe-core sin hallazgos, también con hojas abiertas y errores a la vista (D-048)
+- [ ] ¿Un solo `h1` visible, también mientras carga? ¿Título propio en la pestaña ("Cobros · EXCAVAL")? (D-055)
+- [ ] Si es pública: ¿descripción, dirección canónica, imagen para compartir y entrada en el mapa del sitio? Si es privada: ¿está en `RUTAS_PROTEGIDAS`?
 - [ ] Con solo el teclado: se abre, se cierra con Escape y el foco vuelve a donde estaba
 
 ## 10. Pantallas clave

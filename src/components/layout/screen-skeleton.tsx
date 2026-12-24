@@ -8,9 +8,9 @@ export function ScreenSkeleton() {
     <main aria-busy="true" className="flex flex-1 flex-col">
       <div className="h-72 bg-ink px-4 pt-3 text-paper lg:px-8">
         <Brand size="sm" />
-        <p role="status" className="mt-1 text-title leading-none font-bold">
-          Cargando…
-        </p>
+        <div role="status">
+          <h1 className="mt-1 text-title leading-none font-bold">Cargando…</h1>
+        </div>
       </div>
       <HazardTape />
       <div className="flex flex-col gap-6 px-4 pt-6 lg:px-8">
