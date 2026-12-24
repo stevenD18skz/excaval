@@ -23,7 +23,7 @@ import { EXPENSE_CAT_META, METHOD_LABEL, type ExpenseCat, type PaymentMethod } f
 /**
  * Piezas comunes de los formularios de la Fase 3 (agy, sección 4): etiqueta
  * visible arriba, campos de 56px, montos con separador de miles y el botón
- * principal negro, siempre visible abajo, con el monto escrito.
+ * principal amarillo, siempre visible abajo, con el monto escrito.
  */
 
 // ── Ventana: hoja abajo en el celular, diálogo en escritorio ─────────────
@@ -96,13 +96,13 @@ export function FormOverlay({
 /** Título de la hoja: fijo arriba al desplazar, y nombre de la ventana para lectores de pantalla. */
 export function FormHeader({ title, subtitle, leading }: { title: ReactNode; subtitle?: ReactNode; leading?: ReactNode }) {
   return (
-    <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-divider bg-paper py-4 pr-16 pl-4">
+    <div className="sticky top-0 z-10 flex items-center gap-3 border-b-4 border-accent-500 bg-ink py-4 pr-16 pl-4 text-paper">
       {leading}
       <div className="min-w-0">
-        <DialogPrimitive.Title render={<h2 />} className="text-figure font-semibold tracking-[-.02em] text-ink">
+        <DialogPrimitive.Title render={<h2 />} className="text-figure leading-tight font-bold">
           {title}
         </DialogPrimitive.Title>
-        {subtitle ? <p className="mt-0.5 text-meta text-text-2">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-0.5 text-meta text-text-on-dark">{subtitle}</p> : null}
       </div>
     </div>
   );

@@ -21,16 +21,18 @@ export function MonthStepper({
   nextDisabled: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 rounded-lg bg-paper p-1 shadow-card print:hidden">
-      <Button type="button" variant="ghost" size="icon" aria-label={prevLabel} onClick={onPrev}>
+    <div className="band print:hidden">
+      <div className="flex items-center justify-between gap-2 rounded-lg ring-1 ring-ink-line ring-inset">
+      <Button type="button" variant="ghost" size="icon" className="text-paper hover:bg-ink-soft active:bg-ink-line" aria-label={prevLabel} onClick={onPrev}>
         <ChevronLeft aria-hidden className="size-6" />
       </Button>
-      <span aria-live="polite" className="flex flex-wrap items-center justify-center gap-2 text-center text-body font-semibold text-ink">
+      <span aria-live="polite" className="flex flex-wrap items-center justify-center gap-2 text-center font-heading text-section leading-tight font-semibold text-paper">
         {label}
       </span>
-      <Button type="button" variant="ghost" size="icon" aria-label={nextLabel} disabled={nextDisabled} onClick={onNext}>
+      <Button type="button" variant="ghost" size="icon" className="text-paper hover:bg-ink-soft active:bg-ink-line" aria-label={nextLabel} disabled={nextDisabled} onClick={onNext}>
         <ChevronRight aria-hidden className="size-6" />
       </Button>
+      </div>
     </div>
   );
 }

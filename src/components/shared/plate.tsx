@@ -13,8 +13,8 @@ export function Plate({ children, size = "sm", className }: PlateProps) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-sm bg-accent-400 px-2 font-bold tracking-[.02em] whitespace-nowrap text-ink uppercase ring-1 ring-ink/60 ring-inset",
-        size === "lg" ? "min-w-[72px] py-2 text-meta leading-none" : "min-h-7 text-label",
+        "inline-flex shrink-0 items-center justify-center rounded-sm bg-accent-400 px-2 font-heading font-bold tracking-[.05em] whitespace-nowrap text-ink uppercase ring-[1.5px] ring-ink ring-inset",
+        size === "lg" ? "min-w-[72px] py-2 text-body leading-none" : "min-h-7 text-meta",
         className
       )}
     >

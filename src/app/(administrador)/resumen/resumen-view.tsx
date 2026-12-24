@@ -28,6 +28,7 @@ export function ResumenView() {
   return (
     <PageShell title="Resultados" back={{ href: "/dashboard", label: "Inicio" }}>
       <Segmented
+        band
         label="Sección de resultados"
         value={ver}
         onChange={(v) => set({ ver: v === inicial ? null : v })}

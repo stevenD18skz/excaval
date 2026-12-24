@@ -112,7 +112,7 @@ export function Chip({ icon, children, className }: { icon?: ReactNode; children
   return (
     <span
       className={cn(
-        "inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-sm bg-surface px-2 text-label font-medium text-text-2 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0",
+        "inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-sm bg-surface px-2 text-label font-medium text-text-2 ring-1 ring-divider ring-inset [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0",
         className
       )}
     >
@@ -130,7 +130,7 @@ export function InitialsTile({ name }: { name: string }) {
     .filter((w) => w.length > 2 || /^[A-ZÁÉÍÓÚÑ]/.test(w));
   const text = ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "?";
   return (
-    <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface text-meta font-semibold text-text-2">
+    <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-ink font-heading text-section font-bold text-accent-500">
       {text}
     </span>
   );

@@ -118,7 +118,7 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
 
   return (
     <ExcavalDataProvider value={data}>
-      <header className="header-line sticky top-0 z-20 flex min-h-16 items-center justify-between gap-3 bg-surface pr-2 pl-4 text-ink">
+      <header className="sticky top-0 z-20 flex min-h-[72px] items-center justify-between gap-3 bg-ink pr-3 pl-4 text-paper">
         <h1 className="flex min-w-0 items-center gap-3 text-section leading-tight font-semibold">
           {m ? <Plate size="lg">{m.code}</Plate> : null}
           {m ? <span className="min-w-0">{m.name}</span> : <Brand />}
@@ -127,13 +127,13 @@ export function OperarioView({ me, home }: { me: { name: string; orgId: string; 
           type="button"
           aria-label={`${initials(me.name)}, tu cuenta`}
           onClick={() => abrir("perfil")}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ink text-meta font-semibold text-paper"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-ink-line bg-ink-soft font-heading text-section font-bold text-accent-500"
         >
           {initials(me.name)}
         </button>
       </header>
       <main>
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-6 px-4 pt-2 pb-10">
+        <div className="page flex w-full flex-col gap-6 pt-2 pb-10 [--page-w:560px] [&>*:not(.band)]:mx-auto [&>*:not(.band)]:w-full [&>.band>*]:mx-auto">
           {!m ? (
             <>
               <EmptyState
@@ -255,7 +255,7 @@ function BigButton({
       onClick={onClick}
       className={cn(
         "flex min-h-22 w-full items-center gap-4 rounded-lg p-4 text-left transition-colors duration-150",
-        primary ? "bg-accent-500 text-ink hover:bg-accent-400 active:bg-accent-600" : "bg-paper text-ink shadow-card hover:bg-surface active:bg-surface-strong"
+        primary ? "bg-accent-500 text-ink ring-[1.5px] ring-ink ring-inset hover:bg-accent-400 active:bg-accent-600" : "bg-paper text-ink shadow-card hover:bg-surface active:bg-surface-strong"
       )}
     >
       {icon}

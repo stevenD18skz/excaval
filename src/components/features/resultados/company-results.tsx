@@ -12,7 +12,7 @@ import { InitialsTile } from "@/components/shared/item-card";
 import { ListGroup, ListRow } from "@/components/shared/list";
 import { balanceLabel, computeMonth, expenseBreakdown, porCobrar } from "@/lib/excaval/aggregates";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { capitalize, monthKey, monthName, monthYearLabel, today, type MonthKey } from "@/lib/excaval/dates";
+import { monthKey, monthName, monthYearLabel, today, type MonthKey } from "@/lib/excaval/dates";
 import { formatMoney, formatSigned } from "@/lib/excaval/money";
 import { daySeries, monthSeries, paidByClient, previousPeriod } from "@/lib/excaval/resultados";
 import { useInvoiceViews } from "@/lib/excaval/use-views";
@@ -68,10 +68,7 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
       <Hero
         label={`${balanceLabel(m)} en ${nombre}`}
         value={formatSigned(m.balance)}
-        parts={[
-          { key: "in", label: "Entró", amount: m.entro, value: formatMoney(m.entro), tone: "in" },
-          { key: "out", label: "Salió", amount: m.salio, value: formatMoney(m.salio), tone: "out" },
-        ]}
+        aside={<DayChart key={mes} series={daySeries(mes, hoy, payments, expenses)} />}
       >
         {hayAnterior && diferencia !== 0 ? (
           <p className="mt-3 flex items-start gap-2 text-meta text-text-on-dark">
@@ -86,9 +83,6 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
       </Hero>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
-        <ChartCard title={`${capitalize(nombre)}, día a día`}>
-          <DayChart key={mes} series={daySeries(mes, hoy, payments, expenses)} />
-        </ChartCard>
         <ChartCard title="Mes a mes">
           <MonthColumns key={mes} months={meses} />
         </ChartCard>

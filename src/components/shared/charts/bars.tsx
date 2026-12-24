@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const FILL = { in: "bg-chart-in", out: "bg-chart-out", loss: "bg-chart-loss" } as const;
+const FILL = { in: "bg-chart-in ring-[1.5px] ring-ink ring-inset", out: "bg-chart-out", loss: "bg-chart-loss" } as const;
 
 export interface RankItem {
   key: string;
@@ -26,11 +26,11 @@ export function RankBars({ items, tone }: { items: RankItem[]; tone: keyof typeo
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="min-w-0 truncate text-meta font-medium text-ink">{i.label}</span>
-                <span className="tabular shrink-0 text-meta font-semibold text-ink">{i.value}</span>
+                <span className="tabular shrink-0 font-heading text-section leading-tight font-bold text-ink">{i.value}</span>
               </span>
               <span className="mt-1.5 flex items-center gap-3">
-                <span aria-hidden className="block h-2 flex-1">
-                  <span className={cn("block h-full min-w-1 rounded-r-[4px]", FILL[tone])} style={{ width: `${(i.amount / max) * 100}%` }} />
+                <span aria-hidden className="block h-3 flex-1">
+                  <span className={cn("block h-full min-w-1", FILL[tone])} style={{ width: `${(i.amount / max) * 100}%` }} />
                 </span>
                 {i.note ? <span className="tabular w-10 shrink-0 text-right text-label text-text-3">{i.note}</span> : null}
               </span>
@@ -62,9 +62,9 @@ export function PairBars({ items }: { items: { label: string; amount: number; va
       {items.map((i) => (
         <div key={i.label} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3">
           <dt className="text-meta text-text-2">{i.label}</dt>
-          <dd className="tabular text-body font-semibold text-ink">{i.value}</dd>
-          <dd aria-hidden className="col-span-2 mt-1 h-2.5">
-            <span className={cn("block h-full rounded-r-[4px]", FILL[i.tone], i.amount > 0 && "min-w-1")} style={{ width: `${(i.amount / max) * 100}%` }} />
+          <dd className="tabular font-heading text-figure leading-tight font-bold text-ink">{i.value}</dd>
+          <dd aria-hidden className="col-span-2 mt-1 h-3.5">
+            <span className={cn("block h-full", FILL[i.tone], i.amount > 0 && "min-w-1")} style={{ width: `${(i.amount / max) * 100}%` }} />
           </dd>
         </div>
       ))}
@@ -99,13 +99,13 @@ export function DivergingBars({ items }: { items: DivergingItem[] }) {
               <span className="flex items-center gap-3">
                 {i.leading}
                 <span className="line-clamp-2 min-w-0 flex-1 text-meta leading-snug font-medium text-ink">{i.title}</span>
-                <span className={cn("tabular shrink-0 text-body font-semibold", i.amount < 0 ? "text-status-maintenance-text" : "text-ink")}>{i.value}</span>
+                <span className={cn("tabular shrink-0 font-heading text-section font-bold", i.amount < 0 ? "text-status-maintenance-text" : "text-ink")}>{i.value}</span>
               </span>
-              <span aria-hidden className="relative mt-2.5 block h-3">
+              <span aria-hidden className="relative mt-2.5 block h-3.5">
                 <span className="absolute -inset-y-1 w-px bg-text-4" style={{ left: `${zero}%` }} />
                 {i.amount !== 0 ? (
                   <span
-                    className={cn("absolute inset-y-0 min-w-1", i.amount > 0 ? "rounded-r-[4px] bg-chart-in" : "rounded-l-[4px] bg-chart-loss")}
+                    className={cn("absolute inset-y-0 min-w-1", i.amount > 0 ? "bg-chart-in ring-[1.5px] ring-ink ring-inset" : "bg-chart-loss")}
                     style={i.amount > 0 ? { left: `${zero}%`, width: `${w}%` } : { right: `${100 - zero}%`, width: `${w}%` }}
                   />
                 ) : null}

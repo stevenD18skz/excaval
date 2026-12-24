@@ -70,7 +70,6 @@ function ClientDetail({ clientId, onClose }: { clientId: string; onClose: () => 
       <FormHeader title={client.name} subtitle={[client.contact, client.phone].filter(Boolean).join(" · ") || "Sin contacto anotado"} />
       <FormBody ground>
         <DetailFigure
-          className="bg-paper"
           label={debe > 0 ? "Te debe" : "Está al día"}
           value={formatMoney(debe)}
           sub={

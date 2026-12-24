@@ -38,7 +38,7 @@ interface CategoryIconProps {
   className?: string;
 }
 
-/** Icono de la categoría: verde con flecha entrando si entró plata; gris con el icono de la categoría si salió. */
+/** Icono de la categoría: verde con flecha entrando si entró plata; negro y amarillo con el icono de la categoría si salió. */
 export function CategoryIcon({ kind, size = "md", className }: CategoryIconProps) {
   const Icon = kind === "income" ? ArrowDownLeft : CAT_ICON[kind];
   return (
@@ -49,7 +49,7 @@ export function CategoryIcon({ kind, size = "md", className }: CategoryIconProps
         size === "lg" ? "h-12 w-12" : "h-11 w-11",
         kind === "income"
           ? "bg-status-working-bg text-status-working-text"
-          : "bg-surface text-text-2",
+          : "bg-ink text-accent-500",
         className
       )}
     >

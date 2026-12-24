@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Brand } from "@/components/layout/brand";
+import { HazardTape } from "@/components/layout/hazard-tape";
 import { SkipLink } from "@/components/layout/skip-link";
 import { Button } from "@/components/ui/button";
 import { machines } from "@/lib/excaval/seed-data";
@@ -26,30 +27,30 @@ export default function PublicoPage() {
   return (
     <div className="flex flex-1 flex-col bg-surface">
       <SkipLink />
-      <header className="sticky top-0 z-30 border-b border-divider bg-paper px-4 text-ink lg:px-8">
+      <header className="sticky top-0 z-30 bg-ink px-4 text-paper lg:px-8">
         <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4">
           <Brand />
           <nav aria-label="Secciones" className="hidden items-center gap-6 md:flex">
             {NAV_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className="inline-flex min-h-12 items-center text-body font-medium text-text-2 underline-offset-4 hover:text-ink hover:underline">
+              <a key={link.href} href={link.href} className="inline-flex min-h-12 items-center text-body font-medium text-text-on-dark underline-offset-4 hover:text-paper hover:underline">
                 {link.label}
               </a>
             ))}
           </nav>
-          <Button render={<a href={TEL} />} nativeButton={false} variant="outline">
+          <Button render={<a href={TEL} />} nativeButton={false} variant="accent">
             <Phone aria-hidden /> Llamar
           </Button>
         </div>
       </header>
 
       <main id="contenido" tabIndex={-1} className="flex-1 outline-none">
-        <section className="bg-paper px-4 pt-8 pb-12 lg:px-8 lg:py-16">
+        <section className="bg-ink px-4 pt-6 pb-10 text-paper lg:px-8 lg:py-16">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-14">
             <div className="flex flex-col gap-5">
-              <h1 className="text-hero leading-[1.08] font-bold tracking-[-.03em] text-balance text-ink lg:text-[60px]">
+              <h1 className="text-hero leading-none font-bold text-balance lg:text-[80px]">
                 {COMPANY_PROFILE.tagline}
               </h1>
-              <p className="max-w-[46ch] text-section leading-normal text-text-2">
+              <p className="max-w-[46ch] text-body text-text-on-dark">
                 Excavadoras, retroexcavadoras, volquetas, rodillos, cargadores y motoniveladoras en el oriente antioqueño, con o sin operario.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row">
@@ -61,12 +62,12 @@ export default function PublicoPage() {
                 >
                   <MessageCircle aria-hidden /> Cotizar por WhatsApp
                 </Button>
-                <Button render={<a href="#maquinas" />} nativeButton={false} size="lg" variant="outline">
+                <Button render={<a href="#maquinas" />} nativeButton={false} size="lg" variant="ghost" className="border-text-on-dark text-paper hover:bg-ink-soft active:bg-ink-line">
                   Ver las máquinas
                 </Button>
               </div>
             </div>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl lg:aspect-[5/4]">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-lg lg:aspect-[5/4]">
               <Image
                 src="/Maquinas/maquina_1.jpeg"
                 alt="Máquina de la flota de Excaval trabajando en obra"
@@ -80,9 +81,11 @@ export default function PublicoPage() {
           </div>
         </section>
 
+        <HazardTape />
+
         <section id="maquinas" className="scroll-mt-20 px-4 py-12 lg:px-8 lg:py-16">
           <div className="mx-auto max-w-6xl">
-            <h2 className="text-title font-bold tracking-[-.02em] text-ink">Nuestras máquinas</h2>
+            <h2 className="text-title font-bold text-ink">Nuestras máquinas</h2>
             <p className="mt-1 text-body text-text-2">Toca una para preguntar por ella en WhatsApp.</p>
             <ul className="mt-5 grid gap-2.5 lg:grid-cols-2 lg:gap-3">
               {machines.map((m) => (
@@ -94,7 +97,7 @@ export default function PublicoPage() {
                     className="flex h-full min-h-20 items-center gap-3 rounded-lg bg-paper px-4 py-4 shadow-card transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block text-section font-semibold text-ink">{m.name}</span>
+                      <span className="block text-figure leading-tight font-bold text-ink">{m.name}</span>
                       <span className="mt-0.5 block text-body text-text-2">{m.publicDescription}</span>
                     </span>
                     <ChevronRight aria-hidden className="h-6 w-6 shrink-0 text-text-3" />
@@ -107,11 +110,11 @@ export default function PublicoPage() {
 
         <section id="servicio" className="scroll-mt-20 bg-paper px-4 py-12 lg:px-8 lg:py-16">
           <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[1fr_2fr]">
-            <h2 className="text-title font-bold tracking-[-.02em] text-ink">Cómo trabajamos</h2>
+            <h2 className="text-title font-bold text-ink">Cómo trabajamos</h2>
             <dl className="divide-y divide-divider">
               {SERVICES.map((s) => (
                 <div key={s.title} className="py-5 first:pt-0 last:pb-0">
-                  <dt className="text-section font-semibold text-ink">{s.title}</dt>
+                  <dt className="text-figure leading-tight font-bold text-ink">{s.title}</dt>
                   <dd className="mt-1 max-w-[62ch] text-body text-text-2">{s.body}</dd>
                 </div>
               ))}
@@ -122,7 +125,7 @@ export default function PublicoPage() {
         <section id="contacto" className="scroll-mt-20 bg-ink px-4 py-12 text-paper lg:px-8 lg:py-16">
           <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2 lg:items-center">
             <div>
-              <h2 className="text-title font-bold tracking-[-.02em] text-paper">Cuéntanos qué necesita tu obra</h2>
+              <h2 className="text-title font-bold text-paper">Cuéntanos qué necesita tu obra</h2>
               <ul className="mt-4 flex flex-col text-body">
                 <li>
                   <a href={TEL} className="inline-flex min-h-12 items-center gap-3 underline-offset-4 hover:underline">

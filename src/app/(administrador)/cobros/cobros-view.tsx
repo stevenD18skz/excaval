@@ -90,7 +90,7 @@ export function CobrosView() {
       partsLabel="Filtrar por cobrar"
       parts={[
         casilla("vencidas", "Vencido", vencidas, "loss"),
-        casilla("pronto", "Esta semana", semana, "out"),
+        casilla("pronto", "Esta semana", semana, "soon"),
         casilla("despues", "Más adelante", despues, "rest"),
       ]}
     />
@@ -99,6 +99,7 @@ export function CobrosView() {
   return (
     <PageShell title="Cobros">
       <Segmented
+        band
         label="Sección de cobros"
         value={tab}
         onChange={(v) => set({ tab: v === "por-cobrar" ? null : v, f: null, p: null })}

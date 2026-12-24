@@ -80,8 +80,10 @@ function Calculadora({ machine, historial, onChange }: { machine: Machine; histo
 
   return (
     <PageShell title="Cotizar" back={VOLVER}>
-      <div aria-live="polite">
+      <div aria-live="polite" className="band">
         <Hero
+          boxed
+          className="p-0"
           label="Valor de la cotización"
           value={formatMoney(total)}
           sub={hours > 0 ? `${hours} horas a ${formatMoney(rate)} la hora` : "Escribe las horas para calcular"}

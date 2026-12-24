@@ -22,7 +22,7 @@ import { useUrlParams } from "@/lib/excaval/use-url-params";
 import { cn, plural } from "@/lib/utils";
 import type { MachineStatus } from "@/lib/excaval/types";
 
-const TONE: Record<MachineStatus, HeroTone> = { WORKING: "in", AVAILABLE: "out", MAINTENANCE: "loss" };
+const TONE: Record<MachineStatus, HeroTone> = { WORKING: "ok", AVAILABLE: "soon", MAINTENANCE: "loss" };
 
 /** Máquinas: dónde está cada una, agrupadas por estado. Cambiar el estado, en su ficha. */
 export function MaquinasView() {
@@ -48,6 +48,7 @@ export function MaquinasView() {
   return (
     <PageShell title="Máquinas" actions={cotizar()}>
       <Segmented
+        band
         label="Vista de máquinas"
         value={porHora ? "hora" : "flota"}
         onChange={(v) => set({ vista: v === "hora" ? "hora" : null })}
@@ -67,6 +68,7 @@ export function MaquinasView() {
           <Hero
             label="Trabajando hoy"
             value={`${fleet.WORKING} de ${machines.length}`}
+            compact
             partsLabel="Filtrar máquinas"
             parts={MACHINE_STATUS_ORDER.map((s) => ({
               key: s,

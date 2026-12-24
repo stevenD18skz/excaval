@@ -57,6 +57,7 @@ export function MachineResults({ month }: { month: MonthKey }) {
   return (
     <>
       <ChipFilter
+        band
         label="Periodo"
         value={periodo}
         onChange={(v) => setPeriodo(v as Periodo)}

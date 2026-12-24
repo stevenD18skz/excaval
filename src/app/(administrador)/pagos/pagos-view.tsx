@@ -73,6 +73,7 @@ export function PagosView() {
   return (
     <PageShell title="Pagos">
       <Segmented
+        band
         label="Sección de pagos"
         value={tab}
         onChange={(v) => set({ tab: v === "por-pagar" ? null : v, f: null, cat: null, mes: null, q: null, proveedor: null })}
@@ -145,7 +146,7 @@ function PorPagar() {
         partsLabel="Filtrar por pagar"
         parts={[
           { ...casilla("vencidos"), label: "Vencido", tone: "loss", amount: total(grupos.vencidos), value: suma(grupos.vencidos) },
-          { ...casilla("semana"), label: "Esta semana", tone: "out", amount: total(grupos.semana), value: suma(grupos.semana) },
+          { ...casilla("semana"), label: "Esta semana", tone: "soon", amount: total(grupos.semana), value: suma(grupos.semana) },
           { ...casilla("despues"), label: "Más adelante", tone: "rest", amount: total(grupos.despues), value: suma(grupos.despues) },
           { ...casilla("aprobacion"), label: "Por aprobar", tone: "light", amount: total(grupos.esperando), value: suma(grupos.esperando) },
         ]}

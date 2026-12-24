@@ -5,39 +5,39 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* EXCAVAL: estructura. Grafito, blanco y un gris frío muy claro (D-050). */
-  --ink: #17191c;
-  --ink-soft: #22262b;
-  --ink-line: #343a41;
-  --ink-dim: #464c54;
+  /* EXCAVAL: estructura. Negro, amarillo de maquinaria y gris de concreto (D-051). */
+  --ink: #141414;
+  --ink-soft: #242422;
+  --ink-line: #3a3a37;
+  --ink-dim: #4a4a46;
   --paper: #ffffff;
   /* Suelo de la app: las superficies blancas se separan solas. */
-  --surface: #f3f4f6;
-  --surface-strong: #e5e7eb;
+  --surface: #efefea;
+  --surface-strong: #dddcd5;
 
   /* EXCAVAL: líneas entre filas y contorno de tarjetas */
-  --divider: rgba(23, 25, 28, 0.1);
-  --divider-strong: rgba(23, 25, 28, 0.2);
+  --divider: rgba(20, 20, 20, 0.16);
+  --divider-strong: #141414;
 
   /* EXCAVAL: texto */
-  --text: #17191c;
-  --text-2: #3f454d; /* 9,7:1 sobre blanco */
-  --text-3: #4f5661; /* 7,4:1 sobre blanco (D-011) */
-  --text-4: #69707a; /* SOLO deshabilitado / placeholder: 5:1 */
-  --text-on-dark: #c9ced6;
-  --border-control: #7c838d; /* borde de campos y opciones: 3,8:1 */
+  --text: #141414;
+  --text-2: #3a3a38; /* 9,7:1 sobre blanco */
+  --text-3: #4d4d4a; /* 7,4:1 sobre blanco (D-011) */
+  --text-4: #6b6b67; /* SOLO deshabilitado / placeholder: 5:1 */
+  --text-on-dark: #d6d6d0;
+  --border-control: #595955; /* borde de campos y opciones: 3,8:1 */
 
   /* Tamaños: móvil primero; escritorio en el @media de abajo */
-  --fs-hero: 36px;
-  --fs-title: 25px;
-  --fs-figure: 21px;
-  --fs-section: 18px;
+  --fs-hero: 48px;
+  --fs-title: 31px;
+  --fs-figure: 26px;
+  --fs-section: 21px;
   --fs-body: 17px;
   --fs-field: 18px;
   --fs-meta: 15px;
 
   /* EXCAVAL: acento (amarillo de maquinaria). Se usa poco: Anotar, placas y dónde estás. */
-  --accent-100: #fff7dd;
+  --accent-100: #fff6d9;
   --accent-200: #ffe89e;
   --accent-300: #ffd85c;
   --accent-400: #ffcb26;
@@ -49,25 +49,28 @@
 
   /* EXCAVAL: semántica de estado */
   --status-working: #1c7a4b;
-  --status-working-bg: #e6f3ec;
+  --status-working-bg: #e4f2ea;
   --status-working-text: #0f5334;
-  --status-available: #c98500;
-  --status-available-bg: #fdf3d7;
+  --status-available: #e0a800;
+  --status-available-bg: #fff1c2;
   --status-available-text: #5c4400;
   --status-maintenance: #b3341f;
-  --status-maintenance-bg: #fbeae6;
+  --status-maintenance-bg: #fae7e3;
   --status-maintenance-text: #8a2716;
 
-  /* Gráficas: el color sigue a lo que mide, en todas las pantallas (validados contra daltonismo y fondo). */
-  --chart-in: #1c7a4b;
-  --chart-out: #c98500;
+  /* Gráficas con los colores de la marca: lo que entra en amarillo, lo que sale en negro (gris sobre negro), rojo solo lo que se pierde. */
+  --chart-in: #ffc20a;
+  --chart-out: #141414;
   --chart-loss: #b3341f;
-  --chart-rest: #8a919c;
-  /* Los mismos papeles sobre el panel grafito. */
-  --chart-in-dark: #2fa36b;
-  --chart-out-dark: #ffc20a;
-  --chart-loss-dark: #e0604a;
-  --chart-rest-dark: #7d8590;
+  --chart-rest: #8a8a84;
+  /* Los mismos papeles sobre negro. */
+  --chart-in-dark: #ffc20a;
+  --chart-out-dark: #9a9a93;
+  --chart-loss-dark: #f0654c;
+  --chart-rest-dark: #6f6f69;
+  --chart-ok-dark: #3fae78;
+
+  --tape: repeating-linear-gradient(-45deg, var(--accent-500) 0 10px, var(--ink) 10px 20px);
 
   /* shadcn — remapeado a la paleta EXCAVAL */
   --background: var(--paper);
@@ -89,15 +92,15 @@
   --border: var(--divider);
   --input: var(--border-control);
   --ring: var(--ink);
-  --radius: 12px;
+  --radius: 3px;
 }
 
 @media (min-width: 1024px) {
   :root {
-    --fs-hero: 42px;
-    --fs-title: 28px;
-    --fs-figure: 23px;
-    --fs-section: 18px;
+    --fs-hero: 56px;
+    --fs-title: 34px;
+    --fs-figure: 28px;
+    --fs-section: 21px;
     --fs-body: 16px;
     --fs-field: 16px;
     --fs-meta: 14px;
@@ -173,6 +176,7 @@
   --color-chart-out-dark: var(--chart-out-dark);
   --color-chart-loss-dark: var(--chart-loss-dark);
   --color-chart-rest-dark: var(--chart-rest-dark);
+  --color-chart-ok-dark: var(--chart-ok-dark);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -194,23 +198,23 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* Archivo: grotesca de trazo parejo y cifras de ancho fijo; se lee bien en listas de plata (D-050). */
-  --font-heading: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  /* Barlow nació de los letreros y placas de carretera; la condensada lleva títulos y cifras (D-051). */
+  --font-heading: var(--font-barlow-condensed), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
-  /* Radios: 6 placas y etiquetas · 12 lo que se toca · 16 superficies · 24 hojas */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 16px;
-  --radius-2xl: 24px;
-  --radius-3xl: 24px;
-  --radius-4xl: 24px;
+  /* Casi rectas: placa, chapa y señal de obra, no burbujas. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+  --radius-4xl: 6px;
 
-  /* Una sola elevación: la superficie blanca apenas se despega del suelo. */
-  --shadow-card: 0 0 0 1px rgba(23, 25, 28, 0.06), 0 1px 2px rgba(23, 25, 28, 0.05);
-  --shadow-float: 0 0 0 1px rgba(23, 25, 28, 0.06), 0 10px 28px rgba(23, 25, 28, 0.18);
+  /* Sin sombras: las superficies se separan con una línea. */
+  --shadow-card: 0 0 0 1px rgba(20, 20, 20, 0.2);
+  --shadow-float: 0 0 0 1px #141414, 0 8px 20px rgba(20, 20, 20, 0.22);
 }
 
 @layer base {
@@ -256,7 +260,7 @@
     cursor: not-allowed;
   }
   /* Foco con anillo doble: negro pegado + amarillo por fuera. Se ve sobre
-     blanco (17:1) y sobre grafito (el amarillo). D-011. */
+     blanco (17:1) y sobre negro (el amarillo). D-011. */
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 0;
@@ -274,9 +278,73 @@
   }
 }
 
-@keyframes header-line {
-  from {
-    border-color: transparent;
+@layer components {
+  /* Títulos y cifras, siempre en la condensada. */
+  .text-hero,
+  .text-title,
+  .text-figure,
+  .text-section {
+    font-family: var(--font-heading);
+  }
+
+  /*
+   * La franja negra: encabezado, pestañas y cifra forman un solo bloque de lado
+   * a lado, y la cinta de peligro lo cierra. Las franjas seguidas se unen solas.
+   */
+  .page {
+    --gutter: 16px;
+    padding-inline: var(--gutter);
+  }
+  .page > *:not(.band),
+  .band > * {
+    max-width: var(--page-w, 1176px);
+  }
+  .band {
+    position: relative;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    padding-bottom: 16px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .band + .band {
+    margin-top: -24px;
+  }
+  .page > .band:first-child {
+    margin-top: -8px;
+  }
+  .band:not(:has(+ .band)) {
+    padding-bottom: 30px;
+  }
+  .band:not(:has(+ .band))::after,
+  .page:not(:has(> .band))::before {
+    content: "";
+    height: 10px;
+    background: var(--tape);
+  }
+  .band:not(:has(+ .band))::after {
+    position: absolute;
+    inset: auto 0 0;
+  }
+  .page:not(:has(> .band))::before {
+    margin: -8px calc(var(--gutter) * -1) 0;
+  }
+  @media (min-width: 1024px) {
+    .page {
+      --gutter: 32px;
+    }
+  }
+
+  /* Sobre negro cambian los papeles, no los componentes. */
+  .on-ink {
+    --text: #ffffff;
+    --text-2: #d6d6d0;
+    --text-3: #d6d6d0;
+    --text-4: #8a8a84;
+    --divider: rgba(255, 255, 255, 0.16);
+    --chart-in: var(--chart-in-dark);
+    --chart-out: var(--chart-out-dark);
+    --chart-loss: var(--chart-loss-dark);
   }
 }
 
@@ -295,16 +363,8 @@
     outline: none;
     box-shadow: none;
   }
-  /* El encabezado fijo muestra su línea solo cuando hay contenido pasando por debajo. */
-  .header-line {
-    border-bottom: 1px solid var(--divider);
-  }
-  @supports (animation-timeline: scroll()) {
-    .header-line {
-      animation: header-line linear both;
-      animation-timeline: scroll();
-      animation-range: 0 24px;
-    }
+  .hazard-tape {
+    background: var(--tape);
   }
   /* Recorrer una gráfica: un control deslizante de verdad (dedo, ratón y flechas), invisible sobre el dibujo. */
   .chart-range {

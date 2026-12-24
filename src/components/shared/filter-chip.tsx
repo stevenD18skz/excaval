@@ -8,7 +8,7 @@ export function FilterChip({ label, onClear }: { label: string; onClear: () => v
     <button
       type="button"
       onClick={onClear}
-      className="flex min-h-12 w-fit items-center gap-2 rounded-md bg-ink pr-3 pl-4 text-meta font-semibold text-paper transition-colors duration-150 hover:bg-ink-line"
+      className="flex min-h-12 w-fit items-center gap-2 rounded-md bg-ink pr-3 pl-4 text-meta font-semibold text-accent-500 transition-colors duration-150 hover:bg-ink-line"
     >
       <span className="sr-only">Quitar filtro: </span>
       {label}

@@ -3,14 +3,16 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Papel de cada color sobre el panel grafito. Siempre va junto a su palabra. */
-export type HeroTone = "in" | "out" | "loss" | "rest" | "light";
+/** Papel de cada color sobre negro. Siempre va junto a su palabra. */
+export type HeroTone = "in" | "out" | "loss" | "soon" | "rest" | "light" | "ok";
 
 const FILL: Record<HeroTone, string> = {
   in: "bg-chart-in-dark",
   out: "bg-chart-out-dark",
   loss: "bg-chart-loss-dark",
+  soon: "bg-chart-in-dark",
   rest: "bg-chart-rest-dark",
+  ok: "bg-chart-ok-dark",
   light: "bg-paper",
 };
 
@@ -32,9 +34,9 @@ export function SplitBar({ parts, className }: { parts: { key: string; amount: n
   const visible = parts.filter((p) => p.amount > 0);
   if (visible.length === 0) return null;
   return (
-    <span aria-hidden className={cn("flex h-2 gap-0.5", className)}>
+    <span aria-hidden className={cn("flex h-3 gap-[3px]", className)}>
       {visible.map((p) => (
-        <span key={p.key} className={cn("block h-full min-w-1.5 rounded-full", FILL[p.tone])} style={{ flexGrow: p.amount, flexBasis: 0 }} />
+        <span key={p.key} className={cn("block h-full min-w-1.5", FILL[p.tone])} style={{ flexGrow: p.amount, flexBasis: 0 }} />
       ))}
     </span>
   );
@@ -53,20 +55,29 @@ export function BigMoney({ children }: { children: string }) {
   );
 }
 
-function Part({ part: p, wide }: { part: HeroPart; wide: boolean }) {
-  const inner = (
+function Part({ part: p, wide, compact }: { part: HeroPart; wide: boolean; compact: boolean }) {
+  const inner = compact ? (
     <>
-      <span className={cn("flex items-center gap-2 text-label", p.active ? "text-text-2" : "text-text-on-dark")}>
-        <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", FILL[p.tone], p.active && p.tone === "light" && "bg-ink")} />
+      <span className="flex items-center gap-2 text-figure leading-tight font-bold">
+        <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0", FILL[p.tone], p.active && "bg-ink")} />
+        {p.value}
+      </span>
+      <span className={cn("block text-label", p.active ? "text-ink" : "text-text-on-dark")}>{p.label}</span>
+    </>
+  ) : (
+    <>
+      <span className={cn("flex items-center gap-2 text-label", p.active ? "text-ink" : "text-text-on-dark")}>
+        <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0", FILL[p.tone], p.active && (p.tone === "light" || p.tone === "in" || p.tone === "soon") && "bg-ink")} />
         {p.label}
       </span>
-      <span className="tabular block text-body font-semibold whitespace-nowrap">{p.value}</span>
+      <span className="tabular block text-section leading-tight font-bold whitespace-nowrap">{p.value}</span>
     </>
   );
   const cls = cn(
-    "min-h-14 rounded-md px-3 py-2 text-left",
+    "min-h-14 rounded-md py-2 text-left",
+    compact ? "px-2.5" : "px-3",
     wide ? "col-span-2 flex items-center justify-between gap-3 lg:col-span-1 lg:block" : "block",
-    p.active ? "bg-paper text-ink" : "bg-ink-soft text-paper",
+    p.active ? "bg-accent-500 text-ink" : "bg-ink-soft text-paper",
     (p.onClick || p.href) && !p.active && "transition-colors duration-150 hover:bg-ink-line active:bg-ink-line"
   );
   if (p.href)
@@ -91,20 +102,26 @@ interface HeroProps {
   parts?: HeroPart[];
   /** Nombre del grupo de casillas cuando filtran. */
   partsLabel?: string;
+  /** Tres conteos cortos en una sola fila, también en el celular. */
+  compact?: boolean;
   children?: ReactNode;
+  /** Una gráfica: debajo en el celular, a la derecha en escritorio. */
+  aside?: ReactNode;
+  /** Suelta dentro de una hoja, en vez de franja de lado a lado. */
+  boxed?: boolean;
   className?: string;
 }
 
 /**
- * El panel de cada pantalla (D-050): LA cifra que responde su pregunta, cómo se
+ * La franja de cada pantalla (D-051): LA cifra que responde su pregunta, cómo se
  * reparte y, si las casillas filtran, el camino más corto a cada parte.
  */
-export function Hero({ label, value, sub, parts = [], partsLabel, children, className }: HeroProps) {
+export function Hero({ label, value, sub, parts = [], partsLabel, compact = false, children, aside, boxed = false, className }: HeroProps) {
   const visible = parts.filter((p) => p.amount > 0 || p.active);
-  return (
-    <section className={cn("rounded-lg bg-ink p-4 text-paper lg:p-6 print:hidden", className)}>
+  const body = (
+    <div className="min-w-0">
       <p className="text-body text-text-on-dark">{label}</p>
-      <p className="tabular text-hero font-semibold tracking-[-.02em] whitespace-nowrap">
+      <p className="tabular text-hero leading-none font-bold whitespace-nowrap text-accent-500">
         <BigMoney>{value}</BigMoney>
       </p>
       {sub ? <p className="mt-1 text-meta text-text-on-dark">{sub}</p> : null}
@@ -113,14 +130,26 @@ export function Hero({ label, value, sub, parts = [], partsLabel, children, clas
         <div
           role={partsLabel ? "group" : undefined}
           aria-label={partsLabel}
-          className="mt-3 grid grid-cols-2 gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
+          className={cn("mt-2 grid gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none", compact ? "grid-cols-3" : "grid-cols-2")}
         >
           {visible.map((p, i) => (
-            <Part key={p.key} part={p} wide={visible.length % 2 === 1 && i === 0} />
+            <Part key={p.key} part={p} wide={!compact && visible.length % 2 === 1 && i === 0} compact={compact} />
           ))}
         </div>
       ) : null}
       {children}
+    </div>
+  );
+  return (
+    <section className={cn("on-ink print:hidden", boxed ? "rounded-lg bg-ink p-4 text-paper" : "band", className)}>
+      {aside ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
+          {body}
+          <div className="min-w-0">{aside}</div>
+        </div>
+      ) : (
+        body
+      )}
     </section>
   );
 }
@@ -139,34 +168,36 @@ export interface DebtLine {
 export function DebtPanel({ lines }: { lines: DebtLine[] }) {
   const max = Math.max(...lines.map((l) => l.total), 1);
   return (
-    <section aria-label="Cuentas" className="grid gap-1 rounded-lg bg-ink p-1.5 text-paper lg:grid-cols-2">
-      {lines.map((l) => (
+    <section aria-label="Cuentas" className="band print:hidden">
+      <div className="grid divide-y divide-ink-line lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+      {lines.map((l, i) => (
         <Link
           key={l.href}
           href={l.href}
-          className="focus-inset block rounded-md p-3 transition-colors duration-150 hover:bg-ink-soft active:bg-ink-soft lg:p-5"
+          className="focus-inset -mx-4 block px-4 py-3.5 transition-colors duration-150 first:pt-2 hover:bg-ink-soft active:bg-ink-soft lg:mx-0 lg:px-8 lg:py-2 lg:first:pl-0 lg:last:pr-0 lg:hover:bg-transparent"
         >
           <span className="flex items-center justify-between gap-2 text-body text-text-on-dark">
             {l.label}
             <ChevronRight aria-hidden className="h-5 w-5 shrink-0" />
           </span>
-          <span className="tabular block text-hero font-semibold tracking-[-.02em] whitespace-nowrap">
+          <span className={cn("tabular block text-hero leading-none font-bold whitespace-nowrap", i === 0 && "text-accent-500")}>
             <BigMoney>{l.value}</BigMoney>
           </span>
-          <span aria-hidden className="mt-3 block h-2 rounded-full bg-ink-line">
-            <span className="flex h-full gap-0.5" style={{ width: `${(l.total / max) * 100}%` }}>
-              {l.late > 0 ? <span className="block h-full min-w-1.5 rounded-full bg-chart-loss-dark" style={{ flexGrow: l.late, flexBasis: 0 }} /> : null}
+          <span aria-hidden className="mt-2.5 block h-3 bg-ink-soft">
+            <span className="flex h-full gap-[3px]" style={{ width: `${(l.total / max) * 100}%` }}>
+              {l.late > 0 ? <span className="block h-full min-w-1.5 bg-chart-loss-dark" style={{ flexGrow: l.late, flexBasis: 0 }} /> : null}
               {l.total > l.late ? (
-                <span className={cn("block h-full min-w-1.5 rounded-full", FILL[l.tone])} style={{ flexGrow: l.total - l.late, flexBasis: 0 }} />
+                <span className={cn("block h-full min-w-1.5", FILL[l.tone])} style={{ flexGrow: l.total - l.late, flexBasis: 0 }} />
               ) : null}
             </span>
           </span>
           <span className="mt-2 flex items-center gap-2 text-meta text-text-on-dark">
-            {l.late > 0 ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-chart-loss-dark" /> : null}
+            {l.late > 0 ? <span aria-hidden className="h-2.5 w-2.5 shrink-0 bg-chart-loss-dark" /> : null}
             {l.lateText}
           </span>
         </Link>
       ))}
+      </div>
     </section>
   );
 }

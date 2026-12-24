@@ -44,14 +44,14 @@ _Auditorías completas: [auditorias/](./auditorias/)._
 
 ## 3. Tipografía
 
-Una sola familia: **Archivo** (D-050), alojada en `src/app/fonts`. La jerarquía sale del tamaño y del peso, no de cambiar de letra.
+**Barlow Condensed** en títulos y cifras (la ponen sola los tokens `hero`, `title`, `figure` y `section`) y **Barlow** en todo lo demás (D-051). Nacieron de los letreros y placas de carretera.
 
 | Rol | Token | Móvil | Escritorio | Peso | Notas |
 |---|---|---|---|---|---|
-| Cifra del panel | `text-hero` | 36px | 42px | 700 | Una por pantalla. Cifras tabulares |
-| Título de pantalla (`<h1>`) | `text-title` | 25px | 28px | 700 | "Cobros", no "COBROS" |
-| Cifra de apoyo, título de hoja | `text-figure` | 21px | 23px | 600 | |
-| Título de grupo, monto de una tarjeta | `text-section` | 18px | 18px | 600 a 700 | |
+| Cifra de la franja | `text-hero` | 48px | 56px | 700 | Una amarilla por pantalla |
+| Título de pantalla (`<h1>`) | `text-title` | 31px | 34px | 700 | "Cobros", no "COBROS" |
+| Título de grupo, de hoja y de gráfica | `text-figure` | 26px | 28px | 700 | |
+| Pestañas, montos de tarjeta | `text-section` | 21px | 21px | 600 a 700 | |
 | **Texto base**, título de fila, botones | `text-body` | **17px** | 16px | 400 a 600 | Mínimo para contenido |
 | Inputs | `text-field` | **18px** | 16px | 400 | Nunca < 16px (zoom de iOS) |
 | Texto secundario | `text-meta` | 15px | 14px | 400 a 600 | Fechas, ubicación |
@@ -65,23 +65,22 @@ Reglas:
 
 ## 4. Color
 
-Suelo gris claro `--surface` `#F3F4F6`, tarjetas blancas encima y **un** panel oscuro por pantalla. Amarillo solo como acento: marca, placas, ＋ Anotar y la acción principal sobre lo oscuro. Rojo solo para lo vencido o lo que se pierde (D-050).
+**Negro y amarillo, como la maquinaria** (D-051). La franja negra lleva el encabezado y la cifra; la cinta la cierra; debajo, superficies blancas con línea sobre gris de concreto.
 
 | Token | Valor | Uso |
 |---|---|---|
-| `--ink` | `#17191C` | Texto principal, panel oscuro, botón principal |
-| `--text-2` | `#3F454D` | Texto de apoyo importante |
-| `--text-3` | `#4F5661` | Texto secundario (fechas, conceptos) |
-| `--text-4` | `#69707A` | Solo deshabilitado y placeholder, nunca información |
-| `--text-on-dark` | `#C9CED6` | Texto secundario sobre el panel oscuro |
-| `--border-control` | `#7C838D` | Borde de campos |
-| Amarillo como texto sobre blanco | **prohibido** | El amarillo es fondo |
-| Foco | Anillo doble: oscuro + amarillo | Todo elemento enfocable |
-| `--chart-in` | `#1C7A4B` | Gráficas: entró, facturó |
-| `--chart-out` | `#C98500` | Gráficas: salió, gastó |
-| `--chart-loss` | `#B3341F` | Gráficas: perdió, vencido |
+| `--ink` | `#141414` | Franja, menú, texto principal, borde de botones y placas |
+| `--accent-500` | `#FFC20A` | La marca, la cifra de la pantalla, dónde estás, la acción principal. Sobre negro 11:1 |
+| `--surface` | `#EFEFEA` | Suelo |
+| `--text-2` / `--text-3` | `#3A3A38` / `#4D4D4A` | Apoyo / secundario (AAA) |
+| `--text-4` | `#6B6B67` | Solo deshabilitado y placeholder, nunca información |
+| `--text-on-dark` | `#D6D6D0` | Texto secundario sobre negro |
+| `--border-control` | `#595955` | Borde de campos |
+| Amarillo como texto sobre blanco | **prohibido** | Sobre claro, el amarillo es fondo y lleva borde negro |
+| Foco | Anillo doble: negro + amarillo | Todo elemento enfocable |
+| `--chart-in` / `--chart-out` / `--chart-loss` | amarillo / negro / rojo | Entró / salió / perdió |
 
-Cada color de gráfica tiene su versión `-dark` para el panel oscuro. Los `--divider` separan **contenido**; nunca delimitan algo tocable.
+`.on-ink` cambia los papeles de color cuando un componente va sobre negro.
 
 **Semántica de plata (nueva, explícita):**
 
@@ -106,6 +105,7 @@ Cada color de gráfica tiene su versión `-dark` para el panel oscuro. Los `--di
 | Componente | Para qué | Regla |
 |---|---|---|
 | `PageShell` | Armazón de toda pantalla | Un solo árbol para celular y escritorio |
+| `.band` + `HazardTape` | La franja negra y la cinta que la cierra | `Segmented`, `ChipFilter` y `Hero` se vuelven franja con `band` |
 | `Hero` / `DebtPanel` | La cifra que responde la pantalla y su reparto | Uno por pantalla. Sus casillas pueden filtrar la lista |
 | `CardGroup` + `ItemCard` | Facturas y pagos por hacer | Quién y cuánto arriba, etiquetas en medio, máximo una acción |
 | `Chip` / `DueChip` | Un dato corto / cuándo vence | Icono + palabra. `DueChip`: rojo vencido, ámbar esta semana, neutro después |
@@ -173,10 +173,10 @@ Reglas: tú; frases ≤ 12 palabras; verbos de acción en botones ("Anotar gasto
 
 ## 10. Pantallas clave
 
-### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009, D-050)
+### Inicio: lo que el dueño ve en 3 segundos (D-005, D-009, D-051)
 Responde, en este orden: **¿cuánto me deben y cuánto debo? → ¿qué atiendo hoy? → ¿cómo va el mes? → ¿cuánto deja cada máquina? → ¿dónde están?**
 
-1. Panel oscuro: "Te deben" y "Debes", cada uno con su barra y lo vencido.
+1. Franja negra: "Te deben" y "Debes", cada uno con su barra y lo vencido.
 2. Accesos a Resultados, Clientes y Cotizar (solo celular: no están en la barra de abajo).
 3. Pendientes de hoy: pocos, y el resto en "Ver todos los avisos".
 4. Cómo va el mes: resultado y gráfica día a día.

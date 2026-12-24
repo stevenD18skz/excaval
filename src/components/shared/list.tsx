@@ -17,9 +17,9 @@ interface ListGroupProps {
 /** Título de un grupo con su subtotal o conteo. */
 export function GroupHeader({ title, meta, tone = "default" }: Pick<ListGroupProps, "title" | "meta" | "tone">) {
   return (
-    <div className="mb-2.5 flex break-after-avoid items-baseline justify-between gap-3 px-1">
-      <h2 className={cn("text-section font-semibold tracking-[-.01em]", tone === "danger" ? "text-status-maintenance-text" : "text-ink")}>{title}</h2>
-      {meta ? <span className="tabular shrink-0 text-meta font-medium text-text-2">{meta}</span> : null}
+    <div className="mb-2.5 flex break-after-avoid items-baseline justify-between gap-3 border-b-2 border-ink pb-1">
+      <h2 className={cn("text-figure leading-tight font-bold", tone === "danger" ? "text-status-maintenance-text" : "text-ink")}>{title}</h2>
+      {meta ? <span className="tabular shrink-0 text-section font-semibold text-text-2">{meta}</span> : null}
     </div>
   );
 }

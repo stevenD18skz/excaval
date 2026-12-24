@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Brand } from "@/components/layout/brand";
+import { HazardTape } from "@/components/layout/hazard-tape";
 import { LoginForm } from "@/components/features/auth/login-form";
 import { Button } from "@/components/ui/button";
 import { logout } from "@/lib/auth/actions";
@@ -19,12 +20,15 @@ export default async function LoginPage({
   const { next, aviso } = await searchParams;
 
   return (
-    <main className="flex flex-1 flex-col items-center bg-surface px-4 pt-12 pb-8 lg:justify-center lg:py-12">
-      <p className="w-full max-w-[440px] pb-6">
-        <Brand size="lg" />
-      </p>
-      <div className="flex w-full max-w-[440px] flex-col rounded-2xl bg-paper p-6 shadow-card lg:p-8">
-        <h1 className="mb-6 text-title font-bold tracking-[-.02em] text-ink">Entra a tu cuenta</h1>
+    <main className="flex flex-1 flex-col bg-paper">
+      <div className="bg-ink px-5 pt-14 pb-7 text-paper">
+        <div className="mx-auto w-full max-w-[440px]">
+          <Brand size="lg" />
+          <h1 className="mt-3 text-title font-bold">Entra a tu cuenta</h1>
+        </div>
+      </div>
+      <HazardTape />
+      <div className="mx-auto flex w-full max-w-[480px] flex-col px-5 pt-8 pb-10">
 
         {aviso === "sin-acceso" ? (
           <div role="alert" className="mb-6 rounded-lg bg-status-available-bg p-4">

@@ -101,7 +101,7 @@ Ver [DATOS.md](./DATOS.md). Usuarios iniciales: 3 socios + secretaria + contador
 
 ## Rediseño
 
-**Estado:** primera versión publicada (dic 2026, D-043 a D-049). Segunda versión, tablero sobrio con tarjetas y gráficas (D-050), construida en `develop`.
+**Estado:** primera versión publicada (dic 2026, D-043 a D-049). Segunda versión, tarjetas y gráficas, publicada (D-050). Tercera, vuelve la identidad negra y amarilla con cinta de peligro (D-051), construida en `develop`.
 
 - [x] Identidad, listas y hojas nuevas en toda la app, operario, login y portada.
 - [x] Tarjetas en Pagos y Cobros, Resultados de la empresa y de cada máquina con gráficas. · D-050

@@ -9,7 +9,7 @@ import { AXIS_NOTE, Readout, YAxis } from "./chart-card";
 /**
  * Lo que entró y lo que salió, sumando día por día. La línea sube en escalones:
  * la plata entra en un día, no de a poquitos. Se recorre con el dedo, el ratón
- * o las flechas; las cifras del día van arriba.
+ * o las flechas; las cifras del día van arriba. Va siempre sobre negro.
  */
 export function DayChart({ series }: { series: DaySeries }) {
   const { points, daysInMonth } = series;
@@ -38,10 +38,11 @@ export function DayChart({ series }: { series: DaySeries }) {
         <div className="chart-focus relative h-44 rounded-sm lg:h-52">
           <YAxis ticks={ticks} top={top} />
           <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible">
+            <path d={`${path("entro")}V100H0Z`} fill="var(--chart-in)" opacity={0.16} />
             <path d={path("salio")} fill="none" stroke="var(--chart-out)" strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            <path d={path("entro")} fill="none" stroke="var(--chart-in)" strokeWidth={2.5} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={path("entro")} fill="none" stroke="var(--chart-in)" strokeWidth={3.5} strokeLinejoin="miter" vectorEffect="non-scaling-stroke" />
           </svg>
-          <span aria-hidden className="absolute inset-y-0 w-px bg-ink/30" style={{ left: `${x(at.day)}%` }} />
+          <span aria-hidden className="absolute inset-y-0 w-px bg-text-4" style={{ left: `${x(at.day)}%` }} />
           <Marker left={x(at.day)} top={y(at.salio)} className="bg-chart-out" />
           <Marker left={x(at.day)} top={y(at.entro)} className="bg-chart-in" />
           <input
@@ -74,7 +75,7 @@ function Marker({ left, top, className }: { left: number; top: number; className
   return (
     <span
       aria-hidden
-      className={`absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-paper ${className}`}
+      className={`absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 ring-2 ring-ink ${className}`}
       style={{ left: `${left}%`, top: `${top}%` }}
     />
   );

@@ -50,6 +50,7 @@ export function MachinePerformance({ machine: m }: { machine: Machine }) {
         options={PERIODOS.map((p) => ({ value: p.value, label: p.label(mes) }))}
       />
       <Hero
+        boxed
         label={sinNada ? `Sin movimientos ${texto}` : `${s.neta >= 0 ? "Dejó" : "Perdió"} ${texto}`}
         value={formatSigned(s.neta)}
         sub={sinNada ? "No tiene facturas ni gastos en este periodo." : "Lo que facturó menos lo que gastó. No incluye el sueldo del operario."}

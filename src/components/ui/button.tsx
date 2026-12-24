@@ -9,11 +9,11 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-ink text-paper hover:bg-ink-line active:bg-ink-dim",
-        // Amarillo: sobre el panel grafito o como llamada única de la portada.
+          "border-ink bg-accent-500 text-ink hover:bg-accent-400 active:bg-accent-600",
+        // El mismo amarillo, sobre negro.
         accent: "bg-accent-500 text-ink hover:bg-accent-400 active:bg-accent-600",
         outline:
-          "border-divider-strong bg-paper text-ink hover:bg-surface active:bg-surface-strong aria-expanded:bg-surface",
+          "border-ink bg-paper text-ink hover:bg-surface active:bg-surface-strong aria-expanded:bg-surface",
         secondary:
           "bg-surface text-ink hover:bg-surface-strong active:bg-surface-strong aria-expanded:bg-surface-strong",
         ghost: "text-ink hover:bg-surface active:bg-surface-strong aria-expanded:bg-surface",

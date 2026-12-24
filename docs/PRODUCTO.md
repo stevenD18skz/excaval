@@ -67,8 +67,8 @@ Los operarios **no** usan la app por ahora. Sus datos (horas, novedades, ubicaci
 
 **Cómo se ve** (decidido, ver D-043 en [DECISIONES.md](./DECISIONES.md)): el letrero de obra.
 - Amarillo industrial (`#FFC20A`) + negro tinta (`#141414`) + gris claro de fondo y blanco.
-- Tablero sobrio: un panel oscuro por pantalla con una sola cifra grande; el amarillo es acento (D-050).
-- Tipografía Archivo, de cifras claras.
+- Negro y amarillo, cinta de peligro y placas: la identidad de la empresa y del ícono de la app (D-001, D-051). Una cifra grande por pantalla.
+- Tipografía Barlow y Barlow Condensed, de los letreros de carretera.
 - La placa de máquina (EX-01) como elemento visual de reconocimiento.
 
 **Lo primero es leer.** Ver [DISENO.md](./DISENO.md): letra grande, contraste AA/AAA, sin mayúsculas espaciadas ni ornamentos, palabras de todos los días.

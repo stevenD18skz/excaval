@@ -418,7 +418,7 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 - **Datos:** si la base no tiene con qué abrir un estado (por ejemplo, nada por aprobar), esa prueba se omite y lo dice.
 - **Una pantalla o ficha nueva** se agrega a `e2e/estados.ts`.
 
-### D-050 · Tablero sobrio, tarjetas y gráficas ✅ (dic 2026)
+### D-050 · Tarjetas y gráficas ✅ (dic 2026; el aspecto lo reemplaza D-051)
 **Pedido del cliente** tras probar la primera versión en el celular: texto muy denso, aspecto anticuado, pagos difíciles de leer y sin gráficas. Reemplaza de D-043 el letrero amarillo, Overpass y las medidas; el amarillo y el negro siguen siendo la marca.
 
 - **El amarillo baja a acento:** la marca, las placas, ＋ Anotar y la acción principal sobre el panel oscuro. Porqué: un encabezado amarillo con marco grueso cansaba y competía con los datos.
@@ -430,3 +430,21 @@ Lighthouse, axe-core y recorrido solo con teclado, con el mismo método de PsySi
 - **La comparación con el mes anterior es justa:** si el mes va por el día 23, se compara con los primeros 23 días del anterior.
 - **Colores de las gráficas:** verde entró, ámbar oscuro salió, rojo solo pérdida. Pasan la prueba de daltonismo, y siempre van con palabra, cifra y signo.
 - **Las gráficas empiezan en el primer mes con datos.** No se dibujan meses vacíos ni cifras supuestas.
+
+### D-051 · Vuelve la identidad de Excaval ✅ (dic 2026)
+**Rechazo del cliente a D-050:** "perdió la identidad de Excaval y se volvió una página genérica". Tenía razón: por hacerla sobria se quitó la marca. **Se restituye D-001**, que era decisión suya, y se conservan las tarjetas, los filtros y las gráficas de D-050. Reemplaza el aspecto de D-043 y D-050.
+
+**Lo que hace que sea Excaval, y no se quita sin que el cliente lo pida:**
+1. **Negro arriba y abajo, con EXCAVAL en amarillo** en todas las pantallas.
+2. **La cinta de peligro**, la misma del ícono de la app, cierra la franja negra. Una por pantalla (en escritorio, otra bajo la marca del menú).
+3. **Barlow Condensed** en títulos y cifras; **Barlow** en el texto.
+4. **Esquinas casi rectas y líneas**, sin sombras ni píldoras.
+5. **Placas amarillas con borde negro** para las máquinas. El botón principal y las barras de lo que entra usan el mismo recurso.
+
+**Cómo se usa el color:** el amarillo marca la cifra de la pantalla, dónde estás y qué hacer. Rojo, solo lo vencido o perdido. Verde, solo máquina trabajando o cuenta pagada.
+
+**Gráficas con la marca:** lo que entra, amarillo con borde negro; lo que sale, negro (gris sobre fondo negro); lo que se pierde, rojo. Se distinguen por claridad y no solo por tono, así que sirven con daltonismo, y siempre llevan palabra y cifra.
+
+**La franja** (`.band` en `globals.css`): encabezado, pestañas, mes y cifra forman un solo bloque negro. Las franjas seguidas se unen solas y la última lleva la cinta.
+
+**Prueba antes de cambiar el aspecto:** si se tapa el nombre, ¿todavía se nota que es la empresa de la maquinaria amarilla? Si no, no se publica.

@@ -239,14 +239,14 @@ export default function DashboardPage() {
     <Link
       href={href}
       aria-label={label}
-      className="-my-2 -mr-2 flex min-h-12 shrink-0 items-center gap-0.5 rounded-md px-2 text-meta font-semibold text-ink transition-colors duration-150 hover:bg-surface active:bg-surface-strong"
+      className="-my-2 -mr-2 flex min-h-12 shrink-0 items-center gap-0.5 rounded-md px-2 text-meta font-semibold text-text underline-offset-4 hover:underline"
     >
       {texto} <ChevronRight aria-hidden className="h-5 w-5" />
     </Link>
   );
 
   return (
-    <PageShell title="Inicio" subtitle={todayLabel(hoy)}>
+    <PageShell title="Inicio" subtitle={todayLabel(hoy)} shortSubtitle={todayLabel(hoy).split(" de ")[0]}>
       {cuentas}
       <nav aria-label="Otras pantallas" className={cn("grid gap-2 lg:hidden", contador ? "grid-cols-2" : "grid-cols-3")}>
         {ATAJOS.filter((a) => !contador || !a.writeOnly).map(({ href, label, icon: Icon }) => (
@@ -263,12 +263,12 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
           {pendientes}
-          <ChartCard className="order-1 lg:order-none" title={`Cómo va ${monthName(mesKey)}`} action={verMas("/resumen", "Ver más: resultados del mes")}>
+          <ChartCard dark className="order-1 lg:order-none" title={`Cómo va ${monthName(mesKey)}`} action={verMas("/resumen", "Ver más: resultados del mes")}>
             {mes.entro === 0 && mes.salio === 0 ? (
               <p className="text-body text-text-2">Todavía no hay movimientos este mes.</p>
             ) : (
               <>
-                <p className="tabular text-title font-semibold tracking-[-.02em] text-ink">{formatSigned(mes.balance)}</p>
+                <p className="tabular text-hero leading-none font-bold text-accent-500">{formatSigned(mes.balance)}</p>
                 <p className="mb-4 text-meta text-text-3">{balanceLabel(mes)}. No es el saldo del banco.</p>
                 <DayChart series={daySeries(mesKey, hoy, payments, expenses)} />
               </>

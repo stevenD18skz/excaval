@@ -28,8 +28,8 @@ export function MonthColumns({ months, labels = ["Entró", "Salió"] }: { months
           <YAxis ticks={ticks} top={top} />
           <div className="absolute inset-0 flex justify-around">
             {months.map((m) => (
-              <div key={m.key} aria-hidden className={cn("flex h-full max-w-24 flex-1 items-end justify-center gap-0.5 rounded-t-sm", m.key === at.key && months.length > 1 && "bg-ink/[.05]")}>
-                <Column pct={(m.entro / top) * 100} className="bg-chart-in" />
+              <div key={m.key} aria-hidden className={cn("flex h-full max-w-24 flex-1 items-end justify-center gap-0.5 ", m.key === at.key && months.length > 1 && "bg-ink/[.05]")}>
+                <Column pct={(m.entro / top) * 100} className="bg-chart-in ring-[1.5px] ring-ink ring-inset" />
                 <Column pct={(m.salio / top) * 100} className="bg-chart-out" />
               </div>
             ))}
@@ -60,5 +60,5 @@ export function MonthColumns({ months, labels = ["Entró", "Salió"] }: { months
 }
 
 function Column({ pct, className }: { pct: number; className: string }) {
-  return <span className={cn("w-full max-w-5 rounded-t-[4px]", className)} style={{ height: `${pct}%` }} />;
+  return <span className={cn("w-full max-w-7 ", className)} style={{ height: `${pct}%` }} />;
 }

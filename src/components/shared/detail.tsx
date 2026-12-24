@@ -15,20 +15,20 @@ interface DetailFigureProps {
 /** La cifra principal de una hoja de detalle. */
 export function DetailFigure({ label, value, badge, sub, progress, className }: DetailFigureProps) {
   return (
-    <div className={cn("rounded-lg bg-surface p-4", className)}>
+    <div className={cn("on-ink rounded-lg bg-ink p-4 text-paper", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-body text-text-2">{label}</span>
         {badge}
       </div>
-      <div className="tabular mt-0.5 text-title font-semibold tracking-[-.02em] text-ink">{value}</div>
+      <div className="tabular mt-0.5 text-hero leading-none font-bold text-accent-500">{value}</div>
       {sub ? <div className="text-meta text-text-2">{sub}</div> : null}
       {progress ? (
         <div className="mt-3">
-          <p className="flex items-center justify-between gap-2 text-meta text-ink">
+          <p className="flex items-center justify-between gap-2 text-meta text-paper">
             <span>{progress.text}</span>
             <span className="tabular">{progress.pct}%</span>
           </p>
-          <ProgressBar pct={progress.pct} tone={progress.tone} className="mt-1.5 bg-paper" />
+          <ProgressBar pct={progress.pct} tone={progress.tone} className="mt-1.5 bg-ink-line" />
         </div>
       ) : null}
     </div>
