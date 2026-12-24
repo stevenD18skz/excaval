@@ -35,6 +35,15 @@ export function useConfirmPayments() {
         onConfirm: () => actions.approve(payable),
       });
     },
+    stopRepeating(payable: Payable) {
+      open({
+        kind: "confirmar",
+        title: "¿No repetir más este pago?",
+        text: `"${payable.concept}" dejará de crearse solo. Las cuotas que ya están anotadas siguen pendientes.`,
+        confirmLabel: "No repetir más",
+        onConfirm: () => actions.stopRecurrence(payable.recurrenceId!, payable.concept),
+      });
+    },
     paidInFull(invoice: InvoiceView, onDone?: () => void) {
       const client = clients.find((c) => c.id === invoice.clientId)?.name ?? "El cliente";
       open({

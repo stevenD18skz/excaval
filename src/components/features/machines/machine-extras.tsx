@@ -11,7 +11,8 @@ import { usePanel } from "@/components/features/anotar/panel-context";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
 import { machineFileUrl } from "@/lib/excaval/actions";
-import { capitalize, daysBetween, formatShortDate, today } from "@/lib/excaval/dates";
+import { capitalize, daysBetween, formatShortDate, monthKey, today } from "@/lib/excaval/dates";
+import { hourStats, periodRange } from "@/lib/excaval/rendimiento";
 import { INCIDENT_LABEL, type Machine, type MachineDocument } from "@/lib/excaval/types";
 
 let seq = 0;
@@ -92,6 +93,16 @@ export function DocBadge({ code }: { code: string }) {
       {atencion.length} documentos por atender
     </StatusBadge>
   );
+}
+
+/** "Horómetro 14.732 h, 132 h este mes": la última lectura y cuánto avanzó en el mes. */
+export function useMeterText(m: Machine): string {
+  const readings = useExcavalData((d) => d.readings);
+  const { start, end } = periodRange(monthKey(today()), "mes");
+  const { worked } = hourStats(m.code, readings, [], [], start, end);
+  const nombre = m.meterUnit === "km" ? "Kilometraje" : "Horómetro";
+  const avance = worked === null ? "sin lecturas este mes" : `${worked.toLocaleString("es-CO", { maximumFractionDigits: 1 })} ${m.meterUnit ?? "h"} este mes`;
+  return `${nombre} ${m.hours}, ${avance}`;
 }
 
 export function DocumentsTab({ machine }: { machine: Machine }) {

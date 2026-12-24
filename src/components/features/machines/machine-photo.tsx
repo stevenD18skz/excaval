@@ -6,10 +6,12 @@ interface MachinePhotoProps {
   src?: string | null;
   alt: string;
   className?: string;
+  /** En las primeras fotos visibles de la lista. */
+  priority?: boolean;
 }
 
 /** Foto de la máquina. Sin foto: icono de cámara + "Sin foto" (DISENO §6). */
-export function MachinePhoto({ src, alt, className }: MachinePhotoProps) {
+export function MachinePhoto({ src, alt, className, priority = false }: MachinePhotoProps) {
   if (!src) {
     return (
       <div
@@ -30,7 +32,8 @@ export function MachinePhoto({ src, alt, className }: MachinePhotoProps) {
         src={src}
         alt={alt}
         fill
-        sizes="(max-width: 1024px) 30vw, 200px"
+        priority={priority}
+        sizes="(max-width: 1024px) 90vw, 640px"
         className="object-cover"
       />
     </div>

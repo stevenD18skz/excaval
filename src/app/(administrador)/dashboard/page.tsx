@@ -4,23 +4,25 @@ import Link from "next/link";
 import { Calculator, ChartNoAxesColumn, ChevronRight, CircleCheck, ClipboardCheck, Users, Wrench, XCircle } from "lucide-react";
 import { Plate } from "@/components/shared/plate";
 import { CategoryIcon } from "@/components/shared/category-icon";
-import { ListGroup, ListRow } from "@/components/shared/list";
-import { DivergingBars } from "@/components/shared/charts/bars";
+import { EmptyState } from "@/components/shared/empty-state";
+import { GroupHeader, ListGroup, ListRow } from "@/components/shared/list";
+import { DivergingBars, RankBars } from "@/components/shared/charts/bars";
 import { ChartCard } from "@/components/shared/charts/chart-card";
 import { DayChart } from "@/components/shared/charts/day-chart";
+import { MonthColumns } from "@/components/shared/charts/month-columns";
 import { PageShell } from "@/components/layout/page-shell";
 import { DebtPanel } from "@/components/layout/hero";
 import { machineStatusLabel } from "@/components/shared/status-badge";
-import { MACHINE_STATUS_ORDER, StatusIcon } from "@/components/features/machines/status-icon";
+import { MACHINE_STATUS_ORDER, MACHINE_STATUS_TOP as TOP } from "@/components/features/machines/status-icon";
 import { AvisoItem } from "@/components/features/anotar/aviso-item";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { SetupCard } from "@/components/features/avisos/push-settings";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import { balanceLabel, computeMonth, machineFinancials, porCobrar, vencidas } from "@/lib/excaval/aggregates";
+import { balanceLabel, computeMonth, expenseBreakdown, machineFinancials, porCobrar, vencidas } from "@/lib/excaval/aggregates";
 import { topAvisos } from "@/lib/excaval/avisos";
 import { addDays, capitalize, daysBetween, formatShortDate, monthKey, monthName, today, todayLabel } from "@/lib/excaval/dates";
 import { hourStats, periodRange } from "@/lib/excaval/rendimiento";
-import { daySeries } from "@/lib/excaval/resultados";
+import { daySeries, monthSeries } from "@/lib/excaval/resultados";
 import { useAvisos, useInvoiceViews } from "@/lib/excaval/use-views";
 import { EXPENSE_CAT_META } from "@/lib/excaval/types";
 import { formatMoney, formatSigned } from "@/lib/excaval/money";
@@ -28,7 +30,7 @@ import { cn, plural } from "@/lib/utils";
 
 /**
  * Inicio (DISENO §10): cuánto te deben y cuánto debes; después, qué atender
- * hoy → cómo va el mes → cuánto deja cada máquina → dónde están.
+ * hoy → cómo va el mes → dónde están las máquinas y cuánto dejan → en qué se fue la plata.
  */
 export default function DashboardPage() {
   const me = useExcavalData((d) => d.me);
@@ -49,6 +51,8 @@ export default function DashboardPage() {
   const mesKey = monthKey(hoy);
   const mes = computeMonth(mesKey, rawInvoices, payments, expenses);
   const machineFin = machineFinancials(machines, rawInvoices, expenses);
+  const gastos = expenseBreakdown(mes.expenses);
+  const meses = monthSeries(mesKey, 6, payments, expenses);
   const contador = me.role === "accountant";
 
   const debes = payables.reduce((a, p) => a + p.remaining, 0);
@@ -194,8 +198,8 @@ export default function DashboardPage() {
           noteTone={paradas ? "danger" : "warn"}
         />
       ) : null}
-      {urgentes.map((a, i) => (
-        <AvisoItem key={a.key} aviso={a} showAction={i === 0} />
+      {urgentes.map((a) => (
+        <AvisoItem key={a.key} aviso={a} showAction />
       ))}
       {enFilas === 0 ? (
         <ListRow
@@ -211,28 +215,36 @@ export default function DashboardPage() {
   );
 
   const flota = (
-    <ListGroup title="Máquinas" meta={plural(machines.length, "equipo", "equipos")}>
-      {MACHINE_STATUS_ORDER.map((status) => {
-        const list = machines.filter((m) => m.status === status);
-        if (list.length === 0) return null;
-        return (
-          <ListRow
-            key={status}
-            href={`/maquinas?mfilter=${status}`}
-            leading={<StatusIcon status={status} />}
-            title={`${list.length} ${machineStatusLabel(status).toLowerCase()}${status === "AVAILABLE" && list.length !== 1 ? "s" : ""}`}
-            note={
-              <span className="mt-1 flex flex-wrap gap-1.5">
-                {list.map((m) => (
-                  <Plate key={m.code}>{m.code}</Plate>
-                ))}
-              </span>
-            }
-          />
-        );
-      })}
-      {machines.length === 0 ? <ListRow title="Todavía no hay máquinas" sub="Aparecerán aquí con su estado." /> : null}
-    </ListGroup>
+    <section>
+      <GroupHeader title="Máquinas" meta={plural(machines.length, "equipo", "equipos")} />
+      {machines.length === 0 ? (
+        <EmptyState title="Todavía no hay máquinas" text="Aparecerán aquí con su estado." />
+      ) : (
+        <div className="grid grid-cols-3 gap-2">
+          {MACHINE_STATUS_ORDER.map((status) => {
+            const list = machines.filter((m) => m.status === status);
+            return (
+              <Link
+                key={status}
+                href={`/maquinas?mfilter=${status}`}
+                className={cn(
+                  "flex min-w-0 flex-col gap-1 rounded-lg border-t-[6px] bg-paper px-3 pt-2 pb-3 shadow-card transition-colors duration-150 hover:bg-surface active:bg-surface-strong",
+                  TOP[status]
+                )}
+              >
+                <span className="tabular font-heading text-hero leading-none font-bold text-ink">{list.length}</span>
+                <span className="text-meta font-semibold text-ink">{machineStatusLabel(status)}</span>
+                <span className="mt-1 flex flex-wrap gap-1.5">
+                  {list.map((m) => (
+                    <Plate key={m.code}>{m.code}</Plate>
+                  ))}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 
   const verMas = (href: string, label: string, texto = "Ver más") => (
@@ -260,79 +272,85 @@ export default function DashboardPage() {
           </Link>
         ))}
       </nav>
-      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-          {pendientes}
-          <ChartCard dark className="order-1 lg:order-none" title={`Cómo va ${monthName(mesKey)}`} action={verMas("/resumen", "Ver más: resultados del mes")}>
-            {mes.entro === 0 && mes.salio === 0 ? (
-              <p className="text-body text-text-2">Todavía no hay movimientos este mes.</p>
-            ) : (
-              <>
-                <p className="tabular text-hero leading-none font-bold text-accent-500">{formatSigned(mes.balance)}</p>
-                <p className="mb-4 text-meta text-text-3">{balanceLabel(mes)}. No es el saldo del banco.</p>
-                <DayChart series={daySeries(mesKey, hoy, payments, expenses)} />
-              </>
-            )}
+      <div className="board">
+        {pendientes}
+        <ChartCard dark title={`Cómo va ${monthName(mesKey)}`} action={verMas("/resumen", "Ver más: resultados del mes")}>
+          {mes.entro === 0 && mes.salio === 0 ? (
+            <p className="text-body text-text-2">Todavía no hay movimientos este mes.</p>
+          ) : (
+            <>
+              <p className="tabular text-hero leading-none font-bold text-accent-500">{formatSigned(mes.balance)}</p>
+              <p className="mb-4 text-meta text-text-3">{balanceLabel(mes)}. No es el saldo del banco.</p>
+              <DayChart series={daySeries(mesKey, hoy, payments, expenses)} />
+            </>
+          )}
+        </ChartCard>
+        {flota}
+        {maquinasMes.length > 0 ? (
+          <ChartCard title={`Qué dejó cada máquina en ${monthName(mesKey)}`} action={verMas("/resumen?ver=maquinas", "Ver más: resultados de las máquinas")}>
+            <DivergingBars
+              items={maquinasMes.map(({ m, s }) => ({
+                key: m.code,
+                href: `/maquinas?maquina=${m.code}&mtab=rendimiento`,
+                leading: <Plate>{m.code}</Plate>,
+                title: m.name,
+                amount: s.neta,
+                value: formatSigned(s.neta),
+              }))}
+            />
           </ChartCard>
-          <div className="order-5 lg:order-none">
-            <ListGroup title="Últimos movimientos">
-              {movements.map((m) => (
-                <ListRow
-                  key={m.id}
-                  href={m.href}
-                  onClick={m.href ? undefined : () => open({ kind: "gasto-ver", expenseId: m.id })}
-                  leading={<CategoryIcon kind={m.kind} />}
-                  title={m.title}
-                  sub={m.sub}
-                  amount={formatSigned(m.kind === "income" ? m.amount : -m.amount)}
-                  amountClassName={m.kind === "income" ? "text-status-working-text" : undefined}
-                />
-              ))}
-              {movements.length === 0 ? <ListRow title="Todavía no hay movimientos" sub={`${capitalize(monthName(mesKey))} empieza en blanco.`} /> : null}
-            </ListGroup>
-          </div>
-        </div>
-
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
-          {maquinasMes.length > 0 ? (
-            <ChartCard
-              className="order-2 lg:order-none"
-              title={`Qué dejó cada máquina en ${monthName(mesKey)}`}
-              action={verMas("/resumen?ver=maquinas", "Ver más: resultados de las máquinas")}
-            >
-              <DivergingBars
-                items={maquinasMes.map(({ m, s }) => ({
-                  key: m.code,
-                  href: `/maquinas?maquina=${m.code}&mtab=rendimiento`,
-                  leading: <Plate>{m.code}</Plate>,
-                  title: m.name,
-                  amount: s.neta,
-                  value: formatSigned(s.neta),
-                }))}
+        ) : null}
+        {alertas.length > 0 ? (
+          <ListGroup title="Máquinas con alerta">
+            {alertas.map((a) => (
+              <ListRow
+                key={`${a.code}-${a.reason}`}
+                href={`/maquinas?maquina=${a.code}${a.tab}`}
+                leading={<Plate className="mt-0.5">{a.code}</Plate>}
+                title={a.name}
+                note={a.reason}
+                noteTone="danger"
               />
-            </ChartCard>
-          ) : null}
-          <div className="order-3 lg:order-none">{flota}</div>
-          {alertas.length > 0 ? (
-            <div className="order-4 lg:order-none">
-              <ListGroup title="Máquinas con alerta">
-                {alertas.map((a) => (
-                  <ListRow
-                    key={`${a.code}-${a.reason}`}
-                    href={`/maquinas?maquina=${a.code}${a.tab}`}
-                    leading={<Plate className="mt-0.5">{a.code}</Plate>}
-                    title={a.name}
-                    note={a.reason}
-                    noteTone="danger"
-                  />
-                ))}
-              </ListGroup>
-            </div>
-          ) : null}
-          <div className="order-6 empty:hidden lg:order-none">
-            <SetupCard />
-          </div>
-        </div>
+            ))}
+          </ListGroup>
+        ) : null}
+        {gastos.length > 0 ? (
+          <ChartCard title="A dónde se fue la plata" action={verMas(`/resumen`, "Ver más: en qué se fue la plata")}>
+            <RankBars
+              tone="out"
+              items={gastos.map((g) => ({
+                key: g.cat,
+                href: g.cat === "SUELDO" ? "/pagos?tab=nomina" : `/pagos?tab=gastos&cat=${g.cat}`,
+                icon: <CategoryIcon kind={g.cat} className="h-10 w-10" />,
+                label: g.label,
+                amount: g.amount,
+                value: formatMoney(g.amount),
+                note: `${g.pct}%`,
+              }))}
+            />
+          </ChartCard>
+        ) : null}
+        {meses.length > 0 ? (
+          <ChartCard title="Entró y salió, mes a mes">
+            <MonthColumns months={meses} />
+          </ChartCard>
+        ) : null}
+        <ListGroup title="Últimos movimientos">
+          {movements.map((m) => (
+            <ListRow
+              key={m.id}
+              href={m.href}
+              onClick={m.href ? undefined : () => open({ kind: "gasto-ver", expenseId: m.id })}
+              leading={<CategoryIcon kind={m.kind} />}
+              title={m.title}
+              sub={m.sub}
+              amount={formatSigned(m.kind === "income" ? m.amount : -m.amount)}
+              amountClassName={m.kind === "income" ? "text-status-working-text" : undefined}
+            />
+          ))}
+          {movements.length === 0 ? <ListRow title="Todavía no hay movimientos" sub={`${capitalize(monthName(mesKey))} empieza en blanco.`} /> : null}
+        </ListGroup>
+        <SetupCard />
       </div>
     </PageShell>
   );

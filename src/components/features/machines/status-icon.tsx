@@ -11,6 +11,13 @@ const BOX: Record<MachineStatus, string> = {
   MAINTENANCE: "bg-status-maintenance-bg text-status-maintenance-text",
 };
 
+/** Línea de color arriba de la tarjeta, según el estado. */
+export const MACHINE_STATUS_TOP: Record<MachineStatus, string> = {
+  WORKING: "border-t-status-working",
+  AVAILABLE: "border-t-accent-500",
+  MAINTENANCE: "border-t-status-maintenance",
+};
+
 /** Icono del estado de la máquina. Siempre va junto a la palabra: el color no informa solo. */
 export function StatusIcon({ status, className }: { status: MachineStatus; className?: string }) {
   return (

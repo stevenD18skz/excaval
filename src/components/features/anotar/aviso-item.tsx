@@ -39,13 +39,15 @@ function target(a: Aviso): { href?: string; panel?: Panel } {
 
 /**
  * Un pendiente, igual en Inicio y en la campana. La fila abre el detalle;
- * `showAction` deja además a la vista la acción que lo resuelve.
+ * `showAction` deja además a la vista la acción que lo resuelve; `card` lo
+ * muestra como tarjeta suelta, para un `CardGroup`.
  */
-export function AvisoItem({ aviso, showAction = false }: { aviso: Aviso; showAction?: boolean }) {
+export function AvisoItem({ aviso, showAction = false, card = false }: { aviso: Aviso; showAction?: boolean; card?: boolean }) {
   const { open } = usePanel();
   const { canWrite } = useExcavalActions();
   const { href, panel } = target(aviso);
   const inPlace = !href && !panel;
+  const conAccion = aviso.kind !== "documento" && !(aviso.kind === "pago" && aviso.payable!.awaitingApproval);
 
   return (
     <ListRow
@@ -62,7 +64,8 @@ export function AvisoItem({ aviso, showAction = false }: { aviso: Aviso; showAct
       sub={aviso.kind === "novedad" ? aviso.detail : aviso.detail ? <span className="line-clamp-1">{aviso.detail}</span> : undefined}
       amount={aviso.amount > 0 ? formatMoney(aviso.amount) : undefined}
       subFull={aviso.kind === "novedad"}
-      action={canWrite && (showAction || inPlace) ? <AvisoAction aviso={aviso} /> : undefined}
+      itemClassName={card ? "flex flex-col justify-between rounded-lg bg-paper shadow-card" : undefined}
+      action={canWrite && conAccion && (showAction || inPlace) ? <AvisoAction aviso={aviso} /> : undefined}
     />
   );
 }
@@ -76,7 +79,12 @@ function AvisoAction({ aviso }: { aviso: Aviso }) {
     case "cobro":
       return (
         <div className="flex flex-col gap-2">
-          <WhatsAppButton invoice={aviso.invoice!} primary className="w-full" />
+          <div className="grid grid-cols-2 gap-2">
+            <WhatsAppButton invoice={aviso.invoice!} primary compact />
+            <Button type="button" variant="outline" onClick={() => open({ kind: "me-pagaron", invoiceId: aviso.invoice!.id })}>
+              Me pagaron
+            </Button>
+          </div>
           <ContactLine invoice={aviso.invoice!} />
         </div>
       );
@@ -88,9 +96,14 @@ function AvisoAction({ aviso }: { aviso: Aviso }) {
       );
     case "aprobar":
       return (
-        <Button type="button" className="w-full" onClick={() => confirm.approve(aviso.payable!)}>
-          Aprobar {formatMoney(aviso.amount)}
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" onClick={() => confirm.approve(aviso.payable!)}>
+            Aprobar {formatMoney(aviso.amount)}
+          </Button>
+          <Button type="button" variant="outline" onClick={() => open({ kind: "rechazar", payableId: aviso.payable!.id })}>
+            No aprobar
+          </Button>
+        </div>
       );
     case "revisar":
       return (

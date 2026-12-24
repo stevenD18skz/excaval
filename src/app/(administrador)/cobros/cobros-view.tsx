@@ -4,7 +4,6 @@ import { PageShell } from "@/components/layout/page-shell";
 import { Hero, type HeroTone } from "@/components/layout/hero";
 import { Segmented } from "@/components/shared/segmented";
 import { ChipFilter } from "@/components/shared/chip-filter";
-import { FilterChip } from "@/components/shared/filter-chip";
 import { CardGroup } from "@/components/shared/item-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ClientList } from "@/components/features/clients/client-list";
@@ -30,7 +29,7 @@ const FILTRO_LABEL: Record<string, string> = {
 
 const suma = (list: InvoiceView[]) => formatMoney(porCobrar(list));
 
-/** Cobros (D-009, D-044): quién debe, agrupado por urgencia. El detalle y las acciones, al tocar la fila. */
+/** Cobros (D-009, D-052): quién debe, agrupado por urgencia, con las acciones en cada tarjeta. */
 export function CobrosView() {
   const { params, href, set } = useUrlParams("/cobros");
   const tab = params.get("tab") ?? "por-cobrar";
@@ -55,22 +54,18 @@ export function CobrosView() {
   const vencidas = pendientes.filter((i) => i.overdue);
   const semana = pendientes.filter((i) => !i.overdue && i.dueOn <= addDays(hoy, 7));
   const despues = pendientes.filter((i) => i.dueOn > addDays(hoy, 7));
+  const conAbono = pendientes.filter((i) => i.paidAmount > 0);
+  const facturadas = invoices.filter((i) => monthKey(i.issuedOn) === mesKey).length;
   const filtradas =
-    filtro === "vencidas" ? vencidas : filtro === "pronto" ? semana : filtro === "despues" ? despues : filtro === "abono" ? pendientes.filter((i) => i.paidAmount > 0) : null;
+    filtro === "vencidas" ? vencidas : filtro === "pronto" ? semana : filtro === "despues" ? despues : filtro === "abono" ? conAbono : null;
 
   const cobradas = invoices
     .filter((i) => i.status === "PAID")
     .filter((i) => periodo === "todas" || (i.paidOn && monthKey(i.paidOn) === (periodo === "anterior" ? shiftMonth(mesKey, -1) : mesKey)))
     .sort((a, b) => (b.paidOn ?? "").localeCompare(a.paidOn ?? ""));
 
-  const row = (inv: InvoiceView, i?: number) => (
-    <InvoiceCard
-      key={inv.id}
-      invoice={inv}
-      clientName={clientName.get(inv.clientId) ?? "Cliente"}
-      href={href({ factura: inv.id })}
-      collect={i === undefined || !actions.canWrite ? undefined : i === 0 ? "primary" : "secondary"}
-    />
+  const row = (inv: InvoiceView) => (
+    <InvoiceCard key={inv.id} invoice={inv} clientName={clientName.get(inv.clientId) ?? "Cliente"} href={href({ factura: inv.id })} />
   );
 
   const casilla = (key: string, label: string, list: InvoiceView[], tone: HeroTone) => ({
@@ -86,12 +81,30 @@ export function CobrosView() {
     <Hero
       label="Te deben"
       value={suma(pendientes)}
-      sub={`${plural(pendientes.length, "factura", "facturas")}. Cobrado en ${monthName(mesKey)}: ${formatMoney(mes.entro)}`}
+      sub={plural(pendientes.length, "factura con saldo", "facturas con saldo")}
       partsLabel="Filtrar por cobrar"
       parts={[
         casilla("vencidas", "Vencido", vencidas, "loss"),
         casilla("pronto", "Esta semana", semana, "soon"),
         casilla("despues", "Más adelante", despues, "rest"),
+      ]}
+      stats={[
+        { label: `Cobrado en ${monthName(mesKey)}`, value: formatMoney(mes.entro), note: plural(mes.pagosRecibidos, "pago recibido", "pagos recibidos") },
+        { label: `Facturado en ${monthName(mesKey)}`, value: formatMoney(mes.facturado), note: plural(facturadas, "factura nueva", "facturas nuevas") },
+      ]}
+    />
+  );
+  const filtros = (
+    <ChipFilter
+      label="Mostrar"
+      value={filtro ?? "todas"}
+      onChange={(v) => set({ f: v === "todas" ? null : v })}
+      options={[
+        { value: "todas", label: "Todas", count: pendientes.length },
+        { value: "vencidas", label: "Vencidas", count: vencidas.length },
+        { value: "pronto", label: "Esta semana", count: semana.length },
+        { value: "despues", label: "Más adelante", count: despues.length },
+        { value: "abono", label: "Con abono", count: conAbono.length },
       ]}
     />
   );
@@ -104,9 +117,9 @@ export function CobrosView() {
         value={tab}
         onChange={(v) => set({ tab: v === "por-cobrar" ? null : v, f: null, p: null })}
         options={[
-          { value: "por-cobrar", label: "Por cobrar" },
+          { value: "por-cobrar", label: "Por cobrar", count: pendientes.length },
           { value: "cobradas", label: "Cobradas" },
-          { value: "clientes", label: "Clientes" },
+          { value: "clientes", label: "Clientes", count: clients.length },
         ]}
         className="lg:w-[520px]"
       />
@@ -126,8 +139,8 @@ export function CobrosView() {
             ]}
           />
           {cobradas.length > 0 ? (
-            <CardGroup title="Pagadas" meta={formatMoney(cobradas.reduce((a, i) => a + i.amount, 0))} limit>
-              {cobradas.map((i) => row(i))}
+            <CardGroup title="Pagadas" meta={formatMoney(cobradas.reduce((a, i) => a + i.amount, 0))} limit={8}>
+              {cobradas.map(row)}
             </CardGroup>
           ) : (
             <EmptyState title="Ninguna factura pagada en este periodo" text="Cuando un cliente termine de pagar, su factura pasa a esta lista." />
@@ -142,10 +155,10 @@ export function CobrosView() {
       ) : filtradas ? (
         <>
           {panel}
-          <FilterChip label={FILTRO_LABEL[filtro!]} onClear={() => set({ f: null })} />
+          {filtros}
           {filtradas.length > 0 ? (
             <CardGroup title={FILTRO_LABEL[filtro!]} meta={suma(filtradas)}>
-              {filtradas.map((i, n) => row(i, i.overdue ? n : undefined))}
+              {filtradas.map(row)}
             </CardGroup>
           ) : (
             <EmptyState title="No hay facturas así ahora" text="Quita el filtro para ver todo lo que te deben." action={{ label: "Ver todas", onClick: () => set({ f: null }) }} />
@@ -154,6 +167,7 @@ export function CobrosView() {
       ) : (
         <>
           {panel}
+          {filtros}
           {vencidas.length > 0 ? (
             <CardGroup title="Vencidas" meta={suma(vencidas)} tone="danger">
               {vencidas.map(row)}
@@ -161,11 +175,11 @@ export function CobrosView() {
           ) : null}
           {semana.length > 0 ? (
             <CardGroup title="Esta semana" meta={suma(semana)}>
-              {semana.map((i) => row(i))}
+              {semana.map(row)}
             </CardGroup>
           ) : null}
-          <CardGroup title="Más adelante" meta={suma(despues)} limit>
-            {despues.map((i) => row(i))}
+          <CardGroup title="Más adelante" meta={suma(despues)} limit={8}>
+            {despues.map(row)}
           </CardGroup>
         </>
       )}

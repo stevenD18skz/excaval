@@ -79,7 +79,7 @@ export function MachineResults({ month }: { month: MonthKey }) {
               { key: "out", label: "Gastaron", amount: gasto, value: formatMoney(gasto), tone: "out" },
             ]}
           />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start 3xl:grid-cols-3">
             <ChartCard title="Cuánto dejó cada máquina">
               <p className="mb-2 text-meta text-text-3">
                 Lo que facturó menos lo que gastó. A la izquierda de la línea, gastó más de lo que facturó. Toca una para ver su detalle.
@@ -97,7 +97,7 @@ export function MachineResults({ month }: { month: MonthKey }) {
                 }))}
               />
             </ChartCard>
-            <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex min-w-0 flex-col gap-6 3xl:contents">
               {porHora.map((g) => (
                 <ChartCard key={g.unit} title={g.titulo}>
                   <DivergingBars

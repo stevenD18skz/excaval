@@ -95,13 +95,46 @@ function Part({ part: p, wide, compact }: { part: HeroPart; wide: boolean; compa
   return <div className={cls}>{inner}</div>;
 }
 
+/** Un dato del mes al lado de la cifra: acompaña, no filtra. */
+export interface HeroStat {
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  href?: string;
+}
+
+function Stat({ stat: s }: { stat: HeroStat }) {
+  const cls = "flex min-h-14 min-w-0 flex-col rounded-md px-3 py-2 ring-1 ring-ink-line ring-inset 3xl:min-w-52";
+  const inner = (
+    <>
+      <span className="flex items-center justify-between gap-1 text-label text-text-on-dark">
+        {s.label}
+        {s.href ? <ChevronRight aria-hidden className="h-4 w-4 shrink-0" /> : null}
+      </span>
+      <span className="tabular text-section leading-tight font-bold whitespace-nowrap text-paper">{s.value}</span>
+      {s.note ? <span className="text-label text-text-on-dark">{s.note}</span> : null}
+    </>
+  );
+  return s.href ? (
+    <Link href={s.href} className={cn(cls, "transition-colors duration-150 hover:bg-ink-soft active:bg-ink-line")}>
+      {inner}
+    </Link>
+  ) : (
+    <div className={cls}>{inner}</div>
+  );
+}
+
 interface HeroProps {
   label: ReactNode;
   value: string;
   sub?: ReactNode;
   parts?: HeroPart[];
+  /** Datos del mes que acompañan la cifra. */
+  stats?: HeroStat[];
   /** Nombre del grupo de casillas cuando filtran. */
   partsLabel?: string;
+  /** En el celular solo se ve la barra: las casillas ya están como filtros debajo. */
+  partsWide?: boolean;
   /** Tres conteos cortos en una sola fila, también en el celular. */
   compact?: boolean;
   children?: ReactNode;
@@ -116,30 +149,64 @@ interface HeroProps {
  * La franja de cada pantalla (D-051): LA cifra que responde su pregunta, cómo se
  * reparte y, si las casillas filtran, el camino más corto a cada parte.
  */
-export function Hero({ label, value, sub, parts = [], partsLabel, compact = false, children, aside, boxed = false, className }: HeroProps) {
+export function Hero({ label, value, sub, parts = [], stats = [], partsLabel, partsWide = false, compact = false, children, aside, boxed = false, className }: HeroProps) {
   const visible = parts.filter((p) => p.amount > 0 || p.active);
-  const body = (
+  const figure = (
     <div className="min-w-0">
       <p className="text-body text-text-on-dark">{label}</p>
       <p className="tabular text-hero leading-none font-bold whitespace-nowrap text-accent-500">
         <BigMoney>{value}</BigMoney>
       </p>
       {sub ? <p className="mt-1 text-meta text-text-on-dark">{sub}</p> : null}
-      {visible.length > 1 ? <SplitBar parts={visible} className="mt-4" /> : null}
-      {visible.length > 0 ? (
-        <div
-          role={partsLabel ? "group" : undefined}
-          aria-label={partsLabel}
-          className={cn("mt-2 grid gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none", compact ? "grid-cols-3" : "grid-cols-2")}
-        >
-          {visible.map((p, i) => (
-            <Part key={p.key} part={p} wide={!compact && visible.length % 2 === 1 && i === 0} compact={compact} />
-          ))}
-        </div>
-      ) : null}
-      {children}
     </div>
   );
+  const split =
+    visible.length > 0 || children ? (
+      <div className="min-w-0">
+        {visible.length > 1 ? <SplitBar parts={visible} className="mt-4 lg:mt-0" /> : null}
+        {visible.length > 0 ? (
+          <div
+            role={partsLabel ? "group" : undefined}
+            aria-label={partsLabel}
+            className={cn("mt-2 grid gap-2 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none", compact ? "grid-cols-3" : "grid-cols-2", partsWide && "max-lg:hidden")}
+          >
+            {visible.map((p, i) => (
+              <Part key={p.key} part={p} wide={!compact && visible.length % 2 === 1 && i === 0} compact={compact} />
+            ))}
+          </div>
+        ) : null}
+        {children}
+      </div>
+    ) : null;
+  const extra =
+    stats.length > 0 ? (
+      <div className="mt-2 grid grid-cols-2 gap-2 lg:mt-0 lg:flex lg:justify-end">
+        {stats.map((s) => (
+          <Stat key={s.label} stat={s} />
+        ))}
+      </div>
+    ) : null;
+  // En escritorio la cifra, su reparto y los datos del mes van en un renglón: usan el ancho y no empujan la lista.
+  const body =
+    boxed || aside ? (
+      <div className="min-w-0">
+        {figure}
+        {split}
+        {extra}
+      </div>
+    ) : (
+      <div
+        className={cn(
+          "min-w-0 lg:grid lg:items-end lg:gap-x-12 lg:gap-y-4",
+          "lg:grid-cols-[auto_1fr]",
+          split && extra && "3xl:grid-cols-[auto_1fr_auto]"
+        )}
+      >
+        {figure}
+        {split && extra ? <div className="lg:order-last lg:col-span-2 3xl:order-none 3xl:col-span-1">{split}</div> : split}
+        {extra}
+      </div>
+    );
   return (
     <section className={cn("on-ink print:hidden", boxed ? "rounded-lg bg-ink p-4 text-paper" : "band", className)}>
       {aside ? (

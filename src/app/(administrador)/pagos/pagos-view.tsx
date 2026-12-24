@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
-import { ChevronRight, ClipboardCheck, Lock, Plus } from "lucide-react";
+import { ClipboardCheck, Lock, Plus } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
 import { Hero, SplitBar } from "@/components/layout/hero";
 import { Segmented } from "@/components/shared/segmented";
@@ -13,9 +12,9 @@ import { MonthStepper } from "@/components/shared/month-stepper";
 import { ListGroup, ListRow } from "@/components/shared/list";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
-import { ExpenseRow } from "@/components/features/expenses/expense-row";
+import { ExpenseCard } from "@/components/features/expenses/expense-card";
 import { PayableCard } from "@/components/features/expenses/payable-card";
-import { PayrollRow } from "@/components/features/expenses/payroll-row";
+import { PayrollCard } from "@/components/features/expenses/payroll-card";
 import { usePanel } from "@/components/features/anotar/panel-context";
 import { useConfirmPayments } from "@/components/features/anotar/use-confirm";
 import { AvisoItem } from "@/components/features/anotar/aviso-item";
@@ -23,7 +22,7 @@ import { useAvisos } from "@/lib/excaval/use-views";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
-import { payrollStatus, sumAmounts } from "@/lib/excaval/aggregates";
+import { expenseBreakdown, payrollStatus, sumAmounts } from "@/lib/excaval/aggregates";
 import {
   addDays,
   capitalize,
@@ -55,11 +54,13 @@ const FILTRO_LABEL: Record<string, string> = {
 const total = (list: Payable[]) => list.reduce((a, p) => a + p.remaining, 0);
 const suma = (list: Payable[]) => formatMoney(total(list));
 
-/** Pagos (D-009, D-044): Por pagar · Gastos · Nómina. */
+/** Pagos (D-009, D-052): Por pagar · Gastos · Nómina. */
 export function PagosView() {
   const { params, set } = useUrlParams("/pagos");
   const tab = params.get("tab") ?? "por-pagar";
   const pagoId = params.get("pago");
+  const porPagar = useExcavalData((d) => d.payables.length);
+  const operarios = useExcavalData((d) => d.payroll.length);
   const { open } = usePanel();
 
   // Desde el buscador o un aviso: abre la ficha y limpia la dirección.
@@ -78,9 +79,9 @@ export function PagosView() {
         value={tab}
         onChange={(v) => set({ tab: v === "por-pagar" ? null : v, f: null, cat: null, mes: null, q: null, proveedor: null })}
         options={[
-          { value: "por-pagar", label: "Por pagar" },
+          { value: "por-pagar", label: "Por pagar", count: porPagar },
           { value: "gastos", label: "Gastos" },
-          { value: "nomina", label: "Nómina" },
+          { value: "nomina", label: "Nómina", count: operarios },
         ]}
         className="lg:w-[520px]"
       />
@@ -96,6 +97,8 @@ function PorPagar() {
   const role = useExcavalData((d) => d.me.role);
   const payables = useExcavalData((d) => d.payables);
   const reviews = useExcavalData((d) => d.reviews);
+  const expenses = useExcavalData((d) => d.expenses);
+  const payroll = useExcavalData((d) => d.payroll);
   const actions = useExcavalActions();
   const { open } = usePanel();
   // La secretaria ve aquí lo que un socio no aprobó, con el motivo (D-031).
@@ -112,6 +115,7 @@ function PorPagar() {
     despues: aprobados.filter((p) => p.dueOn > semana),
   };
 
+  const repiten = orden.filter((p) => p.frequency);
   const filtrados =
     filtro || proveedor
       ? orden
@@ -132,6 +136,9 @@ function PorPagar() {
           )
       : null;
 
+  const mesKey = monthKey(hoy);
+  const salio = expenses.filter((e) => monthKey(e.date) === mesKey);
+  const quincena = payrollStatus(payroll, expenses, payrollPeriodOf(hoy)).filter((p) => !p.paid);
   const casilla = (key: string) => ({
     key,
     active: filtro === key,
@@ -140,6 +147,15 @@ function PorPagar() {
   const panel =
     payables.length === 0 ? null : (
       <Hero
+        stats={[
+          { label: `Salió en ${monthName(mesKey)}`, value: formatMoney(sumAmounts(salio)), note: plural(salio.length, "pago", "pagos"), href: "/pagos?tab=gastos" },
+          {
+            label: "Falta de la quincena",
+            value: formatMoney(sumAmounts(quincena)),
+            note: quincena.length ? plural(quincena.length, "operario", "operarios") : "Todos pagados",
+            href: "/pagos?tab=nomina",
+          },
+        ]}
         label="Debes"
         value={suma(payables)}
         sub={plural(payables.length, "pago pendiente", "pagos pendientes")}
@@ -153,17 +169,33 @@ function PorPagar() {
       />
     );
 
+  const filtros = (
+    <ChipFilter
+      label="Mostrar"
+      value={filtro ?? "todos"}
+      onChange={(v) => set({ f: v === "todos" ? null : v, proveedor: null })}
+      options={[
+        { value: "todos", label: "Todos", count: payables.length },
+        { value: "vencidos", label: "Vencidos", count: grupos.vencidos.length },
+        { value: "semana", label: "Esta semana", count: grupos.semana.length },
+        { value: "despues", label: "Más adelante", count: grupos.despues.length },
+        { value: "aprobacion", label: "Por aprobar", count: grupos.esperando.length },
+        { value: "repiten", label: "Se repiten", count: repiten.length },
+      ]}
+    />
+  );
+
   if (filtrados) {
     const nombre = proveedor ? (payables.find((p) => p.partyId === proveedor)?.partyName ?? "Proveedor") : (FILTRO_LABEL[filtro!] ?? "Filtro");
     const quitar = () => set({ f: null, proveedor: null });
     return (
       <>
         {panel}
-        <FilterChip label={nombre} onClear={quitar} />
+        {proveedor ? <FilterChip label={nombre} onClear={quitar} /> : filtros}
         {filtrados.length > 0 ? (
           <CardGroup title={nombre} meta={suma(filtrados)}>
             {filtrados.map((p) => (
-              <PayableCard key={p.id} payable={p} quickPay={filtro === "vencidos" || filtro === "aprobacion"} />
+              <PayableCard key={p.id} payable={p} />
             ))}
           </CardGroup>
         ) : (
@@ -176,12 +208,13 @@ function PorPagar() {
   return (
     <>
       {panel}
+      {payables.length > 0 ? filtros : null}
       {rechazos.length > 0 ? (
-        <ListGroup title="No aprobados" tone="danger" meta={plural(rechazos.length, "pago", "pagos")}>
+        <CardGroup title="No aprobados" tone="danger" meta={plural(rechazos.length, "pago", "pagos")} limit={8}>
           {rechazos.map((a) => (
-            <AvisoItem key={a.key} aviso={a} />
+            <AvisoItem key={a.key} aviso={a} card />
           ))}
-        </ListGroup>
+        </CardGroup>
       ) : null}
       {role === "owner" && reviews.length > 0 ? (
         <ListGroup>
@@ -207,14 +240,14 @@ function PorPagar() {
       {grupos.vencidos.length > 0 ? (
         <CardGroup title="Vencidos" meta={suma(grupos.vencidos)} tone="danger">
           {grupos.vencidos.map((p) => (
-            <PayableCard key={p.id} payable={p} quickPay />
+            <PayableCard key={p.id} payable={p} />
           ))}
         </CardGroup>
       ) : null}
       {grupos.esperando.length > 0 ? (
         <CardGroup title={role === "owner" ? "Por aprobar" : "Esperan aprobación"} meta={suma(grupos.esperando)}>
           {grupos.esperando.map((p) => (
-            <PayableCard key={p.id} payable={p} quickPay />
+            <PayableCard key={p.id} payable={p} />
           ))}
         </CardGroup>
       ) : null}
@@ -225,7 +258,7 @@ function PorPagar() {
           ))}
         </CardGroup>
       ) : null}
-      <CardGroup title="Más adelante" meta={suma(grupos.despues)} limit>
+      <CardGroup title="Más adelante" meta={suma(grupos.despues)} limit={8}>
         {grupos.despues.map((p) => (
           <PayableCard key={p.id} payable={p} />
         ))}
@@ -260,6 +293,7 @@ function Gastos() {
     })),
   ];
   const irA = (m: string) => set({ mes: m === mesKey ? null : m, cat: null });
+  const porCategoria = expenseBreakdown(delMes);
   const nomina = sumAmounts(expenses.filter((e) => e.cat === "SUELDO" && monthKey(e.date) === mes));
 
   return (
@@ -286,25 +320,32 @@ function Gastos() {
           label={`Gastos de ${monthName(mes)}`}
           value={formatMoney(sumAmounts(delMes))}
           sub={plural(delMes.length, "gasto, sin contar la nómina", "gastos, sin contar la nómina")}
-        >
-          <Link
-            href={`/resumen?mes=${mes}`}
-            className="mt-3 flex min-h-12 items-center justify-between gap-3 rounded-md bg-ink-soft px-3 text-meta font-semibold text-paper transition-colors duration-150 hover:bg-ink-line active:bg-ink-line"
-          >
-            <span>{nomina > 0 ? `Con la nómina: ${formatMoney(sumAmounts(delMes) + nomina)}` : "Ver en qué se fue"}</span>
-            <ChevronRight aria-hidden className="h-5 w-5 shrink-0" />
-          </Link>
-        </Hero>
+          parts={porCategoria.map((c, i) => ({
+            key: c.cat,
+            label: c.label,
+            amount: c.amount,
+            value: formatMoney(c.amount),
+            tone: i === 0 ? ("in" as const) : i === 1 ? ("light" as const) : i === 2 ? ("out" as const) : ("rest" as const),
+            active: cat === c.cat,
+            onClick: () => set({ cat: cat === c.cat ? null : c.cat }),
+          }))}
+          partsLabel="Filtrar por categoría"
+          partsWide
+          stats={[
+            { label: "Nómina", value: formatMoney(nomina), note: `Pagada en ${monthName(mes)}`, href: "/pagos?tab=nomina" },
+            { label: "Salió en total", value: formatMoney(sumAmounts(delMes) + nomina), note: "Ver en qué se fue", href: `/resumen?mes=${mes}` },
+          ]}
+        />
       ) : null}
       {chips.length > 2 ? (
         <ChipFilter label="Filtrar gastos" options={chips} value={cat} onChange={(v) => set({ cat: v === "todas" ? null : v })} />
       ) : null}
       {lista.length > 0 ? (
-        <ListGroup title={chips.find((c) => c.value === cat && cat !== "todas")?.label ?? "Gastos"} meta={formatMoney(sumAmounts(lista))}>
+        <CardGroup key={`${mes}-${cat}`} title={chips.find((c) => c.value === cat && cat !== "todas")?.label ?? "Gastos"} meta={formatMoney(sumAmounts(lista))} limit={24}>
           {lista.map((e) => (
-            <ExpenseRow key={e.id} expense={e} />
+            <ExpenseCard key={e.id} expense={e} />
           ))}
-        </ListGroup>
+        </CardGroup>
       ) : delMes.length === 0 ? (
         <EmptyState
           title={`No hay gastos en ${monthName(mes)}`}
@@ -361,9 +402,13 @@ function Nomina() {
         label={faltan.length ? "Falta pagar de la quincena" : "Quincena pagada"}
         value={formatMoney(sumAmounts(faltan.length ? faltan : estado))}
         sub={`Pagados ${pagados} de ${estado.length} operarios`}
+        stats={[
+          { label: "Total de la quincena", value: formatMoney(sumAmounts(estado)), note: plural(estado.length, "operario", "operarios") },
+          { label: "Ya pagado", value: formatMoney(sumAmounts(estado.filter((p) => p.paid))), note: `${pagados} de ${estado.length}` },
+        ]}
       >
         <SplitBar
-          className="mt-4"
+          className="mt-4 lg:mt-0"
           parts={estado.map((p) => ({ key: p.id, amount: p.amount, tone: p.paid ? ("in" as const) : ("rest" as const) })).sort((a, b) => a.tone.localeCompare(b.tone))}
         />
         {faltan.length > 1 && actions.canWrite ? (
@@ -372,11 +417,11 @@ function Nomina() {
           </Button>
         ) : null}
       </Hero>
-      <ListGroup title="Operarios">
+      <CardGroup title="Operarios" meta={String(estado.length)} min={340}>
         {estado.map((entry) => (
-          <PayrollRow key={entry.id} entry={entry} onPay={actions.canWrite ? () => confirm.payroll(entry, quincena) : undefined} />
+          <PayrollCard key={entry.id} entry={entry} onPay={actions.canWrite ? () => confirm.payroll(entry, quincena) : undefined} />
         ))}
-      </ListGroup>
+      </CardGroup>
       {actions.canWrite ? (
         <Button type="button" variant="outline" className="self-start" onClick={() => open({ kind: "operario" })}>
           <Plus aria-hidden /> Nuevo operario

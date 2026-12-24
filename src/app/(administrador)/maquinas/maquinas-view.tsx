@@ -6,8 +6,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { Hero, type HeroTone } from "@/components/layout/hero";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
-import { FilterChip } from "@/components/shared/filter-chip";
-import { GroupHeader } from "@/components/shared/list";
+import { ChipFilter } from "@/components/shared/chip-filter";
 import { Segmented } from "@/components/shared/segmented";
 import { machineStatusLabel } from "@/components/shared/status-badge";
 import { MachineDetailOverlay } from "@/components/features/machines/machine-detail-overlay";
@@ -19,12 +18,11 @@ import { monthKey, today } from "@/lib/excaval/dates";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
-import { cn, plural } from "@/lib/utils";
 import type { MachineStatus } from "@/lib/excaval/types";
 
 const TONE: Record<MachineStatus, HeroTone> = { WORKING: "ok", AVAILABLE: "soon", MAINTENANCE: "loss" };
 
-/** Máquinas: dónde está cada una, agrupadas por estado. Cambiar el estado, en su ficha. */
+/** Máquinas: dónde está cada una y en qué estado. El estado se cambia en la misma tarjeta (D-052). */
 export function MaquinasView() {
   const { params, href, set } = useUrlParams("/maquinas");
   const porHora = params.get("vista") === "hora";
@@ -40,10 +38,7 @@ export function MaquinasView() {
       </Button>
     ) : null;
 
-  const grupos = MACHINE_STATUS_ORDER.filter((s) => !filtro || s === filtro).map((status) => ({
-    status,
-    list: machines.filter((m) => m.status === status),
-  }));
+  const lista = MACHINE_STATUS_ORDER.filter((s) => !filtro || s === filtro).flatMap((s) => machines.filter((m) => m.status === s));
 
   return (
     <PageShell title="Máquinas" actions={cotizar()}>
@@ -69,39 +64,36 @@ export function MaquinasView() {
             label="Trabajando hoy"
             value={`${fleet.WORKING} de ${machines.length}`}
             compact
-            partsLabel="Filtrar máquinas"
             parts={MACHINE_STATUS_ORDER.map((s) => ({
               key: s,
               label: s === "AVAILABLE" ? "Disponibles" : machineStatusLabel(s),
               amount: fleet[s],
               value: fleet[s],
               tone: TONE[s],
-              active: filtro === s,
-              onClick: () => set({ mfilter: filtro === s ? null : s }),
             }))}
           />
-          {filtro ? <FilterChip label={machineStatusLabel(filtro)} onClear={() => set({ mfilter: null })} /> : null}
-          <div className={cn("flex flex-col gap-6 lg:items-start", !filtro && "lg:grid lg:grid-cols-3")}>
-            {grupos.map(({ status, list }) =>
-              list.length > 0 ? (
-                <section key={status}>
-                  <GroupHeader title={machineStatusLabel(status)} meta={plural(list.length, "equipo", "equipos")} />
-                  <ul className={cn("grid grid-cols-1 gap-2.5", filtro && "lg:grid-cols-2")}>
-                    {list.map((m) => (
-                      <MachineCard key={m.code} machine={m} href={href({ maquina: m.code })} />
-                    ))}
-                  </ul>
-                </section>
-              ) : filtro ? (
-                <EmptyState
-                  key={status}
-                  title={`Ninguna máquina: ${machineStatusLabel(status).toLowerCase()}`}
-                  text="Quita el filtro para ver toda la flota."
-                  action={{ label: "Ver todas", onClick: () => set({ mfilter: null }) }}
-                />
-              ) : null
-            )}
-          </div>
+          <ChipFilter
+            label="Estado de las máquinas"
+            value={filtro ?? "todas"}
+            onChange={(v) => set({ mfilter: v === "todas" ? null : v })}
+            options={[
+              { value: "todas", label: "Todas", count: machines.length },
+              ...MACHINE_STATUS_ORDER.map((s) => ({ value: s as string, label: machineStatusLabel(s), count: fleet[s] })),
+            ]}
+          />
+          {lista.length > 0 ? (
+            <ul className="cards [--card:440px]">
+              {lista.map((m, i) => (
+                <MachineCard key={m.code} machine={m} href={href({ maquina: m.code })} resultsHref={href({ maquina: m.code, mtab: "rendimiento" })} priority={i < 3} />
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              title={`Ninguna máquina: ${machineStatusLabel(filtro!).toLowerCase()}`}
+              text="Quita el filtro para ver toda la flota."
+              action={{ label: "Ver todas", onClick: () => set({ mfilter: null }) }}
+            />
+          )}
           {cotizar("w-full lg:hidden")}
         </>
       )}

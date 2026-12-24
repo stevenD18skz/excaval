@@ -82,7 +82,7 @@ export function CompanyResults({ mes }: { mes: MonthKey }) {
         ) : null}
       </Hero>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start 3xl:grid-cols-3">
         <ChartCard title="Mes a mes">
           <MonthColumns key={mes} months={meses} />
         </ChartCard>

@@ -15,6 +15,9 @@ interface MachinePhotoUploadProps {
   alt: string;
   /** Recibe la ruta del archivo ya subido al Storage (`<empresa>/<id>.jpg`). */
   onUpload: (photoKey: string) => void;
+  /** Solo la cámara, para la miniatura de la tarjeta. */
+  compact?: boolean;
+  priority?: boolean;
   className?: string;
 }
 
@@ -27,6 +30,8 @@ export function MachinePhotoUpload({
   src,
   alt,
   onUpload,
+  compact = false,
+  priority,
   className,
 }: MachinePhotoUploadProps) {
   const me = useExcavalData((d) => d.me);
@@ -57,16 +62,16 @@ export function MachinePhotoUpload({
   }
 
   if (!canWrite(me.role)) {
-    return <MachinePhoto src={src} alt={alt} className={cn("h-full w-full", className)} />;
+    return <MachinePhoto src={src} alt={alt} priority={priority} className={cn("h-full w-full", className)} />;
   }
 
   return (
     <div className={cn("relative", className)}>
-      <MachinePhoto src={src} alt={alt} className="h-full w-full" />
+      <MachinePhoto src={src} alt={alt} priority={priority} className={cn("h-full w-full", compact && !src && "justify-start pt-3")} />
       <label
         className={cn(
-          "absolute right-1 bottom-1 flex items-center gap-1.5 rounded-lg border border-ink bg-paper text-label font-semibold text-ink",
-          "min-h-12 px-3",
+          "focus-ring-within absolute right-1 bottom-1 flex items-center gap-1.5 rounded-md border border-ink bg-paper text-label font-semibold text-ink",
+          compact ? "h-12 w-12 justify-center" : "min-h-12 px-3",
           loading ? "opacity-60" : "cursor-pointer"
         )}
         title={src ? "Cambiar foto" : "Tomar foto"}
@@ -76,7 +81,10 @@ export function MachinePhotoUpload({
         ) : (
           <Camera aria-hidden className="h-5 w-5" strokeWidth={1.8} />
         )}
-        {loading ? "Subiendo…" : src ? "Cambiar foto" : "Tomar foto"}
+        <span className={compact ? "sr-only" : undefined}>
+          {loading ? "Subiendo…" : src ? "Cambiar foto" : "Tomar foto"}
+          {compact ? ` de ${alt}` : null}
+        </span>
         <input
           type="file"
           accept="image/*"

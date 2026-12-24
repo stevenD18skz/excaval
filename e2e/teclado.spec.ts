@@ -36,16 +36,17 @@ const HOJAS: [nombre: string, ruta: string, abre: (page: Page) => ReturnType<Pag
   ["Tu cuenta", "/dashboard", (p) => p.getByRole("button", { name: /tu cuenta|Socio de prueba/ })],
   ["Anotar", "/dashboard", (p) => p.getByRole("button", { name: /Anotar/ })],
   ["Aprobaciones", "/dashboard", (p) => p.getByRole("button", { name: /pagos? por aprobar/ })],
-  ["Ficha de factura", "/cobros", (p) => p.locator("main li a")],
+  ["Ficha de factura", "/cobros", (p) => p.locator("main li [data-detail]")],
   ["Ya pagué", "/pagos", (p) => p.getByRole("button", { name: "Ya pagué" })],
   ["Pagar la quincena", "/pagos?tab=nomina", (p) => p.getByRole("button", { name: /Pagar (la quincena|a los)/ })],
-  ["Ficha de gasto", "/pagos?tab=gastos", (p) => p.locator("main li button")],
+  ["Ficha de gasto", "/pagos?tab=gastos", (p) => p.locator("main li [data-detail]")],
   ["Ficha de máquina", "/maquinas", (p) => p.getByRole("link", { name: /VQ-01/ })],
-  ["Ficha de cliente", "/clientes", (p) => p.locator("main li a")],
+  ["Ficha de cliente", "/clientes", (p) => p.locator('main li a[href*="cliente="]')],
 ];
 
 for (const [nombre, ruta, abre] of HOJAS) {
-  test(`${nombre}: el foco entra, no se sale y vuelve`, async ({ page }) => {
+  test(`${nombre}: el foco entra, no se sale y vuelve`, async ({ page }, info) => {
+    test.skip(nombre === "Ficha de cliente" && info.project.name === "escritorio", "En escritorio la ficha del cliente está al lado, no en una hoja");
     await abrir(page, ruta);
     const boton = abre(page).locator("visible=true").first();
     test.skip(!(await boton.count()), "La base no tiene ahora datos para abrir esta hoja");

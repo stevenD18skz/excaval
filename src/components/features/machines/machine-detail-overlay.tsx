@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, Gauge } from "lucide-react";
+import { AlertTriangle, Building2, Clock3, Gauge, MapPin, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormBody, FormHeader } from "@/components/features/forms/form-kit";
 import { usePanel } from "@/components/features/anotar/panel-context";
@@ -9,15 +9,16 @@ import { DetailMissing, DetailOverlay } from "@/components/shared/detail-overlay
 import { Plate } from "@/components/shared/plate";
 import { SectionLabel } from "@/components/shared/section-label";
 import { Segmented } from "@/components/shared/segmented";
-import { machineStatusLabel } from "@/components/shared/status-badge";
+import { TrafficLight } from "@/components/shared/traffic-light";
 import { useExcavalData } from "@/lib/excaval/data-context";
-import type { Machine, MachineStatus } from "@/lib/excaval/types";
+import type { Machine } from "@/lib/excaval/types";
 import { useUrlParams } from "@/lib/excaval/use-url-params";
 import { useExcavalActions } from "@/lib/excaval/use-excaval-actions";
-import { DocumentsTab, MachineIncidents, useDocAlerts } from "./machine-extras";
+import { DocumentsTab, MachineIncidents, useDocAlerts, useMeterText } from "./machine-extras";
 import { MachinePerformance } from "./machine-performance";
 import { MachinePhotoUpload } from "./machine-photo-upload";
 import { MachineStatusControl } from "./machine-status-control";
+import { useChangeMachineStatus } from "./use-machine-status";
 
 type Tab = "estado" | "rendimiento" | "documentos";
 
@@ -72,35 +73,24 @@ function MachineDetail({ code, onClose }: { code: string; onClose: () => void })
 function Estado({ machine: m }: { machine: Machine }) {
   const actions = useExcavalActions();
   const { open } = usePanel();
+  const changeStatus = useChangeMachineStatus();
+  const meter = useMeterText(m);
   const medidor = m.meterUnit === "km" ? "kilometraje" : "horómetro";
-
-  function changeStatus(status: MachineStatus) {
-    // Trabajar pide cliente y obra (también si ya trabaja: así se pasa a otra obra); el taller, motivo y días. Disponible borra la obra actual: se confirma.
-    if (status === "WORKING") open({ kind: "trabajar", code: m.code });
-    else if (status === "MAINTENANCE" && m.status !== "MAINTENANCE") open({ kind: "taller", code: m.code });
-    else if (status === "AVAILABLE" && m.status !== "AVAILABLE") {
-      open({
-        kind: "confirmar",
-        title: `¿${m.code} quedó disponible?`,
-        text: m.status === "MAINTENANCE" ? "Se da por terminado el mantenimiento en curso." : `Deja de estar trabajando en ${m.location}.`,
-        confirmLabel: "Sí, quedó disponible",
-        onConfirm: () => actions.setMachineStatus(m.code, status, machineStatusLabel(status)),
-      });
-    }
-  }
 
   return (
     <>
       <MachineIncidents machine={m} />
-      <MachineStatusControl status={m.status} onChange={changeStatus} />
-      <FactList
-        items={[
-          { label: "Ubicación", value: m.location },
-          { label: "Cliente", value: m.client },
-          { label: m.meterUnit === "km" ? "Kilometraje" : "Horómetro", value: m.hours },
-          { label: "Último cambio", value: m.updated },
-        ]}
-      />
+      <div className="flex h-44 gap-2 sm:h-60">
+        <MachinePhotoUpload src={m.photo} alt={m.name} onUpload={(key) => void actions.setMachinePhoto(m.code, key)} className="min-w-0 flex-1" />
+        <TrafficLight status={m.status} size="lg" />
+      </div>
+      <MachineStatusControl status={m.status} onChange={(s) => changeStatus(m, s)} />
+      <dl className="grid gap-2 sm:grid-cols-2">
+        <Info icon={MapPin} label="Ubicación" value={m.location} />
+        <Info icon={Building2} label="Cliente" value={m.client} />
+        <Info icon={Gauge} label={m.meterUnit === "km" ? "Kilometraje" : "Horómetro"} value={meter.replace(/^\S+ /, "")} />
+        <Info icon={Clock3} label="Último cambio" value={m.updated} />
+      </dl>
       {actions.canWrite ? (
         <div className="grid gap-2 sm:grid-cols-2">
           <Button type="button" variant="outline" onClick={() => open({ kind: "horometro", code: m.code })}>
@@ -111,12 +101,6 @@ function Estado({ machine: m }: { machine: Machine }) {
           </Button>
         </div>
       ) : null}
-      <MachinePhotoUpload
-        src={m.photo}
-        alt={m.name}
-        onUpload={(key) => void actions.setMachinePhoto(m.code, key)}
-        className={m.photo ? "h-52 w-full" : "h-28 w-full"}
-      />
       {m.specs.length > 0 ? (
         <div>
           <SectionLabel as="h3">Ficha técnica</SectionLabel>
@@ -124,5 +108,17 @@ function Estado({ machine: m }: { machine: Machine }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+function Info({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+  if (!value) return null;
+  return (
+    <div className="min-w-0 rounded-lg bg-surface p-3">
+      <dt className="flex items-center gap-2 text-label text-text-2">
+        <Icon aria-hidden className="h-5 w-5 shrink-0" /> {label}
+      </dt>
+      <dd className="pl-7 text-body font-semibold text-ink">{value}</dd>
+    </div>
   );
 }

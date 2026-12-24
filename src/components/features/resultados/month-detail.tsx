@@ -409,8 +409,8 @@ export function MonthDetail({ mes }: { mes: MonthKey }) {
       {vacio ? (
         <EmptyState title={`No hay movimientos en ${label}`} text="Todavía no se anotaron cobros ni gastos en este mes." />
       ) : (
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start print:flex">
-          <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start 3xl:grid-cols-3 print:flex">
+          <div className="flex flex-col gap-6 3xl:col-span-2 3xl:block 3xl:columns-2 3xl:gap-6 3xl:*:mb-6 3xl:*:break-inside-avoid 3xl:*:p-px">
             {me.role === "accountant" ? descargas : null}
             {pendientes}
             {facturacion}

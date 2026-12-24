@@ -19,8 +19,8 @@ const primero = (selector: string) => async (page: Page) => {
   await page.locator("[role=dialog]:visible").first().waitFor();
 };
 
-const FILA_ENLACE = "main li a";
-const FILA_BOTON = "main li button";
+const FICHA = "main li [data-detail]";
+const FICHA_CLIENTE = 'main li a[href*="cliente="]';
 const ENVIAR = /^(Guardar|Anotar|Crear|Registrar|Enviar|Pagar|Poner)/;
 const anotar = (opcion: RegExp) => [toca(/Anotar/), toca(opcion)];
 
@@ -36,9 +36,11 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     { nombre: "cobros", ruta: "/cobros" },
     { nombre: "cobros, cobradas", ruta: "/cobros", pasos: [toca(/^Cobradas/)] },
     { nombre: "cobros, solo vencido", ruta: "/cobros?f=vencidas" },
+    { nombre: "cobros, con abono", ruta: "/cobros?f=abono" },
     { nombre: "cobros por cliente", ruta: "/cobros?tab=clientes" },
     { nombre: "pagos", ruta: "/pagos" },
     { nombre: "pagos, solo vencido", ruta: "/pagos?f=vencidos" },
+    { nombre: "pagos, se repiten", ruta: "/pagos?f=repiten" },
     { nombre: "gastos", ruta: "/pagos?tab=gastos" },
     { nombre: "nómina", ruta: "/pagos?tab=nomina" },
     { nombre: "máquinas", ruta: "/maquinas" },
@@ -77,18 +79,18 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
     { nombre: "anotar algo por pagar, errores", ruta: "/dashboard", pasos: [...anotar(/^Algo por pagar/), toca(ENVIAR)] },
     { nombre: "nueva factura, errores", ruta: "/dashboard", pasos: [...anotar(/^Nueva factura/), toca(ENVIAR)] },
     { nombre: "me pagaron", ruta: "/dashboard", pasos: anotar(/^Me pagaron/) },
-    { nombre: "ficha de factura", ruta: "/cobros", necesita: FILA_ENLACE, pasos: [primero(FILA_ENLACE)] },
+    { nombre: "ficha de factura", ruta: "/cobros", necesita: FICHA, pasos: [primero(FICHA)] },
     {
       nombre: "abono, errores",
       ruta: "/cobros",
-      necesita: FILA_ENLACE,
-      pasos: [primero(FILA_ENLACE), toca(/^Pagó una parte/), toca(/^Anotar pago/)],
+      necesita: FICHA,
+      pasos: [primero(FICHA), toca(/^Pagó una parte/), toca(/^Anotar pago/)],
     },
     {
       nombre: "ya pagó todo",
       ruta: "/cobros",
-      necesita: FILA_ENLACE,
-      pasos: [primero(FILA_ENLACE), toca(/^Ya pagó todo/)],
+      necesita: FICHA,
+      pasos: [primero(FICHA), toca(/^Ya pagó todo/)],
     },
     { nombre: "factura que no existe", ruta: "/cobros?factura=no-existe" },
     {
@@ -103,8 +105,8 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
       necesita: 'main button:text-matches("^Pagar (la quincena|a los)")',
       pasos: [toca(/^Pagar (la quincena|a los)/)],
     },
-    { nombre: "ficha de gasto", ruta: "/pagos?tab=gastos", necesita: FILA_BOTON, pasos: [primero(FILA_BOTON)] },
-    { nombre: "ficha de cliente", ruta: "/clientes", necesita: FILA_ENLACE, pasos: [primero(FILA_ENLACE)] },
+    { nombre: "ficha de gasto", ruta: "/pagos?tab=gastos", necesita: FICHA, pasos: [primero(FICHA)] },
+    { nombre: "ficha de cliente", ruta: "/clientes", necesita: FICHA_CLIENTE, pasos: [(page) => page.locator(FICHA_CLIENTE).last().click()] },
     { nombre: "máquina, estado", ruta: "/maquinas?maquina=EX-01" },
     { nombre: "máquina, cuánto deja", ruta: "/maquinas?maquina=EX-01&mtab=rendimiento" },
     { nombre: "máquina, cuánto deja en 3 meses", ruta: "/maquinas?maquina=EX-01&mtab=rendimiento", pasos: [toca(/^Últimos 3 meses/)] },
@@ -114,6 +116,7 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
       ruta: "/maquinas?maquina=EX-01",
       pasos: [toca(/^Trabajando/), toca(/^Poner a trabajar/)],
     },
+    { nombre: "cambiar estado desde la tarjeta", ruta: "/maquinas", pasos: [toca(/^Disponible$/, "main li button")] },
     {
       nombre: "enviar a taller, errores",
       ruta: "/maquinas?maquina=EX-01",

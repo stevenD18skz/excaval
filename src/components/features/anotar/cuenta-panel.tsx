@@ -69,15 +69,7 @@ export function CuentaPanel({ payableId }: { payableId: string }) {
             <Button
               type="button"
               variant="outline"
-              onClick={() =>
-                open({
-                  kind: "confirmar",
-                  title: "¿No repetir más este pago?",
-                  text: `"${p.concept}" dejará de crearse solo. Las cuotas que ya están anotadas siguen pendientes.`,
-                  confirmLabel: "No repetir más",
-                  onConfirm: () => actions.stopRecurrence(p.recurrenceId!, p.concept),
-                })
-              }
+              onClick={() => confirm.stopRepeating(p)}
             >
               No repetir más
             </Button>
