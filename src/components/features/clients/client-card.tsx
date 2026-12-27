@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { AlertTriangle } from "lucide-react";
 import { InitialsTile } from "@/components/shared/item-card";
 import { ProgressBar } from "@/components/shared/progress-bar";

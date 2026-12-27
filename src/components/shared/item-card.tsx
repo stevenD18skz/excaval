@@ -1,7 +1,7 @@
 "use client";
 
 import { Children, useState, type CSSProperties, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { ScanSearch } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { AlertTriangle, CheckCircle2, Clock3, Plus, RefreshCw, Upload, type LucideIcon } from "lucide-react";
 import { FilePreview } from "@/components/features/anotar/support-preview";
 import { usePanel } from "@/components/features/anotar/panel-context";

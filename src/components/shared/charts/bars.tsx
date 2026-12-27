@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { cn } from "@/lib/utils";
 
 const FILL = { in: "bg-chart-in ring-[1.5px] ring-ink ring-inset", out: "bg-chart-out", loss: "bg-chart-loss" } as const;

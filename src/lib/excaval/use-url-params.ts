@@ -1,14 +1,13 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 /**
  * Filtros y detalles en la dirección (`?tab=`, `?factura=`). Abrir algo agrega
  * una entrada al historial; cerrarlo o filtrar la reemplaza, para que "Atrás"
- * no vuelva a abrir lo que se acaba de cerrar.
+ * no vuelva a abrir lo que se acaba de cerrar. No pasa por el servidor: es inmediato (D-056).
  */
 export function useUrlParams(base: string) {
-  const router = useRouter();
   const params = useSearchParams();
 
   function href(changes: Record<string, string | null>): string {
@@ -23,6 +22,6 @@ export function useUrlParams(base: string) {
   return {
     params,
     href,
-    set: (changes: Record<string, string | null>) => router.replace(href(changes), { scroll: false }),
+    set: (changes: Record<string, string | null>) => window.history.replaceState(null, "", href(changes)),
   };
 }

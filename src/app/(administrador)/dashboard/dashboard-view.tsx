@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { ChevronRight, CircleCheck, ClipboardCheck, Wrench, XCircle } from "lucide-react";
 import { ExcavalIcon, MachineGlyph, machineShape } from "@/components/icons/excaval-icon";
 import { Plate } from "@/components/shared/plate";

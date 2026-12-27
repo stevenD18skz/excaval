@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { ExcavalIcon, type IconName } from "@/components/icons/excaval-icon";
 import { cn } from "@/lib/utils";
 

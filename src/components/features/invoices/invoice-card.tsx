@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { CheckCheck, CheckCircle2, CircleDollarSign, FileText, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DueChip } from "@/components/shared/due-chip";

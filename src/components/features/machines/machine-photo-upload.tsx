@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/excaval/image";
 import { useExcavalData } from "@/lib/excaval/data-context";
 import { canWrite } from "@/lib/excaval/data";
-import { createClient } from "@/lib/supabase/client";
+import { subir } from "@/lib/excaval/upload";
 import { showErrorToast } from "@/components/layout/action-toast";
 import type { Machine } from "@/lib/excaval/types";
 import { MachinePhoto } from "./machine-photo";
@@ -45,10 +45,8 @@ export function MachinePhotoUpload({
     try {
       const blob = await compressImage(file);
       const key = `${me.orgId}/${crypto.randomUUID()}.jpg`;
-      const { error } = await createClient()
-        .storage.from("maquinas")
-        .upload(key, blob, { contentType: "image/jpeg", upsert: false });
-      if (error) throw new Error("No se pudo subir la foto. Revisa la señal y vuelve a intentar.");
+      const ok = await subir("maquinas", key, blob, "image/jpeg");
+      if (!ok) throw new Error("No se pudo subir la foto. Revisa la señal y vuelve a intentar.");
       onUpload(key);
     } catch (err) {
       showErrorToast(

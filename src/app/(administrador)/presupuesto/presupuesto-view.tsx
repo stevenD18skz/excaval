@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { AlertTriangle, ChevronRight, Loader2, MessageCircle } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
 import { Hero } from "@/components/layout/hero";

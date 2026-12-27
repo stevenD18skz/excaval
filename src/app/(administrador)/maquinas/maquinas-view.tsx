@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { Calculator } from "lucide-react";
 import { PageShell } from "@/components/layout/page-shell";
 import { Hero, type HeroTone } from "@/components/layout/hero";

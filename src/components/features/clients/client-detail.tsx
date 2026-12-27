@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { ChevronRight, MessageCircle, Pencil, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ActionBar, FormBody, FormHeader } from "@/components/features/forms/form-kit";

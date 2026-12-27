@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { ChevronRight, Phone } from "lucide-react";
 import { WhatsAppButton } from "@/components/features/anotar/support-buttons";
 import { InitialsTile } from "@/components/shared/item-card";

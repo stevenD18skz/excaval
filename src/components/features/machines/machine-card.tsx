@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/shared/enlace";
 import { AlertTriangle, BarChart3, Building2, ChevronRight, MapPin, type LucideIcon } from "lucide-react";
 import { Plate } from "@/components/shared/plate";
 import { StatusBadge, machineStatusIcon, machineStatusLabel, machineStatusTone } from "@/components/shared/status-badge";

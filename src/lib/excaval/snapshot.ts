@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAll } from "@/lib/supabase/fetch-all";
 import type { Member } from "@/lib/auth/dal";
@@ -90,15 +91,25 @@ function specsOf(value: unknown): MachineSpec[] {
   );
 }
 
-async function signedPhotoUrls(supabase: Supabase, keys: string[]): Promise<Map<string, string>> {
-  const urls = new Map<string, string>();
-  if (keys.length === 0) return urls;
-  // 1 hora: alcanza para una visita; al volver a cargar se firma de nuevo.
-  const { data } = await supabase.storage.from("maquinas").createSignedUrls(keys, 3600);
-  for (const item of data ?? []) {
-    if (item.path && item.signedUrl) urls.set(item.path, item.signedUrl);
-  }
-  return urls;
+/**
+ * Enlaces de las fotos de máquina. Se guardan un día: si cambiaran en cada visita, el
+ * celular tendría que bajar otra vez las mismas fotos (D-056). Las claves salen de
+ * `machines`, que ya pasó por RLS.
+ */
+async function signedPhotoUrls(supabase: Supabase, orgId: string, keys: string[]): Promise<Map<string, string>> {
+  if (keys.length === 0) return new Map();
+  const firmar = unstable_cache(
+    async () => {
+      // 2 días: el enlace guardado sigue sirviendo hasta que termina el día.
+      const { data, error } = await supabase.storage.from("maquinas").createSignedUrls(keys, 2 * 86400);
+      if (error) throw error;
+      return data.flatMap((i) => (i.path && i.signedUrl ? [[i.path, i.signedUrl] as const] : []));
+    },
+    ["fotos-maquinas", orgId, today(), ...keys],
+    { revalidate: 86400 }
+  );
+  // Sin fotos la pantalla igual sirve: se ve la silueta de la máquina.
+  return new Map(await firmar().catch(() => []));
 }
 
 /**
@@ -108,12 +119,16 @@ async function signedPhotoUrls(supabase: Supabase, keys: string[]): Promise<Map<
 export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> => {
   const supabase = await createClient();
 
-  // Cuotas de lo que se repite (D-008): se generan antes de leer. Es idempotente;
-  // si falla, la pantalla igual carga con lo que ya existe.
-  const { error: genError } = await supabase.rpc("ensure_installments");
-  if (genError) console.error("[excaval] no se pudieron generar cuotas:", genError.message);
+  // Cuotas de lo que se repite (D-008): se generan antes de leer las cuentas, y lo demás se
+  // lee mientras tanto. Es idempotente; si falla, la pantalla carga con lo que ya existe.
+  const cuotas = supabase.rpc("ensure_installments").then(({ error }) => {
+    if (error) console.error("[excaval] no se pudieron generar cuotas:", error.message);
+  });
 
   const since30 = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const maquinas = fetchAll<Tables<"machines">>((a, b) =>
+    supabase.from("machines").select("*").order("sort_order").order("code").range(a, b)
+  );
   const [
     parties,
     machineRows,
@@ -130,22 +145,23 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     readingRows,
     documentRows,
     incidentRows,
+    photoUrls,
   ] = await Promise.all([
     fetchAll<Tables<"parties">>((a, b) =>
       supabase.from("parties").select("*").eq("active", true).order("name").order("id").range(a, b)
     ),
-    fetchAll<Tables<"machines">>((a, b) =>
-      supabase.from("machines").select("*").order("sort_order").order("code").range(a, b)
-    ),
-    fetchAll<Tables<"obligations">>((a, b) =>
-      supabase
-        .from("obligations")
-        .select("*")
-        .is("voided_at", null)
-        .order("issued_on", { ascending: false })
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(a, b)
+    maquinas,
+    cuotas.then(() =>
+      fetchAll<Tables<"obligations">>((a, b) =>
+        supabase
+          .from("obligations")
+          .select("*")
+          .is("voided_at", null)
+          .order("issued_on", { ascending: false })
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(a, b)
+      )
     ),
     fetchAll<Tables<"settlements">>((a, b) =>
       supabase.from("settlements").select("*").order("occurred_on", { ascending: false }).order("id").range(a, b)
@@ -196,6 +212,7 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
     fetchAll<Tables<"machine_incidents">>((a, b) =>
       supabase.from("machine_incidents").select("*").order("created_at", { ascending: false }).order("id").range(a, b)
     ),
+    maquinas.then((rows) => signedPhotoUrls(supabase, member.orgId, rows.flatMap((m) => (m.photo_key ? [m.photo_key] : [])))),
   ]);
 
   const memberName = new Map(members.map((m) => [m.user_id, m.display_name]));
@@ -338,9 +355,6 @@ export const loadSnapshot = cache(async (member: Member): Promise<ExcavalData> =
       rejectedAt: o.voided_at ?? "",
       frequency: o.recurrence_id ? (frequencyOf.get(o.recurrence_id) ?? null) : null,
     }));
-
-  const photoKeys = machineRows.flatMap((m) => (m.photo_key ? [m.photo_key] : []));
-  const photoUrls = await signedPhotoUrls(supabase, photoKeys);
 
   const machines: Machine[] = machineRows.map((m) => ({
     code: m.code,
