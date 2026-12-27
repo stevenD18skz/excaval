@@ -62,7 +62,7 @@ Codex lo clasificó como "Podría". **Claude lo sube a "Debe"**: las cuotas de c
 La primera versión decía "al pagarla, se crea la siguiente". **Codex y Antigravity objetaron lo mismo por separado:** si no pagan junio, julio nunca aparece y la mora queda oculta.
 **Decisión:** al anotar algo por pagar, se elige "Se repite cada mes / cada año". Cada cuota se genera **por fecha**, con un horizonte de 45 días, sin depender de que la anterior esté pagada. Hay una sola cuota por serie y fecha, con la llave única `(org_id, recurrence_id, due_on)`.
 
-### D-009 · Navegación ✅
+### D-009 · Navegación ✅ (la barra del celular cambió en D-056)
 **Propuesta de Antigravity, aceptada con ajuste de nombres (Claude).**
 
 | Hoy | Nuevo (móvil) |
@@ -520,3 +520,19 @@ Lo vigila `e2e/pagina-profesional.spec.ts`.
 **No se tomó de PsySim:** la política de contenido con una clave por visita (obligaría a armar la portada en cada visita y a perder su velocidad), ni la guía de redacción (la de Excaval es DISENO §7).
 
 **Pendiente del cliente:** confirmar teléfono, correo y dirección, que ahora también leen los buscadores, y lo de D-047. El aviso de tratamiento de datos (Ley 1581) necesita la razón social, el NIT y un responsable.
+
+### D-056 · Rápida, Resultados a un toque y "Tu cuenta" en tarjetas ✅ (dic 2026)
+**Pedido del cliente:** la app se siente pesada, llegar a Resultados toma dos pasos, y el panel del usuario gustaba más antes. Referencia que pasó: la Ley de Miller, un tema por tarjeta.
+
+**Rendimiento.** Pesaba por cómo pedía las cosas, no por cuántas tiene:
+- **Moverse no pasa por el servidor.** Los datos llegan completos al entrar, pero cada pestaña, filtro y ficha esperaba una respuesta. Ahora las pantallas se traen por adelantado, y lo que va después del "?" cambia en el celular. En el panel se usa `components/shared/enlace.tsx`, no `next/link`.
+- **Al abrir, las consultas van a la vez.** Solo las cuentas esperan a que se generen las cuotas (D-008).
+- **El servidor queda en Ohio (`vercel.json`), junto a la base.** Estaba en Virginia.
+- **El enlace de las fotos de máquina dura el día.** Cambiaba en cada visita y el celular las bajaba otra vez. A cambio, un enlace copiado sirve hasta 2 días, no 1 hora. Los recibos y documentos siguen igual (D-053).
+- **La librería para subir archivos se baja al subir uno,** no al entrar.
+
+**Navegación.** En el celular la barra queda: Inicio · Cobros · Pagos · ＋ Anotar · Máquinas · Resultados. Son seis; el ancho de cada una sale de su nombre, y caben enteras a 320px.
+
+**Tu cuenta.** Una tarjeta por tema, con icono y lo que hay adentro: Resultados, Detalle y cierre, Avisos, Instalar, Quién puede entrar y Cerrar sesión. Los pasos y las listas se abren al tocarlas; antes salían todos de corrido.
+
+Lo vigila `e2e/navegacion.spec.ts`.

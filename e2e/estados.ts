@@ -76,6 +76,7 @@ export const ESTADOS: Record<Rol | "PUBLICO", Estado[]> = {
       pasos: [(page) => page.locator("[role=dialog] input").first().fill("andina")],
     },
     { nombre: "tu cuenta", ruta: "/dashboard", pasos: [toca(/tu cuenta|Socio de prueba/i)] },
+    { nombre: "tu cuenta, quién puede entrar", ruta: "/dashboard", pasos: [toca(/tu cuenta|Socio de prueba/i), toca(/Quién puede entrar/)] },
     { nombre: "menú de anotar", ruta: "/dashboard", pasos: [toca(/Anotar/)] },
     { nombre: "anotar gasto, errores", ruta: "/dashboard", pasos: [...anotar(/^Gasto/), toca(ENVIAR)] },
     { nombre: "anotar algo por pagar, errores", ruta: "/dashboard", pasos: [...anotar(/^Algo por pagar/), toca(ENVIAR)] },

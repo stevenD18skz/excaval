@@ -26,7 +26,7 @@ export function ResumenView() {
   const cerrado = closures.some((c) => c.month === mes && !c.reopenedAt);
 
   return (
-    <PageShell title="Resultados" back={{ href: "/dashboard", label: "Inicio" }}>
+    <PageShell title="Resultados">
       <Segmented
         band
         label="Sección de resultados"

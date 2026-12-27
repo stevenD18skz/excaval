@@ -9,7 +9,7 @@ interface NavItem {
   writeOnly?: boolean;
 }
 
-/** Navegación principal (D-009). El "＋ Anotar" va en medio de Cobros y Pagos. */
+/** Navegación principal (D-009). En el celular, "＋ Anotar" va entre Pagos y Máquinas. */
 export const NAV_MAIN: readonly NavItem[] = [
   { href: "/dashboard", label: "Inicio", icon: "inicio" },
   // En el celular, Clientes vive dentro de Cobros y Cotizar dentro de Máquinas.
@@ -25,7 +25,7 @@ export const NAV_SECONDARY: readonly NavItem[] = [
   { href: "/presupuesto", label: "Cotizar", icon: "cotizar", writeOnly: true },
 ];
 
-/** Quinta pestaña del contador (no tiene "＋ Anotar"): su pantalla principal (objeción 4 de agy). */
+/** Última pestaña del celular: cómo va la empresa, a un toque desde cualquier pantalla (D-056). */
 export const NAV_RESUMEN: NavItem = { href: "/resumen", label: "Resultados", icon: "resultados" };
 
 export function isActive(pathname: string, href: string) {
